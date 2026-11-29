@@ -61,7 +61,7 @@
   }
   async function previewDelete(event){
     event.preventDefault();const type=$('dangerEntityType')?.value,value=$('dangerEntityId')?.value.trim(),identifierType=$('dangerIdentifierType')?.value||'auto';
-    const identifiers=value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+    const identifiers=value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     if(!type||!identifiers.length)return ui().toast('Chagua aina na weka angalau kitambulisho kimoja.','warning');
     if(identifiers.length>20)return ui().toast('Unaweza kutafuta hadi vitambulisho 20 kwa mara moja.','warning');
     if(identifiers.some(x=>x.length>254))return ui().toast('Kila kitambulisho kisiwe zaidi ya herufi 254.','warning');
