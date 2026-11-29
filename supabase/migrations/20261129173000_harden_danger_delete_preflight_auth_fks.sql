@@ -179,3 +179,6 @@ begin
   );
 end;
 $function$;
+
+revoke all on function public.zune_danger_delete_preflight(text, uuid) from public, anon, authenticated;
+grant execute on function public.zune_danger_delete_preflight(text, uuid) to service_role;
