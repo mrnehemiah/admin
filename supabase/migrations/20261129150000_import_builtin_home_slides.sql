@@ -12,8 +12,8 @@ create unique index if not exists zune_home_slides_legacy_key_uidx
   on public.zune_home_slides(legacy_key)
   where legacy_key is not null;
 
-with legacy(slide) as (
-  select value
+with legacy(slide,n) as (
+  select value, ordinality::integer
   from jsonb_array_elements($slides$
   [
     {"k":"ZUNE MARKETPLACE","sw":"Karibu sokoni kwetu","en":"Welcome to our marketplace","sd":"Gundua bidhaa mbalimbali kutoka kwa wauzaji.","ed":"Discover products from different sellers.","sc":"Gundua bidhaa","ec":"Explore products","a":"products","img":"https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=85"},
@@ -37,6 +37,7 @@ with legacy(slide) as (
     {"k":"GIFT IDEAS","sw":"Zawadi yenye maana kwa kila tukio","en":"Make every moment special","sd":"Gundua mawazo ya zawadi kwa watu unaowajali.","ed":"Find thoughtful gift ideas for people you care about.","sc":"Gundua zawadi","ec":"Explore gift ideas","a":"products","img":"https://images.unsplash.com/photo-1512909006721-3d6018887383?auto=format&fit=crop&w=1600&q=85"},
     {"k":"DISCOVER ZUNE","sw":"Kuna mengi zaidi ya kugundua!","en":"There is more to discover!","sd":"Tembelea ZUNE na ugundue bidhaa, maduka na fursa mbalimbali.","ed":"Explore products, stores and opportunities across ZUNE.","sc":"Anza sasa","ec":"Start exploring","a":"products","img":"https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1600&q=85"}
   ]$slides$::jsonb
+) with ordinality
 )
 insert into public.zune_home_slides
   (legacy_key,title,kicker,subtitle_sw,subtitle_en,description_sw,description_en,
@@ -60,9 +61,6 @@ select
   (ord.n-1)*10,
   5
 from legacy
-cross join lateral (
-  select row_number() over () as n
-) ord
 on conflict (legacy_key) where legacy_key is not null do nothing;
 
 commit;
