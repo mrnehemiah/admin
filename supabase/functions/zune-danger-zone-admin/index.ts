@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
       } else {
         const expectedRole = entityType === "seller" ? "vendor" : entityType === "driver" ? "driver" : "buyer";
         query = adminClient.from("profiles")
-          .select("id,zune_id,full_name,email,phone_number,role", { count: "exact" })
+          .select("id,zune_id,full_name,email,phone_number,role,account_status,removed_at,removal_type", { count: "exact" })
           .eq("role", expectedRole).order("full_name", { ascending: true });
         if (search) query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone_number.ilike.%${search}%,zune_id.ilike.%${search}%`);
       }
@@ -113,6 +113,9 @@ Deno.serve(async (req) => {
         zune_id: row.zune_id ?? null,
         email: row.email ?? null,
         phone_number: row.phone_number ?? null,
+        account_status: row.account_status ?? null,
+        removed_at: row.removed_at ?? null,
+        removal_type: row.removal_type ?? null,
       }));
       return response({
         success: true, entity_type: entityType, page, page_size: pageSize,
@@ -149,7 +152,7 @@ Deno.serve(async (req) => {
 
           for (const column of profileColumns) {
             const { data, error } = await adminClient.from("profiles")
-              .select("id,zune_id,full_name,email,phone_number,role")
+              .select("id,zune_id,full_name,email,phone_number,role,account_status,removed_at,removal_type")
               .eq(column, identifierValue).eq("role", expectedRole).limit(20);
             if (error) {
               console.error("Danger Zone search failed for column:", column, error.message);
@@ -159,7 +162,7 @@ Deno.serve(async (req) => {
               const key = String(row.id);
               if (!seen.has(key)) {
                 seen.add(key);
-                targets.push({ type: entityType, id: row.id, name: row.full_name, zune_id: row.zune_id, email: row.email, phone_number: row.phone_number });
+                targets.push({ type: entityType, id: row.id, name: row.full_name, zune_id: row.zune_id, email: row.email, phone_number: row.phone_number, account_status: row.account_status ?? null, removed_at: row.removed_at ?? null, removal_type: row.removal_type ?? null });
               }
             }
           }
@@ -196,7 +199,7 @@ Deno.serve(async (req) => {
     }
 
     const entityId = clean(body.entity_id, 50);
-    if (!["delete_preview", "permanently_delete"].includes(action)) {
+    if (!["delete_preview", "permanently_delete", "soft_delete", "restore_account"].includes(action)) {
       return response({ error: "Unsupported action." }, 400);
     }
     if (!allowedTypes.includes(entityType) ||
@@ -205,6 +208,7 @@ Deno.serve(async (req) => {
     }
 
     let targetName = "";
+    let targetProfile: Record<string, any> | null = null;
 
     if (entityType === "product") {
       const { data, error } = await adminClient.from("products")
@@ -223,7 +227,276 @@ Deno.serve(async (req) => {
       if (data.role === "admin") {
         return response({ error: "Admin accounts are protected from Danger Zone deletion." }, 403);
       }
+      targetProfile = data as Record<string, any>;
       targetName = clean(data.full_name, 200);
+    }
+
+    if (action === "soft_delete" || action === "restore_account") {
+      if (entityType === "product" || !targetProfile) {
+        return response({ error: "Soft Delete na Restore zinatumika kwa User, Seller au Driver pekee." }, 400);
+      }
+      const password = clean(body.password, 200);
+      const reason = clean(body.reason, 500);
+      const typedConfirmation = clean(body.typed_confirmation, 260);
+      const verb = action === "soft_delete" ? "SOFT DELETE" : "RESTORE";
+      const expectedConfirmation = verb + " " + entityType.toUpperCase() + " " + targetName;
+      if (!password) return response({ error: "Password confirmation is required." }, 400);
+      if (reason.length < 10) return response({ error: "Reason must contain at least 10 characters." }, 400);
+      if (typedConfirmation !== expectedConfirmation) {
+        return response({ error: "Typed confirmation does not match the required phrase." }, 400);
+      }
+      const { error: passwordError } = await authClient.auth.signInWithPassword({
+        email: adminUser.email,
+        password,
+      });
+      if (passwordError) return response({ error: "Password confirmation failed." }, 401);
+
+      if (action === "soft_delete" &&
+          (targetProfile.account_status !== "active" || targetProfile.removed_at)) {
+        return response({ error: "Ni akaunti active pekee inayoweza kuhamishwa kwenda Soft Deleted." }, 409);
+      }
+      if (action === "restore_account" &&
+          (targetProfile.account_status !== "removed" ||
+           targetProfile.removal_type !== "temporary" || !targetProfile.removed_at)) {
+        return response({ error: "Restore inaruhusiwa kwa akaunti iliyowekwa Soft Delete na Admin pekee." }, 409);
+      }
+
+      let sellerAuthIds: string[] = [];
+      if (entityType === "seller") {
+        const { data: identities, error: identityError } = await adminClient.rpc(
+          "zune_danger_zone_seller_auth_ids",
+          { p_owner_id: entityId },
+        );
+        if (identityError) {
+          return response({ error: "Seller portal identities could not be checked. No account status was changed." }, 500);
+        }
+        sellerAuthIds = (identities ?? [])
+          .map((row: Record<string, unknown>) => String(row.auth_user_id ?? ""))
+          .filter((id: string) => id && id !== entityId);
+      }
+
+      let previousDriverStatus: string | null = null;
+      if (entityType === "driver") {
+        if (action === "soft_delete") {
+          const { data: driverProfile, error: driverProfileError } = await adminClient
+            .from("delivery_driver_profiles")
+            .select("status")
+            .eq("user_id", entityId)
+            .maybeSingle();
+          if (driverProfileError || !driverProfile) {
+            return response({ error: "Driver profile haijapatikana. Hakuna mabadiliko yaliyofanyika." }, 404);
+          }
+          previousDriverStatus = String(driverProfile.status);
+        } else {
+          const { data: previousAudit, error: previousAuditError } = await adminClient
+            .from("admin_activity_logs")
+            .select("details")
+            .eq("action", "danger_zone.soft_delete_completed")
+            .eq("target_type", "driver")
+            .eq("target_id", entityId)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          const savedStatus = previousAudit?.details?.previous_driver_status;
+          if (previousAuditError || !["pending", "active", "rejected", "suspended"].includes(String(savedStatus))) {
+            return response({ error: "Hali ya awali ya Driver haikupatikana kwenye audit. Restore imezuiwa ili isibadilishe idhini ya dereva kimakosa." }, 409);
+          }
+          previousDriverStatus = String(savedStatus);
+        }
+      }
+
+      const auditAction = action === "soft_delete"
+        ? "danger_zone.soft_delete_requested"
+        : "danger_zone.restore_requested";
+      const { data: auditRow, error: auditError } = await adminClient
+        .from("admin_activity_logs")
+        .insert({
+          actor_id: adminUser.id,
+          action: auditAction,
+          target_type: entityType,
+          target_id: entityId,
+          reason,
+          details: {
+            target_name: targetName,
+            previous_status: targetProfile.account_status,
+            previous_removal_type: targetProfile.removal_type ?? null,
+            previous_driver_status: previousDriverStatus,
+            seller_portal_identity_count: sellerAuthIds.length,
+          },
+          result: "pending",
+        })
+        .select("id")
+        .single();
+      if (auditError || !auditRow) {
+        return response({ error: "Audit log could not be created. No account status was changed." }, 500);
+      }
+
+      if (action === "soft_delete") {
+        const bannedIds: string[] = [];
+        for (const authId of [entityId, ...sellerAuthIds]) {
+          const { error: banError } = await adminClient.auth.admin.updateUserById(
+            authId,
+            { ban_duration: "876000h" },
+          );
+          if (banError) {
+            for (const rollbackId of bannedIds) {
+              await adminClient.auth.admin.updateUserById(rollbackId, { ban_duration: "none" });
+            }
+            await adminClient.from("admin_activity_logs")
+              .update({ result: "failed", details: { target_name: targetName, stage: "auth_ban", failed_auth_id: authId, error: banError.message } })
+              .eq("id", auditRow.id);
+            return response({ error: "Auth access (ikiwa ni pamoja na Seller Portal) haikuweza kuzuiwa. Profile status haijabadilishwa." }, 409);
+          }
+          bannedIds.push(authId);
+        }
+
+        const { data: updated, error: updateError } = await adminClient.from("profiles")
+          .update({
+            account_status: "removed",
+            removed_at: new Date().toISOString(),
+            removal_type: "temporary",
+            status_updated_by: adminUser.id,
+          })
+          .eq("id", entityId)
+          .eq("account_status", "active")
+          .is("removed_at", null)
+          .select("id")
+          .maybeSingle();
+        if (updateError || !updated) {
+          const rollbackErrors: string[] = [];
+          for (const authId of bannedIds) {
+            const { error: rollbackError } = await adminClient.auth.admin.updateUserById(authId, { ban_duration: "none" });
+            if (rollbackError) rollbackErrors.push(authId + ": " + rollbackError.message);
+          }
+          await adminClient.from("admin_activity_logs")
+            .update({ result: "failed", details: { target_name: targetName, stage: "profile_update", error: updateError?.message ?? "No matching active profile", auth_unban_rollback_errors: rollbackErrors } })
+            .eq("id", auditRow.id);
+          return response({ error: "Soft Delete haikukamilika. Auth rollback imejaribiwa; kagua audit log." }, 409);
+        }
+
+        if (entityType === "driver") {
+          const { data: driverUpdated, error: driverUpdateError } = await adminClient
+            .from("delivery_driver_profiles")
+            .update({ status: "suspended", updated_at: new Date().toISOString() })
+            .eq("user_id", entityId)
+            .select("user_id")
+            .maybeSingle();
+          if (driverUpdateError || !driverUpdated) {
+            await adminClient.from("profiles").update({
+              account_status: "active", removed_at: null, removal_type: null, status_updated_by: adminUser.id,
+            }).eq("id", entityId).eq("account_status", "removed");
+            const rollbackErrors: string[] = [];
+            for (const authId of bannedIds) {
+              const { error: rollbackError } = await adminClient.auth.admin.updateUserById(authId, { ban_duration: "none" });
+              if (rollbackError) rollbackErrors.push(authId + ": " + rollbackError.message);
+            }
+            await adminClient.from("admin_activity_logs").update({
+              result: "failed",
+              details: { target_name: targetName, stage: "driver_profile_suspend", error: driverUpdateError?.message ?? "Driver profile not updated", rollback_errors: rollbackErrors },
+            }).eq("id", auditRow.id);
+            return response({ error: "Driver profile haikuweza kusimamishwa. Auth na profile rollback zimejaribiwa; kagua audit log." }, 409);
+          }
+        }
+      } else {
+        const { data: updated, error: updateError } = await adminClient.from("profiles")
+          .update({
+            account_status: "active",
+            removed_at: null,
+            removal_type: null,
+            suspended_at: null,
+            status_updated_by: adminUser.id,
+          })
+          .eq("id", entityId)
+          .eq("account_status", "removed")
+          .eq("removal_type", "temporary")
+          .select("id")
+          .maybeSingle();
+        if (updateError || !updated) {
+          await adminClient.from("admin_activity_logs")
+            .update({ result: "failed", details: { target_name: targetName, stage: "profile_restore", error: updateError?.message ?? "No matching soft-deleted profile" } })
+            .eq("id", auditRow.id);
+          return response({ error: "Restore haikuweza kubadilisha profile. Hakuna Auth ban iliyoinuliwa." }, 409);
+        }
+
+        if (entityType === "driver") {
+          const { data: driverRestored, error: driverRestoreError } = await adminClient
+            .from("delivery_driver_profiles")
+            .update({ status: previousDriverStatus, updated_at: new Date().toISOString() })
+            .eq("user_id", entityId)
+            .select("user_id")
+            .maybeSingle();
+          if (driverRestoreError || !driverRestored) {
+            await adminClient.from("profiles").update({
+              account_status: "removed",
+              removed_at: targetProfile.removed_at,
+              removal_type: "temporary",
+              status_updated_by: adminUser.id,
+            }).eq("id", entityId).eq("account_status", "active");
+            await adminClient.from("admin_activity_logs").update({
+              result: "failed",
+              details: { target_name: targetName, stage: "driver_profile_restore", error: driverRestoreError?.message ?? "Driver profile not restored" },
+            }).eq("id", auditRow.id);
+            return response({ error: "Driver profile haikuweza kurejeshwa. Akaunti imeachwa Soft Deleted." }, 409);
+          }
+        }
+
+        const unbannedIds: string[] = [];
+        let unbanFailure: string | null = null;
+        for (const authId of [entityId, ...sellerAuthIds]) {
+          const { error: unbanError } = await adminClient.auth.admin.updateUserById(
+            authId,
+            { ban_duration: "none" },
+          );
+          if (unbanError) {
+            unbanFailure = authId + ": " + unbanError.message;
+            break;
+          }
+          unbannedIds.push(authId);
+        }
+        if (unbanFailure) {
+          for (const rollbackId of unbannedIds) {
+            await adminClient.auth.admin.updateUserById(rollbackId, { ban_duration: "876000h" });
+          }
+          if (entityType === "driver") {
+            await adminClient.from("delivery_driver_profiles")
+              .update({ status: "suspended", updated_at: new Date().toISOString() })
+              .eq("user_id", entityId);
+          }
+          const { error: rollbackError } = await adminClient.from("profiles")
+            .update({
+              account_status: "removed",
+              removed_at: targetProfile.removed_at,
+              removal_type: "temporary",
+              status_updated_by: adminUser.id,
+            })
+            .eq("id", entityId)
+            .eq("account_status", "active");
+          await adminClient.from("admin_activity_logs")
+            .update({ result: "failed", details: { target_name: targetName, stage: "auth_unban", error: unbanFailure, profile_rollback_error: rollbackError?.message ?? null } })
+            .eq("id", auditRow.id);
+          return response({ error: "Auth access haikuweza kurejeshwa. Profile imejaribiwa kurudishwa Soft Deleted; kagua audit log." }, 409);
+        }
+      }
+
+      const finalAction = action === "soft_delete"
+        ? "danger_zone.soft_delete_completed"
+        : "danger_zone.restore_completed";
+      const { error: completionAuditError } = await adminClient.from("admin_activity_logs")
+        .update({
+          action: finalAction,
+          result: "success",
+          details: { target_name: targetName, entity_type: entityType, account_status: action === "soft_delete" ? "removed" : "active", previous_driver_status: previousDriverStatus },
+        })
+        .eq("id", auditRow.id);
+      return response({
+        success: true,
+        message: action === "soft_delete"
+          ? "Akaunti imehamishwa Soft Deleted; historia na rekodi za fedha zimehifadhiwa."
+          : "Akaunti imerejeshwa na Auth ban imeondolewa.",
+        target: { type: entityType, id: entityId, name: targetName },
+        audit_id: auditRow.id,
+        audit_warning: Boolean(completionAuditError),
+      });
     }
 
     const { data: preflight, error: preflightError } = await adminClient.rpc(
