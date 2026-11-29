@@ -366,22 +366,3 @@ Deno.serve(async (req) => {
     return response({ error: "Unexpected server error. No further action was attempted." }, 500);
   }
 });
-
-      .update({
-        action: "danger_zone.permanent_delete_completed",
-        result: "success",
-        details: { target_name: targetName, entity_type: entityType },
-      })
-      .eq("id", auditRow.id);
-
-    return response({
-      success: true,
-      message: "Permanent deletion completed.",
-      deleted: { type: entityType, id: entityId, name: targetName },
-      audit_id: auditRow.id,
-    });
-  } catch (error) {
-    console.error("Danger Zone admin function error:", error);
-    return response({ error: "Unexpected server error. No further action was attempted." }, 500);
-  }
-});
