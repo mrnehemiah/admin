@@ -93,7 +93,6 @@
    }catch(e){console.error('ZUNE Add Seller failed:',e);ui().toast(e.message||'Imeshindikana kuongeza Seller.','error');}
    finally{if(btn){btn.disabled=false;btn.textContent=original||'＋ Add Seller';}}
   });
-  document.getElementById('addCategoryBtn')?.addEventListener('click',()=>ui().toast('Tunahitaji kuthibitisha schema ya categories kabla ya kuhifadhi.','warning'));
   ['blockSellerBtn','deleteSellerBtn'].forEach(id=>document.getElementById(id)?.addEventListener('click',()=>ui().toast('Hatua hii inahitaji RPC ya backend na audit record; haijawashwa ili kuzuia mabadiliko yasiyo salama.','warning')));
   document.getElementById('refreshDashboard')?.addEventListener('click',()=>document.dispatchEvent(new Event('zune:admin-refresh')));
   document.getElementById('saveMonthlyAuditBtn')?.addEventListener('click',()=>ui().toast('Checklist imehifadhiwa kwenye ukurasa huu pekee. Database persistence itahitaji audit/settings schema.','info'));
