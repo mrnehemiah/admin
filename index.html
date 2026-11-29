@@ -476,15 +476,17 @@
           <p class="muted" style="margin:14px 0 0;font-size:10px">Admin ataendelea kuwa na access wakati mfumo umefungwa. RLS na RPC guards zinalinda API za huduma kuu; maintenance screens za Marketplace na Account ziko kwenye PR #185, huku screens za Seller na Delivery zikiunganishwa kwenye app zao husika.</p>
         </div>
         <div class="panel" style="margin-top:16px"><div class="panel-heading"><div><p class="eyebrow">PERMANENT DELETION</p><h3>Futa rekodi kabisa</h3></div><span class="badge-pill warning">IRREVERSIBLE</span></div>
-          <p class="muted">Unaweza kuanza na User, Seller, Driver au Product. Mfumo hukagua mahusiano ya database kabla ya kufuta. Rekodi zinazohusiana na oda, malipo, payouts, ledger au audit zitalindwa; deletion itazuiwa ikiwa kuna rekodi zinazotegemea target.</p>
+          <p class="muted">Chagua Users, Drivers, Sellers au Products ili kuona orodha husika. Tafuta, pitia kurasa na chagua rekodi unazotaka. Mfumo hukagua mahusiano ya database kabla ya kufuta; oda, malipo, payouts, ledger na audit records zinalindwa.</p>
           <form id="dangerDeleteLookupForm" class="form-grid">
-            <div class="form-field"><label for="dangerEntityType">Aina ya rekodi</label><select id="dangerEntityType" required><option value="user">User (Buyer)</option><option value="seller">Seller</option><option value="driver">Driver</option><option value="product">Product</option></select></div>
-            <div class="form-field"><label for="dangerIdentifierType">Aina ya kitambulisho</label><select id="dangerIdentifierType"><option value="auto">Auto-detect (ZUNE ID / UUID / taarifa nyingine)</option><option value="uuid">UUID</option><option value="zune_id">ZUNE ID</option><option value="email">Email</option><option value="phone">Namba ya simu</option><option value="name">Jina kamili / Product name</option></select></div>
-            <div class="form-field"><label for="dangerEntityId">Taarifa ya kutafuta</label><textarea id="dangerEntityId" required maxlength="5000" rows="4" placeholder="Weka ZUNE ID, UUID, email, simu au jina — kimoja kwa kila mstari" autocomplete="off"></textarea></div>
-            <div class="form-field full-width"><p class="muted">Kwa Bulk: weka hadi vitambulisho 20, kila kimoja kwenye mstari wake. Matokeo yanaweza kufika rekodi 100; chagua unazotaka kukagua.</p></div>
-            <div class="form-field full-width"><button class="secondary-btn" id="dangerPreviewBtn" type="submit">Tafuta rekodi</button></div>
+            <div class="form-field"><label for="dangerEntityType">Chagua aina ya rekodi</label><select id="dangerEntityType" required><option value="user">Users</option><option value="driver">Drivers</option><option value="seller">Sellers</option><option value="product">Products</option></select></div>
+            <div class="form-field"><label for="dangerListSearch">Tafuta kwenye orodha</label><input id="dangerListSearch" type="search" maxlength="120" placeholder="Tafuta kwa jina, ZUNE ID, email au simu..."></div>
+            <div class="form-field full-width"><p class="muted">Orodha ya aina uliyochagua itaonekana hapa chini. Chagua rekodi moja au nyingi; Select All huchagua ukurasa unaoonekana. Tumia kurasa kuvinjari rekodi zaidi.</p></div>
+            <div class="form-field full-width"><button class="secondary-btn" id="dangerPreviewBtn" type="submit">Tafuta kwenye orodha</button></div>
             <div class="form-field full-width" id="dangerSearchResults" hidden></div>
-            <div class="form-field full-width" id="dangerBulkActions" hidden><label><input type="checkbox" id="dangerSelectAll"> Chagua matokeo yote</label> <button class="warning-btn" id="dangerPreviewSelectedBtn" type="button">Kagua zilizochaguliwa</button></div>
+            <div class="form-field full-width" id="dangerBulkActions" hidden>
+              <label><input type="checkbox" id="dangerSelectAll"> Chagua zote kwenye ukurasa huu</label>
+              <div class="action-row"><button class="secondary-btn" id="dangerPrevPage" type="button">← Nyuma</button><span id="dangerPageInfo" class="muted">Ukurasa 1</span><button class="secondary-btn" id="dangerNextPage" type="button">Mbele →</button><button class="warning-btn" id="dangerPreviewSelectedBtn" type="button">Kagua zilizochaguliwa (0)</button></div>
+            </div>
           </form>
           <div id="dangerDeletePreview" class="danger-delete-preview" hidden aria-live="polite"></div>
           <form id="dangerDeleteConfirmForm" class="form-grid danger-delete-confirm" hidden>
