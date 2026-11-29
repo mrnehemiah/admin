@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (adminProfileError || !adminProfile ||
         adminProfile.role !== "admin" ||
-        adminProfile.account_status !== "active" ||
+        (adminProfile.account_status && adminProfile.account_status !== "active") ||
         adminProfile.removed_at) {
       return response({ error: "Admin access required." }, 403);
     }
