@@ -85,3 +85,12 @@ with check(bucket_id='zune-home-slides' and (storage.foldername(name))[1]='slide
 drop policy if exists "ZUNE admins delete homepage slide media" on storage.objects;
 create policy "ZUNE admins delete homepage slide media" on storage.objects for delete to authenticated
 using(bucket_id='zune-home-slides' and (storage.foldername(name))[1]='slides' and (storage.foldername(name))[2]=(select auth.uid())::text and public.zune_is_admin());
+
+-- Final Admin/public policy split: no duplicate permissive SELECT policy for authenticated users.
+drop policy if exists "Public can view active ZUNE homepage slides" on public.zune_home_slides;
+drop policy if exists "ZUNE admins manage homepage slides" on public.zune_home_slides;
+create policy "ZUNE slides public and Admin read" on public.zune_home_slides for select to anon,authenticated
+using ((status='published' and starts_at<=now() and (ends_at is null or ends_at>now())) or public.zune_is_admin());
+create policy "ZUNE admins insert homepage slides" on public.zune_home_slides for insert to authenticated with check(public.zune_is_admin());
+create policy "ZUNE admins update homepage slides" on public.zune_home_slides for update to authenticated using(public.zune_is_admin()) with check(public.zune_is_admin());
+create policy "ZUNE admins delete homepage slides" on public.zune_home_slides for delete to authenticated using(public.zune_is_admin());
