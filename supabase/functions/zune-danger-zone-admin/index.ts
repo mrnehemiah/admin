@@ -83,6 +83,50 @@ Deno.serve(async (req) => {
     const action = clean(body.action, 40);
     const entityType = clean(body.entity_type, 20) as EntityType;
 
+    if (action === "list_targets") {
+      if (!allowedTypes.includes(entityType)) return response({ error: "Invalid entity type." }, 400);
+      const page = Math.max(1, Math.min(10000, Number(body.page) || 1));
+      const pageSize = Math.max(10, Math.min(50, Number(body.page_size) || 25));
+      const search = clean(body.search, 120).replace(/[,%_().]/g, " ").trim();
+      const from = (page - 1) * pageSize;
+      let rows: Record<string, unknown>[] = [];
+      let total = 0;
+
+      if (entityType === "product") {
+        let query = adminClient.from("products").select("id,title", { count: "exact" });
+        if (search) query = query.ilike("title", `%${search}%`);
+        const { data, count, error } = await query.order("title", { ascending: true }).range(from, from + pageSize - 1);
+        if (error) {
+          console.error("Danger Zone product list failed:", error.message);
+          return response({ error: "Unable to load products list." }, 500);
+        }
+        total = count ?? 0;
+        rows = (data ?? []).map((row) => ({ type: "product", id: row.id, name: row.title, zune_id: null, email: null, phone_number: null }));
+      } else {
+        const expectedRole = entityType === "seller" ? "vendor" : entityType === "driver" ? "driver" : "buyer";
+        let query = adminClient.from("profiles")
+          .select("id,zune_id,full_name,email,phone_number,role", { count: "exact" })
+          .eq("role", expectedRole);
+        if (search) {
+          const pattern = `%${search}%`;
+          query = query.or(`full_name.ilike.${pattern},zune_id.ilike.${pattern},email.ilike.${pattern},phone_number.ilike.${pattern}`);
+        }
+        const { data, count, error } = await query.order("full_name", { ascending: true }).range(from, from + pageSize - 1);
+        if (error) {
+          console.error("Danger Zone account list failed:", error.message);
+          return response({ error: "Unable to load selected accounts list." }, 500);
+        }
+        total = count ?? 0;
+        rows = (data ?? []).map((row) => ({ type: entityType, id: row.id, name: row.full_name, zune_id: row.zune_id, email: row.email, phone_number: row.phone_number }));
+      }
+
+      return response({
+        success: true, entity_type: entityType, page, page_size: pageSize,
+        total, total_pages: Math.max(1, Math.ceil(total / pageSize)),
+        targets: rows, has_more: from + rows.length < total,
+      });
+    }
+
     if (action === "search_targets") {
       const identifierType = clean(body.identifier_type, 20);
       const rawIdentifiers = clean(body.identifier_value, 5000);
