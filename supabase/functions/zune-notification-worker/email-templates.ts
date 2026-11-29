@@ -67,7 +67,9 @@ const T: Record<string, Dict> = {
 };
 const aliases:Record<string,string>={order:"order_received",payment:"payment_successful",withdrawal:"withdrawal_requested",seller_application:"seller_application_received",verification:"verification_submitted",account:"account_welcome",security_alert:"security_suspicious_activity",admin_event:"admin_order_alert"};
 const esc=(v:unknown)=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));
-const tokenValue=(k:string,p:Record<string,unknown>)=>k.split(".").reduce((v:any,x:string)=>v?.[x],p)??"";\nconst replaceTokens=(s:string,p:Record<string,unknown>)=>s.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g,(_,k)=>String(tokenValue(k,p)));\nconst interpolate=(s:string,p:Record<string,unknown>)=>s.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g,(_,k)=>esc(tokenValue(k,p)));
+const tokenValue=(k:string,p:Record<string,unknown>)=>k.split(".").reduce((v:any,x:string)=>v?.[x],p)??"";
+const replaceTokens=(s:string,p:Record<string,unknown>)=>s.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g,(_,k)=>String(tokenValue(k,p)));
+const interpolate=(s:string,p:Record<string,unknown>)=>s.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g,(_,k)=>esc(tokenValue(k,p)));
 export function renderZuneEmail(input:{eventKey?:string;locale?:string;payload:Record<string,unknown>;template?:Record<string,unknown>|null}){
  const p=input.payload||{}, template=input.template||{}, key=String(input.eventKey||p.event_key||p.template_key||p.type_key||"").toLowerCase();
  const entry=T[key]||T[aliases[key]]||null, sw=String(input.locale||"en").toLowerCase().startsWith("sw");
