@@ -28,8 +28,8 @@ async function sendEmail(to:string,subject:string,body:string,html:string){
   const textBody=body.replace(/\r?\n/g,"\r\n");
   const encoded=b64(textBody).match(/.{1,76}/g)?.join("\r\n")??"";
   const boundary="zune_"+crypto.randomUUID().replace(/-/g,"");
-  const htmlEncoded=b64(html).match(/.{1,76}/g)?.join("\\r\\n")??"";
-  const msg=[`From: ${from}`,`To: <${to}>`,`Subject: =?UTF-8?B?${b64(subject)}?=`,`Message-ID: <${crypto.randomUUID()}@zune.local>`,"MIME-Version: 1.0",`Content-Type: multipart/alternative; boundary="${boundary}"`,"",`--${boundary}`,"Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: base64","",encoded,`--${boundary}`,"Content-Type: text/html; charset=UTF-8","Content-Transfer-Encoding: base64","",htmlEncoded,`--${boundary}--`,".",""].join("\\r\\n");
+  const htmlEncoded=b64(html).match(/.{1,76}/g)?.join("\r\n")??"";
+  const msg=[`From: ${from}`,`To: <${to}>`,`Subject: =?UTF-8?B?${b64(subject)}?=`,`Message-ID: <${crypto.randomUUID()}@zune.local>`,"MIME-Version: 1.0",`Content-Type: multipart/alternative; boundary="${boundary}"`,"",`--${boundary}`,"Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: base64","",encoded,`--${boundary}`,"Content-Type: text/html; charset=UTF-8","Content-Transfer-Encoding: base64","",htmlEncoded,`--${boundary}--`,".",""].join("\r\n");
   await write(c,msg);await smtp(c,[250]);await smtp(c,[221],"QUIT");
  }finally{try{c.close()}catch{}}
 }
