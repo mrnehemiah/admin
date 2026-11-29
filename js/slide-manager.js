@@ -141,7 +141,7 @@
   async function save(event){
     event.preventDefault();const button=$('saveHomeSlideBtn');if(button.disabled)return;
     button.disabled=true;button.textContent='Inahifadhi…';
-    let uploaded=[];
+    let uploaded=[],savedToDb=false;
     try{
       const userId=await ensureAdmin(),old=state.editing;
       const id=old?.id||crypto.randomUUID(),type=$('homeSlideMediaType').value;
@@ -179,13 +179,14 @@
       const query=old?db().from('zune_home_slides').update(payload).eq('id',id):db().from('zune_home_slides').insert(payload);
       const {data,error}=await query.select('id,title_sw,title_en,status,media_type').single();
       if(error)throw error;
+      savedToDb=true;
       await audit(old?'homepage_slide_updated':'homepage_slide_created',id,reason,{title_sw:data.title_sw,title_en:data.title_en,status:data.status,media_type:data.media_type});
       const oldPaths=[old?.media_path,old?.poster_path].filter(Boolean);
       const replaced=oldPaths.filter(p=>!isExternal(p)&&p!==mediaPath&&p!==posterPath);
       if(replaced.length)await db().storage.from(bucket).remove(replaced);
       toast('Slide imehifadhiwa na audit imeandikwa.','success');closeEditor();await load();
     }catch(error){
-      if(uploaded.length)await db().storage.from(bucket).remove(uploaded);
+      if(uploaded.length&&!savedToDb)await db().storage.from(bucket).remove(uploaded);
       console.error('ZUNE slide save:',error);toast(error.message||'Imeshindikana kuhifadhi slide.','error');
     }finally{button.disabled=false;button.textContent='Hifadhi slide';}
   }
@@ -239,7 +240,7 @@
     $('closeHomeSlideEditor')?.addEventListener('click',closeEditor);$('cancelHomeSlideEditor')?.addEventListener('click',closeEditor);
     $('homeSlideForm')?.addEventListener('submit',save);
     ['homeSlideMediaType','homeSlideMediaFile','homeSlidePosterFile','homeSlideTitleSw','homeSlideDescriptionSw','homeSlideCtaSw','homeSlideKickerSw','homeSlideOverlay'].forEach(id=>$(id)?.addEventListener('input',updatePreview));
-    $('homeSlideMediaType')?.addEventListener('change',()=>{$('homeSlideMediaFile').value='';updatePreview();});
+    $('homeSlideMediaType')?.addEventListener('change',()=>{ $('homeSlideMediaFile').value=''; if(state.previewUrl.startsWith('blob:'))URL.revokeObjectURL(state.previewUrl); state.previewUrl=''; updatePreview(); });
     $('homeSlideMediaFile')?.addEventListener('change',updatePreview);$('homeSlidePosterFile')?.addEventListener('change',updatePreview);
     $('homeSlideGrid')?.addEventListener('click',event=>{
       const el=event.target.closest('button');if(!el)return;
