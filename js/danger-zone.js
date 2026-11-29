@@ -49,7 +49,7 @@
   }
   function renderSearchResults(rows){
     const host=$('dangerSearchResults'),bulk=$('dangerBulkActions');if(!host)return;
-    searchResults=rows||[];host.hidden=false;bulk.hidden=!searchResults.length;
+    searchResults=(rows||[]).slice(0,100);selectedTargets=[];host.hidden=false;bulk.hidden=!searchResults.length;
     if(!searchResults.length){host.innerHTML='<div class="notice-box">Hakuna rekodi iliyopatikana kwa taarifa hizo.</div>';return;}
     host.innerHTML='<div class="table-wrap"><table><thead><tr><th>Chagua</th><th>Aina</th><th>Jina</th><th>ZUNE ID</th><th>UUID</th><th>Email / Simu</th></tr></thead><tbody>'+searchResults.map((x,i)=>`<tr><td><input type="checkbox" data-danger-result="${i}" aria-label="Chagua ${esc(x.name)}"></td><td>${esc(x.type)}</td><td>${esc(x.name)}</td><td>${esc(x.zune_id||'—')}</td><td><code>${esc(x.id)}</code></td><td>${esc(x.email||x.phone_number||'—')}</td></tr>`).join('')+'</tbody></table></div>';
     host.querySelectorAll('[data-danger-result]').forEach(c=>c.addEventListener('change',syncSelection));
@@ -61,9 +61,13 @@
   }
   async function previewDelete(event){
     event.preventDefault();const type=$('dangerEntityType')?.value,value=$('dangerEntityId')?.value.trim(),identifierType=$('dangerIdentifierType')?.value||'auto';
-    if(!type||!value)return ui().toast('Chagua aina na weka kitambulisho.','warning');
+    const identifiers=value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+    if(!type||!identifiers.length)return ui().toast('Chagua aina na weka angalau kitambulisho kimoja.','warning');
+    if(identifiers.length>20)return ui().toast('Unaweza kutafuta hadi vitambulisho 20 kwa mara moja.','warning');
+    if(identifiers.some(x=>x.length>254))return ui().toast('Kila kitambulisho kisiwe zaidi ya herufi 254.','warning');
+    if(type==='product'&&!['auto','uuid','name'].includes(identifierType))return ui().toast('Kwa Product tumia UUID au Product name.','warning');
     const button=$('dangerPreviewBtn');button.disabled=true;button.textContent='Inatafuta...';
-    try{await ensureAal2();const result=await invokeDanger({action:'search_targets',entity_type:type,identifier_type:identifierType,identifier_value:value});renderSearchResults(result.targets||[]);ui().toast((result.targets||[]).length+' rekodi zimepatikana.','success');}
+    try{await ensureAal2();const result=await invokeDanger({action:'search_targets',entity_type:type,identifier_type:identifierType,identifier_value:value});renderSearchResults(result.targets||[]);ui().toast((result.targets||[]).length+' rekodi zimepatikana kutoka kwenye vitambulisho '+(result.searched_count??identifiers.length)+'.','success');}
     catch(e){ui().toast(e.message||'Utafutaji umeshindwa.','error');$('dangerSearchResults').hidden=true;$('dangerBulkActions').hidden=true;}
     finally{button.disabled=false;button.textContent='Tafuta rekodi';}
   }
