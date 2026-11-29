@@ -252,6 +252,35 @@ Deno.serve(async (req) => {
       if (passwordError) return response({ error: "Password confirmation failed." }, 401);
 
       let sellerAuthIds: string[] = [];
+      let previousDriverStatus: string | null = null;
+      if (entityType === "driver") {
+        if (action === "soft_delete") {
+          const { data: driverProfile, error: driverProfileError } = await adminClient
+            .from("delivery_driver_profiles")
+            .select("status")
+            .eq("user_id", entityId)
+            .maybeSingle();
+          if (driverProfileError || !driverProfile) {
+            return response({ error: "Driver profile haijapatikana. Hakuna mabadiliko yaliyofanyika." }, 404);
+          }
+          previousDriverStatus = String(driverProfile.status);
+        } else {
+          const { data: previousAudit, error: previousAuditError } = await adminClient
+            .from("admin_activity_logs")
+            .select("details")
+            .eq("action", "danger_zone.soft_delete_completed")
+            .eq("target_type", "driver")
+            .eq("target_id", entityId)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          const savedStatus = previousAudit?.details?.previous_driver_status;
+          if (previousAuditError || !["pending", "active", "rejected", "suspended"].includes(String(savedStatus))) {
+            return response({ error: "Hali ya awali ya Driver haikupatikana kwenye audit. Restore imezuiwa ili isibadilishe idhini ya dereva kimakosa." }, 409);
+          }
+          previousDriverStatus = String(savedStatus);
+        }
+      }
       if (entityType === "seller") {
         const { data: identities, error: identityError } = await adminClient.rpc(
           "zune_danger_zone_seller_auth_ids",
@@ -289,7 +318,7 @@ Deno.serve(async (req) => {
           details: {
             target_name: targetName,
             previous_status: targetProfile.account_status,
-            previous_removal_type: targetProfile.removal_type ?? null,
+            previous_removal_type: targetProfile.removal_type ?? null,\n            previous_driver_status: previousDriverStatus,\n            seller_portal_identity_count: sellerAuthIds.length,
           },
           result: "pending",
         })
@@ -340,6 +369,29 @@ Deno.serve(async (req) => {
             .eq("id", auditRow.id);
           return response({ error: "Soft Delete haikukamilika. Jaribio la kurejesha Auth access limefanyika; kagua audit log." }, 409);
         }
+        if (entityType === "driver") {
+          const { data: driverUpdated, error: driverUpdateError } = await adminClient
+            .from("delivery_driver_profiles")
+            .update({ status: "suspended", updated_at: new Date().toISOString() })
+            .eq("user_id", entityId)
+            .select("user_id")
+            .maybeSingle();
+          if (driverUpdateError || !driverUpdated) {
+            await adminClient.from("profiles").update({
+              account_status: "active", removed_at: null, removal_type: null, status_updated_by: adminUser.id,
+            }).eq("id", entityId).eq("account_status", "removed");
+            const rollbackErrors: string[] = [];
+            for (const authId of [entityId, ...sellerAuthIds]) {
+              const { error: rollbackError } = await adminClient.auth.admin.updateUserById(authId, { ban_duration: "none" });
+              if (rollbackError) rollbackErrors.push(authId + ": " + rollbackError.message);
+            }
+            await adminClient.from("admin_activity_logs").update({
+              result: "failed",
+              details: { target_name: targetName, stage: "driver_profile_suspend", error: driverUpdateError?.message ?? "Driver profile not updated", rollback_errors: rollbackErrors },
+            }).eq("id", auditRow.id);
+            return response({ error: "Driver profile haikuweza kusimamishwa. Auth na profile rollback zimejaribiwa; kagua audit log." }, 409);
+          }
+        }
       } else {
         const { data: updated, error: updateError } = await adminClient.from("profiles")
           .update({
@@ -363,7 +415,28 @@ Deno.serve(async (req) => {
         const unbannedIds: string[] = [];
         let unbanFailure: string | null = null;
         for (const authId of [entityId, ...sellerAuthIds]) {
-          const { error: unbanError } = await adminClient.auth.admin.updateUserById(
+          if (entityType === "driver") {
+          const { data: driverRestored, error: driverRestoreError } = await adminClient
+            .from("delivery_driver_profiles")
+            .update({ status: previousDriverStatus, updated_at: new Date().toISOString() })
+            .eq("user_id", entityId)
+            .select("user_id")
+            .maybeSingle();
+          if (driverRestoreError || !driverRestored) {
+            await adminClient.from("profiles").update({
+              account_status: "removed",
+              removed_at: targetProfile.removed_at,
+              removal_type: "temporary",
+              status_updated_by: adminUser.id,
+            }).eq("id", entityId).eq("account_status", "active");
+            await adminClient.from("admin_activity_logs").update({
+              result: "failed",
+              details: { target_name: targetName, stage: "driver_profile_restore", error: driverRestoreError?.message ?? "Driver profile not restored" },
+            }).eq("id", auditRow.id);
+            return response({ error: "Driver profile haikuweza kurejeshwa. Akaunti imeachwa Soft Deleted." }, 409);
+          }
+        }
+        const { error: unbanError } = await adminClient.auth.admin.updateUserById(
             authId,
             { ban_duration: "none" },
           );
@@ -376,6 +449,11 @@ Deno.serve(async (req) => {
         if (unbanFailure) {
           for (const rollbackId of unbannedIds) {
             await adminClient.auth.admin.updateUserById(rollbackId, { ban_duration: "876000h" });
+          }
+          if (entityType === "driver") {
+            await adminClient.from("delivery_driver_profiles")
+              .update({ status: "suspended", updated_at: new Date().toISOString() })
+              .eq("user_id", entityId);
           }
           const { error: rollbackError } = await adminClient.from("profiles")
             .update({
