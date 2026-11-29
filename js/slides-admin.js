@@ -32,7 +32,7 @@ function mount(){
  <label class="form-field">Mpangilio (namba ndogo huanza)<input id="slideOrder" type="number" min="0" step="1" value="0"></label>
  <label class="form-field">Anza kuonyesha<input id="slideStarts" type="datetime-local"></label>
  <label class="form-field">Maliza kuonyesha<input id="slideEnds" type="datetime-local"></label>
- <label class="form-field">Hali<select id="slideStatus"><option value="draft">Rasimu</option><option value="published">Chapisha</option><option value="paused">Sitisha</option></select></label>
+ <label class="form-field">Hali<select id="slideStatus"><option value="draft">Rasimu</option><option value="published">Chapisha</option><option value="paused">Sitisha</option><option value="archived">Hifadhiwa</option></select></label>
  <div class="full-width"><div id="slidePreview" class="slide-preview"><span>Preview ya Slide itaonekana hapa</span></div></div>
  <div class="full-width action-row"><button class="primary-btn" id="slideSave" type="submit">Hifadhi Slide</button><button class="secondary-btn" id="slideReset" type="button">Futa fomu</button><span id="slideFormMessage" class="muted small" role="status"></span></div>
  </form></div>
@@ -53,7 +53,7 @@ function formValues(){
  const duration=Number($('slideDuration').value),order=Number($('slideOrder').value);
  if(!Number.isInteger(duration)||duration<3||duration>30)throw new Error('Muda wa Slide uwe kati ya sekunde 3 na 30.');
  if(!Number.isInteger(order)||order<0)throw new Error('Mpangilio lazima uwe namba sifuri au zaidi.');
- return {title_sw:$('slideSubtitleSw').value.trim(),title_en:$('slideSubtitleEn').value.trim(),kicker_sw:$('slideKicker').value.trim()||'ZUNE',kicker_en:$('slideKicker').value.trim()||'ZUNE',description_sw:$('slideDescriptionSw').value.trim(),description_en:$('slideDescriptionEn').value.trim(),cta_primary_label_sw:$('slideButtonSw').value.trim()||'Gundua sasa',cta_primary_label_en:$('slideButtonEn').value.trim()||'Explore now',cta_primary_action:({'products':'marketplace','flash_deals':'marketplace','cart':'account','orders':'account','seller_dashboard':'seller','delivery_portal':'delivery','none':'none'}[$('slideButtonAction').value]||$('slideButtonAction').value),media_type:$('slideMediaType').value,status:$('slideStatus').value,sort_order:order,duration_seconds:duration,starts_at:starts?new Date(starts).toISOString():null,ends_at:ends?new Date(ends).toISOString():null};
+ return {title_sw:$('slideSubtitleSw').value.trim(),title_en:$('slideSubtitleEn').value.trim(),kicker_sw:$('slideKicker').value.trim()||'ZUNE',kicker_en:$('slideKicker').value.trim()||'ZUNE',description_sw:$('slideDescriptionSw').value.trim(),description_en:$('slideDescriptionEn').value.trim(),cta_primary_label_sw:$('slideButtonSw').value.trim()||'Gundua sasa',cta_primary_label_en:$('slideButtonEn').value.trim()||'Explore now',cta_primary_action:$('slideButtonAction').value,media_type:$('slideMediaType').value,status:$('slideStatus').value,sort_order:order,duration_seconds:duration,starts_at:starts?new Date(starts).toISOString():null,ends_at:ends?new Date(ends).toISOString():null};
 }
 function toLocal(v){if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?'':new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function previewSelected(){
@@ -96,7 +96,7 @@ async function save(e){
 }
 function edit(id){
  const r=rows.find(x=>x.id===id);if(!r)return;editingId=id;
- $('slideTitle').value=r.title_sw||'';$('slideKicker').value=r.kicker_sw||r.kicker_en||'ZUNE';$('slideSubtitleSw').value=r.title_sw||'';$('slideSubtitleEn').value=r.title_en||'';$('slideDescriptionSw').value=r.description_sw||'';$('slideDescriptionEn').value=r.description_en||'';$('slideButtonSw').value=r.cta_primary_label_sw||'';$('slideButtonEn').value=r.cta_primary_label_en||'';$('slideButtonAction').value=({'marketplace':'products','seller':'seller_dashboard','delivery':'delivery_portal'}[r.cta_primary_action]||r.cta_primary_action||'products');$('slideMediaType').value=r.media_type||'image';$('slideDuration').value=r.duration_seconds||5;$('slideOrder').value=r.sort_order||0;$('slideStarts').value=toLocal(r.starts_at);$('slideEnds').value=toLocal(r.ends_at);$('slideStatus').value=r.status==='archived'?'draft':r.status;$('slideMedia').value='';$('slidePoster').value='';$('slidesFormTitle').textContent='Hariri: '+r.title_sw;$('slideSave').textContent='Hifadhi Mabadiliko';
+ $('slideTitle').value=r.title_sw||'';$('slideKicker').value=r.kicker_sw||r.kicker_en||'ZUNE';$('slideSubtitleSw').value=r.title_sw||'';$('slideSubtitleEn').value=r.title_en||'';$('slideDescriptionSw').value=r.description_sw||'';$('slideDescriptionEn').value=r.description_en||'';$('slideButtonSw').value=r.cta_primary_label_sw||'';$('slideButtonEn').value=r.cta_primary_label_en||'';$('slideButtonAction').value=({'marketplace':'products','seller':'seller_dashboard','delivery':'delivery_portal'}[r.cta_primary_action]||r.cta_primary_action||'products');$('slideMediaType').value=r.media_type||'image';$('slideDuration').value=r.duration_seconds||5;$('slideOrder').value=r.sort_order||0;$('slideStarts').value=toLocal(r.starts_at);$('slideEnds').value=toLocal(r.ends_at);$('slideStatus').value=r.status||'draft';$('slideMedia').value='';$('slidePoster').value='';$('slidesFormTitle').textContent='Hariri: '+r.title_sw;$('slideSave').textContent='Hifadhi Mabadiliko';
  $('slidePreview').innerHTML=r.media_type==='video'?'<video controls muted playsinline src="'+esc(mediaUrl(r.media_path))+'" poster="'+esc(mediaUrl(r.poster_path))+'"></video>':'<img alt="Slide preview" src="'+esc(mediaUrl(r.media_path))+'">';
  $('slideForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -109,7 +109,7 @@ async function setStatus(id,status){
 }
 async function remove(id){
  const row=rows.find(x=>x.id===id);if(!row)return;
- if(!confirm('Archive Slide "'+row.title+'"? Haitafutwa kabisa.'))return;
+ if(!confirm('Archive Slide "'+(row.title_sw||row.title_en||row.id)+'"? Haitafutwa kabisa.'))return;
  await setStatus(id,'archived');
 }
 async function reorder(id,delta){
