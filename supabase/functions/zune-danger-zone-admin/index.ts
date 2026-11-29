@@ -333,6 +333,7 @@ Deno.serve(async (req) => {
 
       if (action === "soft_delete") {
         const bannedIds: string[] = [];
+        let revokedSessionCount = 0;
         for (const authId of [entityId, ...sellerAuthIds]) {
           const { error: banError } = await adminClient.auth.admin.updateUserById(
             authId,
@@ -348,6 +349,25 @@ Deno.serve(async (req) => {
             return response({ error: "Auth access (ikiwa ni pamoja na Seller Portal) haikuweza kuzuiwa. Profile status haijabadilishwa." }, 409);
           }
           bannedIds.push(authId);
+        }
+        for (const authId of bannedIds) {
+          const { data: revokedCount, error: revokeError } = await adminClient.rpc(
+            "zune_danger_zone_revoke_sessions",
+            { p_user_id: authId },
+          );
+          if (revokeError) {
+            const rollbackErrors: string[] = [];
+            for (const rollbackId of bannedIds) {
+              const { error: unbanError } = await adminClient.auth.admin.updateUserById(rollbackId, { ban_duration: "none" });
+              if (unbanError) rollbackErrors.push(rollbackId + ": " + unbanError.message);
+            }
+            await adminClient.from("admin_activity_logs").update({
+              result: "failed",
+              details: { target_name: targetName, stage: "session_revoke", error: revokeError.message, auth_unban_rollback_errors: rollbackErrors },
+            }).eq("id", auditRow.id);
+            return response({ error: "Sessions hazikuweza kufungwa kikamilifu. Hakuna profile status iliyobadilishwa; kagua audit log." }, 409);
+          }
+          revokedSessionCount += Number(revokedCount ?? 0);
         }
 
         const { data: updated, error: updateError } = await adminClient.from("profiles")
@@ -485,13 +505,13 @@ Deno.serve(async (req) => {
         .update({
           action: finalAction,
           result: "success",
-          details: { target_name: targetName, entity_type: entityType, account_status: action === "soft_delete" ? "removed" : "active", previous_driver_status: previousDriverStatus },
+          details: { target_name: targetName, entity_type: entityType, account_status: action === "soft_delete" ? "removed" : "active", previous_driver_status: previousDriverStatus, revoked_session_count: action === "soft_delete" ? revokedSessionCount : undefined },
         })
         .eq("id", auditRow.id);
       return response({
         success: true,
         message: action === "soft_delete"
-          ? "Akaunti imehamishwa Soft Deleted; historia na rekodi za fedha zimehifadhiwa."
+          ? "Akaunti imehamishwa Soft Deleted; sessions zimefungwa na historia pamoja na rekodi za fedha zimehifadhiwa."
           : "Akaunti imerejeshwa na Auth ban imeondolewa.",
         target: { type: entityType, id: entityId, name: targetName },
         audit_id: auditRow.id,
