@@ -92,7 +92,7 @@
     const current=[...($('dangerSearchResults')?.querySelectorAll('[data-danger-result]:checked')||[])].map(c=>searchResults[Number(c.dataset.dangerResult)]).filter(Boolean);
     selectedTargets=[...retained,...current];
     $('dangerBulkActions').hidden=selectedTargets.length===0;
-    $('dangerSelectAll').checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
+    const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
     const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
     $('dangerPreviewSelectedBtn').textContent='Kagua zilizochaguliwa ('+selectedTargets.length+')';
   }
@@ -146,7 +146,6 @@
     $('dangerPreviewSelectedBtn')?.addEventListener('click',previewSelected);
     $('dangerDeleteConfirmForm')?.addEventListener('submit',permanentlyDelete);
     loadControls();
-    loadEntityList(0);
   });
   document.addEventListener('zune:page-changed',e=>{if(e.detail?.page==='danger-zone')loadControls();});
   window.ZUNE_DANGER_ZONE={load:loadControls};
