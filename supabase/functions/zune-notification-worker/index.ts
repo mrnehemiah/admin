@@ -5,7 +5,7 @@ type Outbox = {
   id:string; campaign_id:string|null; user_id:string; channel:"email"|"push";
   payload:Record<string,unknown>; attempts:number; max_attempts:number; dedupe_key:string;
 };
-const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+const cors={"Access-Control-Allow-Origin":"https://mrnehemiah.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};\nconst json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const b64=(s:string)=>btoa(unescape(encodeURIComponent(s)));
 const safe=(s:string)=>s.replace(/[\r\n]/g," ").trim();
 async function write(conn:Deno.Conn|Deno.TlsConn,s:string){const b=new TextEncoder().encode(s);let i=0;while(i<b.length)i+=await conn.write(b.subarray(i));}
