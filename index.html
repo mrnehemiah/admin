@@ -58,6 +58,20 @@
     .audit-checklist label{display:flex;align-items:flex-start;gap:10px;padding:13px 4px;border-bottom:1px solid #ffffff0b;color:#c6d3ca;font-size:11px;line-height:1.5}
     .audit-checklist input{accent-color:#d9b66c;margin:2px 0 0}
     .progress-track{height:7px;border-radius:20px;background:#ffffff12;overflow:hidden}.progress-track span{display:block;height:100%;width:0;background:linear-gradient(90deg,#b88c43,#f0d99c)}
+    .danger-zone-warning{border-color:#e36e7055;background:linear-gradient(135deg,#e36e7018,#e36e7006);color:#f0c4c4}
+    .danger-zone-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .danger-control-card{border:1px solid var(--line);border-radius:13px;padding:16px;background:#ffffff04;min-width:0}
+    .danger-control-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .danger-control-card h4{margin:0 0 6px;font:800 13px Manrope}
+    .danger-control-card p{margin:0;color:var(--muted);font-size:10px;line-height:1.6}
+    .danger-control-card .danger-control-status{display:inline-flex;margin-top:12px;padding:5px 9px;border-radius:30px;font-size:9px;font-weight:800;background:#36b98218;color:#70d6a8}
+    .danger-control-card .danger-control-status.locked{background:#e36e7018;color:#f08d8e}
+    .danger-control-card button{margin-top:13px;width:100%}
+    .danger-delete-preview{margin-top:15px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#ffffff05}
+    .danger-delete-preview h4{margin:0 0 7px;font:800 13px Manrope}
+    .danger-delete-preview p,.danger-delete-preview li{font-size:10px;color:var(--muted);line-height:1.7}
+    .danger-delete-confirm{margin-top:15px;padding:15px;border:1px solid #e36e7055;border-radius:13px;background:#e36e7009}
+    @media(max-width:760px){.danger-zone-grid{grid-template-columns:1fr}}
     @media(max-width:760px){.section-intro{align-items:flex-start}.form-grid,.audit-checklist,.detail-grid{grid-template-columns:1fr}.table-toolbar{justify-content:stretch}.table-search{min-width:0;flex:1;width:100%}}
   </style>
   <link rel="stylesheet" href="css/premium-v2.css">\n  <link rel="stylesheet" href="css/product-management.css">
@@ -109,6 +123,7 @@
       <a class="nav-link" href="#audit-logs" data-page="audit-logs"><span class="nav-icon">◷</span> Admin Audit Center</a>
       <a class="nav-link" href="#monthly-audit" data-page="monthly-audit"><span class="nav-icon">▣</span> Ukaguzi wa Mwezi</a>
       <a class="nav-link" href="#security" data-page="security"><span class="nav-icon">⬡</span> Security Center</a>
+      <a class="nav-link" href="#danger-zone" data-page="danger-zone"><span class="nav-icon">⚠</span> Danger Zone</a>
       <a class="nav-link" href="#system-health" data-page="system-health"><span class="nav-icon">⌁</span> System Health</a>
       <a class="nav-link" href="#supabase-management" data-page="supabase-management"><span class="nav-icon">◈</span> Supabase Management</a>
       <a class="nav-link" href="#database" data-page="database"><span class="nav-icon">▦</span> Database Monitoring</a>
@@ -449,6 +464,33 @@
 
       <section class="page-section" id="securityPage" data-section="security"><div class="section-intro"><div><h2>Security Center</h2><p>Udhibiti wa access, sessions, policies na matukio ya usalama.</p></div></div><div class="security-cards"><article class="panel"><span class="metric-icon">⬡</span><h3>Access control</h3><p>Admin Mkuu ndiye mwenye mamlaka kuu. Hakikisha role checks na server-side authorization.</p></article><article class="panel"><span class="metric-icon">▤</span><h3>Database protection</h3><p>RLS iwe imewashwa kwenye tables zote zenye taarifa binafsi au za kifedha.</p></article><article class="panel"><span class="metric-icon">◷</span><h3>Session monitoring</h3><p>Fuatilia sessions, login attempts na mabadiliko ya ruhusa.</p></article></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>Tukio</th><th>Chanzo</th><th>Risk</th><th>Muda</th><th>Maelezo</th></tr></thead><tbody id="securityEventsBody"><tr><td colspan="5" class="empty-state">Inasubiri security events...</td></tr></tbody></table></div></div></section>
 
+      <section class="page-section" id="danger-zonePage" data-section="danger-zone">
+        <div class="section-intro"><div><h2>Danger Zone</h2><p>Udhibiti wa dharura wa mifumo na permanent deletion yenye ulinzi.</p></div><span class="badge-pill danger">ADMIN ONLY</span></div>
+        <div class="notice-box danger-zone-warning"><strong>Sehemu yenye hatari kubwa.</strong> Admin pekee ndiye anayeweza kufikia sehemu hii. Mabadiliko ya mfumo yanahitaji MFA (AAL2), sababu ya kitendo na audit log. Mfumo hauwezi kufungwa kwa watumiaji mpaka enforcement ya Marketplace, Seller Dashboard na Delivery imalizike; kwa sasa controls zitaonekana lakini zimefungwa dhidi ya matumizi ya mapema.</div>
+        <div class="panel" style="margin-top:16px"><div class="panel-heading"><div><p class="eyebrow">EMERGENCY SYSTEM CONTROL</p><h3>Hali ya mifumo ya ZUNE</h3></div><button class="secondary-btn" id="refreshDangerControlsBtn" type="button">↻ Refresh</button></div>
+          <div class="danger-zone-grid" id="dangerSystemControls"><div class="empty-state">Inapakia hali ya mifumo...</div></div>
+          <p class="muted" style="margin:14px 0 0;font-size:10px">Admin ataendelea kuwa na access wakati mfumo umefungwa. Hata hivyo, controls zitawezeshwa baada ya server-side enforcement kukaguliwa kwenye kila huduma husika.</p>
+        </div>
+        <div class="panel" style="margin-top:16px"><div class="panel-heading"><div><p class="eyebrow">PERMANENT DELETION</p><h3>Futa rekodi kabisa</h3></div><span class="badge-pill warning">IRREVERSIBLE</span></div>
+          <p class="muted">Unaweza kuanza na User, Seller, Driver au Product. Mfumo hukagua mahusiano ya database kabla ya kufuta. Rekodi zinazohusiana na oda, malipo, payouts, ledger au audit zitalindwa; deletion itazuiwa ikiwa kuna rekodi zinazotegemea target.</p>
+          <form id="dangerDeleteLookupForm" class="form-grid">
+            <div class="form-field"><label for="dangerEntityType">Aina ya rekodi</label><select id="dangerEntityType" required><option value="user">User (Buyer)</option><option value="seller">Seller</option><option value="driver">Driver</option><option value="product">Product</option></select></div>
+            <div class="form-field"><label for="dangerEntityId">Record ID (UUID)</label><input id="dangerEntityId" required placeholder="Ingiza User / Seller / Driver / Product ID" autocomplete="off"></div>
+            <div class="form-field full-width"><button class="secondary-btn" id="dangerPreviewBtn" type="submit">Kagua rekodi kabla ya kufuta</button></div>
+          </form>
+          <div id="dangerDeletePreview" class="danger-delete-preview" hidden aria-live="polite"></div>
+          <form id="dangerDeleteConfirmForm" class="form-grid danger-delete-confirm" hidden>
+            <div class="form-field full-width"><label for="dangerExpectedPhrase">Andika sentensi hii kuthibitisha</label><div class="notice-box" id="dangerExpectedPhrase"></div><input id="dangerTypedConfirmation" required autocomplete="off" placeholder="Andika sentensi kamili hapo juu"></div>
+            <div class="form-field"><label for="dangerAdminPassword">Password ya Admin</label><input id="dangerAdminPassword" type="password" required autocomplete="current-password"></div>
+            <div class="form-field"><label for="dangerDeleteReason">Sababu ya permanent deletion</label><textarea id="dangerDeleteReason" required minlength="10" maxlength="500" placeholder="Eleza sababu (angalau herufi 10)"></textarea></div>
+            <div class="form-field full-width"><button class="danger-btn" id="dangerPermanentDeleteBtn" type="submit">Permanent Delete — Thibitisha</button></div>
+          </form>
+        </div>
+        <div class="panel" style="margin-top:16px"><div class="panel-heading"><div><p class="eyebrow">PROTECTION RULES</p><h3>Ulinzi usioweza kurukwa</h3></div><span class="badge-pill success">ENFORCED IN BACKEND</span></div>
+          <ul class="supabase-safety-list"><li>Admin accounts haziwezi kufutwa kupitia Danger Zone.</li><li>Deletion inahitaji session halali ya Admin, MFA AAL2, password na typed confirmation.</li><li>Audit record huandikwa kabla ya deletion kuanza.</li><li>FK references hukaguliwa; deletion husimama ikiwa rekodi nyingine zinategemea target.</li><li>Hakuna service-role key inayowekwa kwenye browser.</li></ul>
+        </div>
+      </section>
+
       <section class="page-section" id="supabase-managementPage" data-section="supabase-management">
         <div class="section-intro"><div><h2>Supabase Management</h2><p>Sehemu kuu ya kufikia na kufuatilia huduma za Supabase za ZUNE.</p></div><a class="secondary-btn" href="https://supabase.com/dashboard/project/rpkogiieegqgxqbzwxwo" target="_blank" rel="noopener">Fungua Supabase Dashboard ↗</a></div>
         <div class="notice-box" style="margin-bottom:16px">Usimamizi huu unaunganisha kurasa zilizopo za ZUNE Admin na maeneo rasmi ya Supabase. Vitendo vyenye mamlaka ya juu vitawezeshwa kupitia backend salama pekee; hakuna service_role key inayowekwa kwenye browser.</div>
@@ -594,6 +636,7 @@
 <script src="js/reports.js?v=phase5-period-reports-20261128-3"></script>
 <script src="js/activity-logs.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/danger-zone.js?v=1"></script>
 <script src="js/template-manager.js?v=2"></script>
 <script src="js/supabase-management.js"></script>
 <script src="js/admin-announcements.js?v=20261119-1"></script>
