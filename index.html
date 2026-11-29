@@ -466,10 +466,10 @@
 
       <section class="page-section" id="danger-zonePage" data-section="danger-zone">
         <div class="section-intro"><div><h2>Danger Zone</h2><p>Udhibiti wa dharura wa mifumo na permanent deletion yenye ulinzi.</p></div><span class="badge-pill danger">ADMIN ONLY</span></div>
-        <div class="notice-box danger-zone-warning"><strong>Sehemu yenye hatari kubwa.</strong> Admin pekee ndiye anayeweza kufikia sehemu hii. Mabadiliko ya mfumo yanahitaji MFA (AAL2), sababu ya kitendo na audit log. Mfumo hauwezi kufungwa kwa watumiaji mpaka enforcement ya Marketplace, Seller Dashboard na Delivery imalizike; kwa sasa controls zitaonekana lakini zimefungwa dhidi ya matumizi ya mapema.</div>
+        <div class="notice-box danger-zone-warning"><strong>Sehemu yenye hatari kubwa.</strong> Admin pekee ndiye anayeweza kufikia sehemu hii. Mabadiliko ya mfumo yanahitaji MFA (AAL2), sababu ya kitendo na audit log. RLS na RPC guards za msingi sasa zinaheshimu hali ya kila mfumo; Admin ana bypass ya dharura ili kuendelea kusimamia na kufungua huduma.</div>
         <div class="panel" style="margin-top:16px"><div class="panel-heading"><div><p class="eyebrow">EMERGENCY SYSTEM CONTROL</p><h3>Hali ya mifumo ya ZUNE</h3></div><button class="secondary-btn" id="refreshDangerControlsBtn" type="button">↻ Refresh</button></div>
           <div class="danger-zone-grid" id="dangerSystemControls"><div class="empty-state">Inapakia hali ya mifumo...</div></div>
-          <p class="muted" style="margin:14px 0 0;font-size:10px">Admin ataendelea kuwa na access wakati mfumo umefungwa. Hata hivyo, controls zitawezeshwa baada ya server-side enforcement kukaguliwa kwenye kila huduma husika.</p>
+          <p class="muted" style="margin:14px 0 0;font-size:10px">Admin ataendelea kuwa na access wakati mfumo umefungwa. RLS na RPC guards zinazuia njia za moja kwa moja za API kwa huduma kuu; maintenance screens za kurasa za umma zitaongezwa kwenye rollout ya frontend.</p>
         </div>
         <div class="panel" style="margin-top:16px"><div class="panel-heading"><div><p class="eyebrow">PERMANENT DELETION</p><h3>Futa rekodi kabisa</h3></div><span class="badge-pill warning">IRREVERSIBLE</span></div>
           <p class="muted">Unaweza kuanza na User, Seller, Driver au Product. Mfumo hukagua mahusiano ya database kabla ya kufuta. Rekodi zinazohusiana na oda, malipo, payouts, ledger au audit zitalindwa; deletion itazuiwa ikiwa kuna rekodi zinazotegemea target.</p>
