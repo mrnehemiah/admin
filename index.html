@@ -478,12 +478,12 @@
         <div class="panel" style="margin-top:16px"><div class="panel-heading"><div><p class="eyebrow">PERMANENT DELETION</p><h3>Futa rekodi kabisa</h3></div><span class="badge-pill warning">IRREVERSIBLE</span></div>
           <p class="muted">Unaweza kuanza na User, Seller, Driver au Product. Mfumo hukagua mahusiano ya database kabla ya kufuta. Rekodi zinazohusiana na oda, malipo, payouts, ledger au audit zitalindwa; deletion itazuiwa ikiwa kuna rekodi zinazotegemea target.</p>
           <div id="dangerDeleteLookupForm" class="form-grid">
-            <div class="form-field"><label for="dangerEntityType">Chagua aina ya rekodi</label><select id="dangerEntityType" required><option value="user">Users</option><option value="driver">Drivers</option><option value="seller">Sellers</option><option value="product">Products</option></select></div>
+            <div class="form-field"><label for="dangerEntityType">Chagua aina ya rekodi</label><select id="dangerEntityType" required><option value="" selected disabled>Chagua Users, Drivers, Sellers au Products</option><option value="user">Users</option><option value="driver">Drivers</option><option value="seller">Sellers</option><option value="product">Products</option></select></div>
             <div class="form-field"><label for="dangerEntitySearch">Tafuta kwenye orodha</label><input id="dangerEntitySearch" type="search" maxlength="80" placeholder="Jina, ZUNE ID, email au simu"></div>
             <div class="form-field full-width"><div class="action-row"><button class="secondary-btn" id="dangerRefreshListBtn" type="button">↻ Pakia orodha</button><span class="muted" id="dangerListCount" aria-live="polite">Inasubiri orodha...</span></div></div>
             <div class="form-field full-width" id="dangerSearchResults"><div class="empty-state">Chagua aina ya rekodi ili kupakia orodha.</div></div>
             <div class="form-field full-width" id="dangerListPagination" hidden><div class="action-row"><button class="secondary-btn" id="dangerPreviousPageBtn" type="button">← Iliyotangulia</button><button class="secondary-btn" id="dangerNextPageBtn" type="button">Inayofuata →</button></div></div>
-            <div class="form-field full-width" id="dangerBulkActions" hidden><label><input type="checkbox" id="dangerSelectAll"> Chagua zote kwenye ukurasa huu</label> <button class="warning-btn" id="dangerPreviewSelectedBtn" type="button">Kagua zilizochaguliwa</button></div>
+            <div class="form-field full-width" id="dangerBulkActions" hidden><button class="warning-btn" id="dangerPreviewSelectedBtn" type="button">Kagua zilizochaguliwa</button></div>
           </div>
           <div id="dangerDeletePreview" class="danger-delete-preview" hidden aria-live="polite"></div>
           <form id="dangerDeleteConfirmForm" class="form-grid danger-delete-confirm" hidden>
