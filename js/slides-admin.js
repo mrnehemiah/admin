@@ -8,7 +8,7 @@ const toast=(m,t='info')=>window.ZUNE_LAYOUT?.toast?.(m,t)||alert(m);
 let mounted=false,rows=[],editingId=null,busy=false;
 const fmt=v=>v?new Date(v).toLocaleString('sw-TZ'):'Bila ratiba';
 const statusLabel=s=>({draft:'Rasimu',published:'Imechapishwa',paused:'Imesitishwa',archived:'Imehifadhiwa'}[s]||s);
-function mediaUrl(path){return db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;}
+function mediaUrl(path){if(!path)return '';return /^https?:\\/\\//i.test(path)?path:db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;}
 function mount(){
  const section=document.querySelector('[data-section="slides"]');if(!section||mounted)return;mounted=true;
  section.innerHTML=`
@@ -53,7 +53,7 @@ function formValues(){
  const duration=Number($('slideDuration').value),order=Number($('slideOrder').value);
  if(!Number.isInteger(duration)||duration<3||duration>30)throw new Error('Muda wa Slide uwe kati ya sekunde 3 na 30.');
  if(!Number.isInteger(order)||order<0)throw new Error('Mpangilio lazima uwe namba sifuri au zaidi.');
- return {title:$('slideTitle').value.trim(),kicker:$('slideKicker').value.trim()||'ZUNE',subtitle_sw:$('slideSubtitleSw').value.trim(),subtitle_en:$('slideSubtitleEn').value.trim(),description_sw:$('slideDescriptionSw').value.trim(),description_en:$('slideDescriptionEn').value.trim(),button_label_sw:$('slideButtonSw').value.trim()||'Gundua sasa',button_label_en:$('slideButtonEn').value.trim()||'Explore now',button_action:$('slideButtonAction').value,media_type:$('slideMediaType').value,status:$('slideStatus').value,sort_order:order,duration_seconds:duration,starts_at:starts?new Date(starts).toISOString():null,ends_at:ends?new Date(ends).toISOString():null};
+ return {title_sw:$('slideSubtitleSw').value.trim(),title_en:$('slideSubtitleEn').value.trim(),kicker_sw:$('slideKicker').value.trim()||'ZUNE',kicker_en:$('slideKicker').value.trim()||'ZUNE',description_sw:$('slideDescriptionSw').value.trim(),description_en:$('slideDescriptionEn').value.trim(),cta_primary_label_sw:$('slideButtonSw').value.trim()||'Gundua sasa',cta_primary_label_en:$('slideButtonEn').value.trim()||'Explore now',cta_primary_action:({'products':'marketplace','flash_deals':'marketplace','cart':'account','orders':'account','seller_dashboard':'seller','delivery_portal':'delivery','none':'marketplace'}[$('slideButtonAction').value]||$('slideButtonAction').value),media_type:$('slideMediaType').value,status:$('slideStatus').value,sort_order:order,duration_seconds:duration,starts_at:starts?new Date(starts).toISOString():null,ends_at:ends?new Date(ends).toISOString():null};
 }
 function toLocal(v){if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?'':new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function previewSelected(){
@@ -71,7 +71,7 @@ async function uploadFile(file,type){
  const allowed=video?['video/mp4','video/webm','video/quicktime']:['image/jpeg','image/png','image/webp','image/avif'];
  if(!allowed.includes(file.type))throw new Error('Aina ya faili haiendani na aina ya Slide.');
  const ext=(file.name.split('.').pop()|| (video?'mp4':'jpg')).toLowerCase().replace(/[^a-z0-9]/g,'');
- const path='admin/'+crypto.randomUUID()+'.'+ext;
+ const path='slides/'+(window.ZUNE_CURRENT_USER?.id||'admin')+'/'+crypto.randomUUID()+'.'+ext;
  const {error}=await db().storage.from(BUCKET).upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'});
  if(error)throw error;return {path,url:mediaUrl(path)};
 }
@@ -82,11 +82,11 @@ async function save(e){
   const client=db();if(!client)throw new Error('Supabase haijaunganishwa.');
   const payload=formValues(),file=$('slideMedia').files?.[0],posterFile=$('slidePoster').files?.[0];
   const existing=rows.find(x=>x.id===editingId);
-  if(file){const uploaded=await uploadFile(file,payload.media_type);payload.media_path=uploaded.path;payload.media_url=uploaded.url;}
-  else if(existing){if(existing.media_type!==payload.media_type)throw new Error('Pakia faili mpya unapobadilisha aina ya Slide kutoka picha kwenda video au kinyume chake.');payload.media_path=existing.media_path;payload.media_url=existing.media_url;}
-  else throw new Error('Chagua picha au video ya Slide.');
-  if(posterFile){const poster=await uploadFile(posterFile,'image');payload.poster_url=poster.url;}
-  else if(existing)payload.poster_url=existing.poster_url||null;
+  if(file){const uploaded=await uploadFile(file,payload.media_type);payload.media_path=uploaded.path;}
+  else if(existing){if(existing.media_type!==payload.media_type)throw new Error('Pakia faili mpya unapobadilisha aina ya Slide kutoka picha kwenda video au kinyume chake.');payload.media_path=existing.media_path;}
+  else if(!existing)throw new Error('Chagua picha au video ya Slide.');
+  if(posterFile){const poster=await uploadFile(posterFile,'image');payload.poster_path=poster.path;}
+  else if(existing)payload.poster_path=existing.poster_path||null;
   const result=existing?await client.from('zune_home_slides').update(payload).eq('id',editingId).select('id').single():await client.from('zune_home_slides').insert({...payload,created_by:window.ZUNE_CURRENT_USER?.id||null}).select('id').single();
   if(result.error)throw result.error;
   await window.ZUNE_CORE?.audit?.(existing?'home_slide_updated':'home_slide_created','zune_home_slides',result.data.id,existing?'Admin edited slide':'Admin created slide',{status:payload.status,media_type:payload.media_type});
@@ -96,8 +96,8 @@ async function save(e){
 }
 function edit(id){
  const r=rows.find(x=>x.id===id);if(!r)return;editingId=id;
- $('slideTitle').value=r.title||'';$('slideKicker').value=r.kicker||'ZUNE';$('slideSubtitleSw').value=r.subtitle_sw||'';$('slideSubtitleEn').value=r.subtitle_en||'';$('slideDescriptionSw').value=r.description_sw||'';$('slideDescriptionEn').value=r.description_en||'';$('slideButtonSw').value=r.button_label_sw||'';$('slideButtonEn').value=r.button_label_en||'';$('slideButtonAction').value=r.button_action||'products';$('slideMediaType').value=r.media_type||'image';$('slideDuration').value=r.duration_seconds||5;$('slideOrder').value=r.sort_order||0;$('slideStarts').value=toLocal(r.starts_at);$('slideEnds').value=toLocal(r.ends_at);$('slideStatus').value=r.status==='archived'?'draft':r.status;$('slideMedia').value='';$('slidePoster').value='';$('slidesFormTitle').textContent='Hariri: '+r.title;$('slideSave').textContent='Hifadhi Mabadiliko';
- $('slidePreview').innerHTML=r.media_type==='video'?'<video controls muted playsinline src="'+esc(r.media_url)+'" poster="'+esc(r.poster_url||'')+'"></video>':'<img alt="Slide preview" src="'+esc(r.media_url)+'">';
+ $('slideTitle').value=r.title_sw_sw||'';$('slideKicker').value=r.kicker_sw_sw||r.kicker_sw_en||'ZUNE';$('slideSubtitleSw').value=r.title_sw_sw||'';$('slideSubtitleEn').value=r.title_sw_en||'';$('slideDescriptionSw').value=r.description_sw||'';$('slideDescriptionEn').value=r.description_en||'';$('slideButtonSw').value=r.cta_primary_label_sw||'';$('slideButtonEn').value=r.cta_primary_label_en||'';$('slideButtonAction').value=({'marketplace':'products','seller':'seller_dashboard','delivery':'delivery_portal'}[r.cta_primary_action]||r.cta_primary_action||'products');$('slideMediaType').value=r.media_type||'image';$('slideDuration').value=r.duration_seconds||5;$('slideOrder').value=r.sort_order||0;$('slideStarts').value=toLocal(r.starts_at);$('slideEnds').value=toLocal(r.ends_at);$('slideStatus').value=r.status==='archived'?'draft':r.status;$('slideMedia').value='';$('slidePoster').value='';$('slidesFormTitle').textContent='Hariri: '+r.title_sw;$('slideSave').textContent='Hifadhi Mabadiliko';
+ $('slidePreview').innerHTML=r.media_type==='video'?'<video controls muted playsinline src="'+esc(mediaUrl(r.media_path))+'" poster="'+esc(r.poster_path||'')+'"></video>':'<img alt="Slide preview" src="'+esc(mediaUrl(r.media_path))+'">';
  $('slideForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function setStatus(id,status){
@@ -121,9 +121,9 @@ async function reorder(id,delta){
 }
 function renderList(){
  const host=$('slidesList');if(!host)return;const q=$('slidesSearch').value.trim().toLowerCase();
- const list=rows.filter(r=>[r.title,r.kicker,r.subtitle_sw,r.subtitle_en,r.status].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
+ const list=rows.filter(r=>[r.title_sw,r.kicker_sw,r.title_sw,r.title_en,r.status].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
  if(!list.length){host.innerHTML='<div class="empty-state">Hakuna Slide zilizopatikana.</div>';return;}
- host.innerHTML=list.map((r,i)=>'<article class="slide-row"><div class="slide-thumb">'+(r.media_type==='video'?'<video muted playsinline preload="metadata" src="'+esc(r.media_url)+'"></video>':'<img loading="lazy" src="'+esc(r.media_url)+'" alt="">')+'</div><div class="slide-row-copy"><strong>'+esc(r.title)+'</strong><span>'+esc(r.subtitle_sw)+' / '+esc(r.subtitle_en)+'</span><small>'+esc(statusLabel(r.status))+' · '+esc(fmt(r.starts_at))+' · '+esc(r.duration_seconds)+'s</small></div><div class="slide-row-actions"><button class="secondary-btn" data-slide-edit="'+esc(r.id)+'">Hariri</button><button class="secondary-btn" data-slide-up="'+esc(r.id)+'" aria-label="Panda juu">↑</button><button class="secondary-btn" data-slide-down="'+esc(r.id)+'" aria-label="Shusha chini">↓</button>'+(r.status==='published'?'<button class="warning-btn" data-slide-status="paused" data-id="'+esc(r.id)+'">Sitisha</button>':'<button class="primary-btn" data-slide-status="published" data-id="'+esc(r.id)+'">Chapisha</button>')+'<button class="danger-btn" data-slide-archive="'+esc(r.id)+'">Archive</button></div></article>').join('');
+ host.innerHTML=list.map((r,i)=>'<article class="slide-row"><div class="slide-thumb">'+(r.media_type==='video'?'<video muted playsinline preload="metadata" src="'+esc(mediaUrl(r.media_path))+'"></video>':'<img loading="lazy" src="'+esc(mediaUrl(r.media_path))+'" alt="">')+'</div><div class="slide-row-copy"><strong>'+esc(r.title_sw)+'</strong><span>'+esc(r.title_sw)+' / '+esc(r.title_en)+'</span><small>'+esc(statusLabel(r.status))+' · '+esc(fmt(r.starts_at))+' · '+esc(r.duration_seconds)+'s</small></div><div class="slide-row-actions"><button class="secondary-btn" data-slide-edit="'+esc(r.id)+'">Hariri</button><button class="secondary-btn" data-slide-up="'+esc(r.id)+'" aria-label="Panda juu">↑</button><button class="secondary-btn" data-slide-down="'+esc(r.id)+'" aria-label="Shusha chini">↓</button>'+(r.status==='published'?'<button class="warning-btn" data-slide-status="paused" data-id="'+esc(r.id)+'">Sitisha</button>':'<button class="primary-btn" data-slide-status="published" data-id="'+esc(r.id)+'">Chapisha</button>')+'<button class="danger-btn" data-slide-archive="'+esc(r.id)+'">Archive</button></div></article>').join('');
  host.querySelectorAll('[data-slide-edit]').forEach(b=>b.onclick=()=>edit(b.dataset.slideEdit));
  host.querySelectorAll('[data-slide-up]').forEach(b=>b.onclick=()=>reorder(b.dataset.slideUp,-1).catch(e=>toast(e.message,'error')));
  host.querySelectorAll('[data-slide-down]').forEach(b=>b.onclick=()=>reorder(b.dataset.slideDown,1).catch(e=>toast(e.message,'error')));
