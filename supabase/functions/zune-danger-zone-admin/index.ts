@@ -251,6 +251,20 @@ Deno.serve(async (req) => {
       });
       if (passwordError) return response({ error: "Password confirmation failed." }, 401);
 
+      let sellerAuthIds: string[] = [];
+      if (entityType === "seller") {
+        const { data: identities, error: identityError } = await adminClient.rpc(
+          "zune_danger_zone_seller_auth_ids",
+          { p_owner_id: entityId },
+        );
+        if (identityError) {
+          return response({ error: "Seller portal identities could not be checked. No account status was changed." }, 500);
+        }
+        sellerAuthIds = (identities ?? [])
+          .map((row: Record<string, unknown>) => String(row.auth_user_id ?? ""))
+          .filter((id: string) => id && id !== entityId);
+      }
+
       if (action === "soft_delete" &&
           (targetProfile.account_status !== "active" || targetProfile.removed_at)) {
         return response({ error: "Ni akaunti active pekee inayoweza kuhamishwa kwenda Soft Deleted." }, 409);
@@ -286,15 +300,22 @@ Deno.serve(async (req) => {
       }
 
       if (action === "soft_delete") {
-        const { error: banError } = await adminClient.auth.admin.updateUserById(
-          entityId,
-          { ban_duration: "876000h" },
-        );
-        if (banError) {
-          await adminClient.from("admin_activity_logs")
-            .update({ result: "failed", details: { target_name: targetName, stage: "auth_ban", error: banError.message } })
-            .eq("id", auditRow.id);
-          return response({ error: "Auth access could not be blocked. Profile status was not changed." }, 409);
+        const bannedIds: string[] = [];
+        for (const authId of [entityId, ...sellerAuthIds]) {
+          const { error: banError } = await adminClient.auth.admin.updateUserById(
+            authId,
+            { ban_duration: "876000h" },
+          );
+          if (banError) {
+            for (const rollbackId of bannedIds) {
+              await adminClient.auth.admin.updateUserById(rollbackId, { ban_duration: "none" });
+            }
+            await adminClient.from("admin_activity_logs")
+              .update({ result: "failed", details: { target_name: targetName, stage: "auth_ban", failed_auth_id: authId, error: banError.message } })
+              .eq("id", auditRow.id);
+            return response({ error: "Auth access (ikiwa ni pamoja na Seller Portal) haikuweza kuzuiwa. Profile status haijabadilishwa." }, 409);
+          }
+          bannedIds.push(authId);
         }
         const { data: updated, error: updateError } = await adminClient.from("profiles")
           .update({
@@ -309,9 +330,13 @@ Deno.serve(async (req) => {
           .select("id")
           .maybeSingle();
         if (updateError || !updated) {
-          const { error: rollbackError } = await adminClient.auth.admin.updateUserById(entityId, { ban_duration: "none" });
+          const rollbackErrors: string[] = [];
+          for (const authId of [entityId, ...sellerAuthIds]) {
+            const { error: rollbackError } = await adminClient.auth.admin.updateUserById(authId, { ban_duration: "none" });
+            if (rollbackError) rollbackErrors.push(authId + ": " + rollbackError.message);
+          }
           await adminClient.from("admin_activity_logs")
-            .update({ result: "failed", details: { target_name: targetName, stage: "profile_update", error: updateError?.message ?? "No matching active profile", auth_unban_rollback_error: rollbackError?.message ?? null } })
+            .update({ result: "failed", details: { target_name: targetName, stage: "profile_update", error: updateError?.message ?? "No matching active profile", auth_unban_rollback_errors: rollbackErrors } })
             .eq("id", auditRow.id);
           return response({ error: "Soft Delete haikukamilika. Jaribio la kurejesha Auth access limefanyika; kagua audit log." }, 409);
         }
@@ -335,11 +360,23 @@ Deno.serve(async (req) => {
             .eq("id", auditRow.id);
           return response({ error: "Restore haikuweza kubadilisha profile. Hakuna Auth ban iliyoinuliwa." }, 409);
         }
-        const { error: unbanError } = await adminClient.auth.admin.updateUserById(
-          entityId,
-          { ban_duration: "none" },
-        );
-        if (unbanError) {
+        const unbannedIds: string[] = [];
+        let unbanFailure: string | null = null;
+        for (const authId of [entityId, ...sellerAuthIds]) {
+          const { error: unbanError } = await adminClient.auth.admin.updateUserById(
+            authId,
+            { ban_duration: "none" },
+          );
+          if (unbanError) {
+            unbanFailure = authId + ": " + unbanError.message;
+            break;
+          }
+          unbannedIds.push(authId);
+        }
+        if (unbanFailure) {
+          for (const rollbackId of unbannedIds) {
+            await adminClient.auth.admin.updateUserById(rollbackId, { ban_duration: "876000h" });
+          }
           const { error: rollbackError } = await adminClient.from("profiles")
             .update({
               account_status: "removed",
@@ -350,7 +387,7 @@ Deno.serve(async (req) => {
             .eq("id", entityId)
             .eq("account_status", "active");
           await adminClient.from("admin_activity_logs")
-            .update({ result: "failed", details: { target_name: targetName, stage: "auth_unban", error: unbanError.message, profile_rollback_error: rollbackError?.message ?? null } })
+            .update({ result: "failed", details: { target_name: targetName, stage: "auth_unban", error: unbanFailure, profile_rollback_error: rollbackError?.message ?? null } })
             .eq("id", auditRow.id);
           return response({ error: "Auth access haikuweza kurejeshwa. Profile imejaribiwa kurudishwa Soft Deleted; kagua audit log." }, 409);
         }
