@@ -205,7 +205,6 @@ Deno.serve(async (req) => {
     }
 
     let targetName = "";
-    let profileSnapshot: Record<string, unknown> | null = null;
 
     if (entityType === "product") {
       const { data, error } = await adminClient.from("products")
@@ -225,7 +224,6 @@ Deno.serve(async (req) => {
         return response({ error: "Admin accounts are protected from Danger Zone deletion." }, 403);
       }
       targetName = clean(data.full_name, 200);
-      profileSnapshot = data as Record<string, unknown>;
     }
 
     const { data: preflight, error: preflightError } = await adminClient.rpc(
@@ -300,21 +298,10 @@ Deno.serve(async (req) => {
         return response({ error: "Product deletion failed; related records were not intentionally removed." }, 409);
       }
     } else {
-      // Keep the profile until Auth deletion succeeds. If Auth rejects deletion
-      // because of a remaining FK, restore/retain the profile and report the blocker.
-      const { error: profileDeleteError } = await adminClient.from("profiles")
-        .delete().eq("id", entityId);
-      if (profileDeleteError) {
-        const { error: auditUpdateError } = await adminClient.from("admin_activity_logs")
-          .update({ result: "failed", details: { target_name: targetName, deletion_stage: "profile_delete", error: profileDeleteError.message } })
-          .eq("id", auditRow.id);
-        console.error("Danger Zone profile deletion failed:", profileDeleteError, auditUpdateError);
-        return response({ error: "Account profile deletion was blocked by a remaining database relationship." }, 409);
-      }
-
+      // auth.users -> profiles is ON DELETE CASCADE in this project.
+      // Delete Auth first so any FK blocker leaves the account/profile intact.
       const { error: authDeleteError } = await adminClient.auth.admin.deleteUser(entityId);
       if (authDeleteError) {
-        const { error: restoreError } = await adminClient.from("profiles").insert(profileSnapshot);
         const { error: auditUpdateError } = await adminClient.from("admin_activity_logs")
           .update({
             result: "failed",
@@ -322,17 +309,37 @@ Deno.serve(async (req) => {
               target_name: targetName,
               deletion_stage: "auth_delete",
               auth_delete_error: authDeleteError.message,
-              profile_restore_error: restoreError?.message ?? null,
+              blockers: preflight.blockers ?? [],
             },
           })
           .eq("id", auditRow.id);
-        console.error("Danger Zone Auth deletion failed:", authDeleteError, restoreError, auditUpdateError);
+        console.error("Danger Zone Auth deletion failed:", authDeleteError, auditUpdateError);
         return response({
-          error: restoreError
-            ? "Auth deletion failed and profile restoration needs administrator attention."
-            : "Auth deletion was blocked; the profile was restored and the account remains.",
+          error: "Auth deletion was blocked. The account and profile were left unchanged.",
           deletion_stage: "auth_delete",
         }, 409);
+      }
+
+      const { data: remainingProfile, error: profileCheckError } = await adminClient
+        .from("profiles").select("id").eq("id", entityId).maybeSingle();
+      if (profileCheckError || remainingProfile) {
+        const { error: auditUpdateError } = await adminClient.from("admin_activity_logs")
+          .update({
+            result: "failed",
+            details: {
+              target_name: targetName,
+              deletion_stage: "profile_cascade_verification",
+              profile_check_error: profileCheckError?.message ?? null,
+              profile_remains: Boolean(remainingProfile),
+            },
+          })
+          .eq("id", auditRow.id);
+        console.error("Danger Zone profile cascade verification failed:", profileCheckError, auditUpdateError);
+        return response({
+          error: "Auth identity was deleted, but profile cascade verification failed. Administrator review is required.",
+          deletion_stage: "profile_cascade_verification",
+          audit_id: auditRow.id,
+        }, 500);
       }
     }
 
