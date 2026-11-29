@@ -84,7 +84,8 @@ export function renderZuneEmail(input:{eventKey?:string;locale?:string;payload:R
   account: state.includes("lock")?"account_locked":state.includes("password")?"account_password_changed":"account_welcome",
   admin_event: /withdrawal/.test(state)?"admin_withdrawal_alert":/seller/.test(state)?"admin_seller_application_alert":/payment/.test(state)?"admin_payment_alert":/security/.test(state)?"security_admin_alert":"admin_order_alert"
  };
- const root=rawKey.startsWith("seller_application")?"seller_application":rawKey.startsWith("security")?"security_alert":rawKey.startsWith("verification")?"verification":rawKey.startsWith("withdrawal")?"withdrawal":rawKey.startsWith("payment")?"payment":rawKey.startsWith("order")?"order":rawKey.startsWith("account")?"account":rawKey.startsWith("admin")?"admin_event":rawKey;\n const key=T[rawKey]?rawKey:(infer[rawKey]||infer[root]||aliases[rawKey]||rawKey);
+ const root=rawKey.startsWith("seller_application")?"seller_application":rawKey.startsWith("security")?"security_alert":rawKey.startsWith("verification")?"verification":rawKey.startsWith("withdrawal")?"withdrawal":rawKey.startsWith("payment")?"payment":rawKey.startsWith("order")?"order":rawKey.startsWith("account")?"account":rawKey.startsWith("admin")?"admin_event":rawKey;
+ const key=T[rawKey]?rawKey:(infer[rawKey]||infer[root]||aliases[rawKey]||rawKey);
  const entry=T[key]||T[aliases[key]]||null, sw=String(input.locale||"en").toLowerCase().startsWith("sw");
  const lang=sw?"sw":"en", copy=entry?.[lang];
  const title=replaceTokens(String(template.title||(sw?p.title_sw:p.title_en)||p.title_en||p.title_sw||copy?.title||"ZUNE Notification"),p);
