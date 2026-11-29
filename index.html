@@ -535,6 +535,11 @@
           </article>
           <article class="panel settings-card"><div class="settings-card-head"><span class="settings-icon">⇄</span><div><h3>Delivery pricing</h3><p class="muted">Maeneo na gharama za usafirishaji.</p></div></div><p class="settings-readout">Bei za usafirishaji zinasomwa kutoka jedwali la <code>delivery_pricing</code>. Tumia ukurasa maalum ili kuona viwango vilivyopo bila kuunda mipangilio inayokinzana.</p><button class="secondary-btn" type="button" id="openDeliverySettings">Fungua Delivery & Pricing</button></article>
           <article class="panel settings-card"><div class="settings-card-head"><span class="settings-icon">◇</span><div><h3>Account security</h3><p class="muted">Uthibitishaji wa mamlaka ya msimamizi.</p></div></div><div class="settings-facts"><div><span>Admin session</span><strong id="settingsAuthState">Inasubiri…</strong></div><div><span>Settings RPC</span><strong id="settingsRpcState">Inasubiri…</strong></div><div><span>Direct table access</span><strong>Imefungwa</strong></div><div><span>Audit trail</span><strong>Inawashwa na RPC</strong></div></div><p class="settings-help">MFA ya akaunti ya Supabase huwashwa na mmiliki kupitia Account Security. Project Auth leaked-password protection imezimwa kulingana na Security Advisor; kipengele hiki kinahitaji Pro au juu. Usalama wa session hautatangazwa umekamilika mpaka mipangilio hii ithibitishwe.</p></article>
+          <article class="panel settings-card" id="smtpTestCard"><div class="settings-card-head"><span class="settings-icon">✉</span><div><h3>Email / Gmail SMTP</h3><p class="muted">Jaribu muunganisho wa Gmail SMTP uliowekwa kwenye Supabase Edge Function Secrets.</p></div></div>
+            <div class="settings-facts"><div><span>Edge Function</span><strong>zune-send-email</strong></div><div><span>SMTP provider</span><strong>Gmail SMTP</strong></div><div><span>Usalama</span><strong>Admin + MFA (AAL2)</strong></div></div>
+            <button class="primary-btn" id="sendSmtpTestEmailBtn" type="button">Tuma Email ya Majaribio</button>
+            <p class="settings-help" id="smtpTestEmailStatus" role="status" aria-live="polite">Bonyeza kitufe kutuma email ya majaribio kwenye anwani ya akaunti yako ya Admin. Hakuna email ya mtu mwingine itakayolengwa.</p>
+          </article>
           <article class="panel settings-card"><div class="settings-card-head"><span class="settings-icon">％</span><div><h3>Seller Commission</h3><p class="muted">Kamisheni ya sasa ya ZUNE.</p></div></div><div class="commission-value">3<span>%</span></div><p class="settings-readout">Kamisheni imeachwa read-only kwa sasa ili isibadilishwe bila kusasisha na kuthibitisha commission calculation ya backend.</p><span class="badge-pill success">Sera ya sasa</span></article>
         </div>
         <div class="panel settings-audit-note"><strong>Audit & accountability</strong><p class="muted">Kila mabadiliko yanayohifadhiwa kupitia RPC yataandika thamani ya zamani, thamani mpya, sababu, Admin Mkuu na muda kwenye <code>admin_settings_audit</code> na <code>admin_activity_logs</code>.</p></div>
@@ -641,6 +646,7 @@
 <script src="js/reports.js?v=phase5-period-reports-20261128-3"></script>
 <script src="js/activity-logs.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/email-test.js?v=1"></script>
 <script src="js/danger-zone.js?v=1"></script>
 <script src="js/template-manager.js?v=2"></script>
 <script src="js/supabase-management.js"></script>
