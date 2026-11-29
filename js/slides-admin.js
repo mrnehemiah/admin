@@ -89,7 +89,7 @@ async function save(e){
   const payload=formValues(),file=$('slideMedia').files?.[0],posterFile=$('slidePoster').files?.[0];
   const existing=rows.find(x=>x.id===editingId);
   if(file){const uploaded=await uploadFile(file,payload.media_type);payload.media_path=uploaded.path;payload.media_url=uploaded.url;}
-  else if(existing){payload.media_path=existing.media_path;payload.media_url=existing.media_url;}
+  else if(existing){if(existing.media_type!==payload.media_type)throw new Error('Pakia faili mpya unapobadilisha aina ya Slide kutoka picha kwenda video au kinyume chake.');payload.media_path=existing.media_path;payload.media_url=existing.media_url;}
   else throw new Error('Chagua picha au video ya Slide.');
   if(posterFile){const poster=await uploadFile(posterFile,'image');payload.poster_url=poster.url;}
   else if(existing)payload.poster_url=existing.poster_url||null;
@@ -121,8 +121,8 @@ async function remove(id){
 async function reorder(id,delta){
  const sorted=[...rows].sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
  const i=sorted.findIndex(x=>x.id===id),j=i+delta;if(i<0||j<0||j>=sorted.length)return;
- const a=sorted[i],b=sorted[j];
- const updates=await Promise.all([db().from('zune_home_slides').update({sort_order:b.sort_order}).eq('id',a.id),db().from('zune_home_slides').update({sort_order:a.sort_order}).eq('id',b.id)]);
+ const [item]=sorted.splice(i,1);sorted.splice(j,0,item);
+ const updates=await Promise.all(sorted.map((row,index)=>db().from('zune_home_slides').update({sort_order:(index+1)*10}).eq('id',row.id)));
  const err=updates.find(x=>x.error);if(err)throw err.error;await load();
 }
 function renderList(){
