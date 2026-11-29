@@ -299,37 +299,110 @@ Deno.serve(async (req) => {
         return response({ error: "Product deletion failed; no related records were intentionally removed." }, 409);
       }
     } else {
-      const { error: profileDeleteError } = await adminClient.from("profiles")
-        .delete().eq("id", entityId);
-      if (profileDeleteError) {
-        await adminClient.from("admin_activity_logs")
-          .update({ result: "failed", details: { target_name: targetName, error: profileDeleteError.message } })
-          .eq("id", auditRow.id);
-        return response({ error: "Account deletion was blocked by a remaining database relationship." }, 409);
-      }
-
+      // Delete the Auth identity first. In the common schema, profiles.id references
+      // auth.users.id with ON DELETE CASCADE. Deleting the profile first can leave
+      // an Auth account behind when Auth deletion is blocked by another FK.
       const { error: authDeleteError } = await adminClient.auth.admin.deleteUser(entityId);
       if (authDeleteError) {
-        const { error: restoreError } = await adminClient.from("profiles").insert(profileSnapshot);
-        await adminClient.from("admin_activity_logs")
+        const { error: auditUpdateError } = await adminClient.from("admin_activity_logs")
           .update({
             result: "failed",
             details: {
               target_name: targetName,
+              deletion_stage: "auth_delete",
               auth_delete_error: authDeleteError.message,
-              profile_restore_error: restoreError?.message ?? null,
+              blockers: preflight.blockers ?? [],
             },
           })
           .eq("id", auditRow.id);
+        console.error("Danger Zone Auth deletion failed:", authDeleteError, auditUpdateError);
         return response({
-          error: restoreError
-            ? "Auth deletion failed and profile restoration needs administrator attention."
-            : "Auth deletion failed; the profile was restored and the account remains.",
+          error: "Akaunti haijafutwa. Supabase Auth imezuia hatua ya kufuta; rekodi zinazohusiana bado zinaweza kuwepo.",
+          deletion_stage: "auth_delete",
+          blockers: preflight.blockers ?? [],
+        }, 409);
+      }
+
+      // Auth deletion normally cascades to profiles. If the profile remains due
+      // to a non-cascading schema relation, remove it only after Auth succeeded.
+      const { data: remainingProfile, error: profileCheckError } = await adminClient
+        .from("profiles").select("id").eq("id", entityId).maybeSingle();
+      if (profileCheckError) {
+        const { error: auditUpdateError } = await adminClient.from("admin_activity_logs")
+          .update({
+            result: "failed",
+            details: {
+              target_name: targetName,
+              deletion_stage: "profile_verify",
+              profile_check_error: profileCheckError.message,
+              auth_identity_deleted: true,
+            },
+          })
+          .eq("id", auditRow.id);
+        console.error("Danger Zone profile verification failed:", profileCheckError, auditUpdateError);
+        return response({
+          error: "Auth identity imefutwa, lakini hali ya profile haikuweza kuthibitishwa. Kagua audit kabla ya kujaribu tena.",
+          deletion_stage: "profile_verify",
+          partial: true,
         }, 500);
+      }
+
+      if (remainingProfile) {
+        const { error: profileDeleteError } = await adminClient.from("profiles")
+          .delete().eq("id", entityId);
+        if (profileDeleteError) {
+          const { error: auditUpdateError } = await adminClient.from("admin_activity_logs")
+            .update({
+              result: "failed",
+              details: {
+                target_name: targetName,
+                deletion_stage: "profile_delete_after_auth",
+                profile_delete_error: profileDeleteError.message,
+                auth_identity_deleted: true,
+              },
+            })
+            .eq("id", auditRow.id);
+          console.error("Danger Zone remaining profile deletion failed:", profileDeleteError, auditUpdateError);
+          return response({
+            error: "Auth identity imefutwa, lakini profile imebaki kwa sababu ya uhusiano wa database. Kagua audit kabla ya kuendelea.",
+            deletion_stage: "profile_delete_after_auth",
+            partial: true,
+          }, 500);
+        }
       }
     }
 
-    await adminClient.from("admin_activity_logs")
+    const { error: completionAuditError } = await adminClient.from("admin_activity_logs")
+      .update({
+        action: "danger_zone.permanent_delete_completed",
+        result: "success",
+        details: { target_name: targetName, entity_type: entityType },
+      })
+      .eq("id", auditRow.id);
+
+    if (completionAuditError) {
+      console.error("Danger Zone completion audit update failed:", completionAuditError);
+      return response({
+        success: true,
+        message: "Ufutaji umekamilika, lakini audit status haikuweza kusasishwa. Kagua audit log.",
+        deleted: { type: entityType, id: entityId, name: targetName },
+        audit_id: auditRow.id,
+        audit_warning: true,
+      }, 200);
+    }
+
+    return response({
+      success: true,
+      message: "Permanent deletion completed.",
+      deleted: { type: entityType, id: entityId, name: targetName },
+      audit_id: auditRow.id,
+    });
+  } catch (error) {
+    console.error("Danger Zone admin function error:", error);
+    return response({ error: "Unexpected server error. No further action was attempted." }, 500);
+  }
+});
+
       .update({
         action: "danger_zone.permanent_delete_completed",
         result: "success",
