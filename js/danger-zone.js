@@ -60,7 +60,7 @@
     host.innerHTML=searchResults.length?'<div class="table-wrap"><table><thead><tr><th><input type="checkbox" id="dangerSelectPage" aria-label="Chagua zote kwenye ukurasa"></th><th>Jina / Maelezo</th><th>ZUNE ID</th><th>UUID</th><th>Email / Simu</th></tr></thead><tbody>'+searchResults.map((x,i)=>{const checked=selectedTargets.some(t=>t.id===x.id&&t.type===x.type);return `<tr><td><input type="checkbox" data-danger-result="${i}" ${checked?'checked':''} aria-label="Chagua ${esc(x.name)}"></td><td>${esc(x.name||'—')}</td><td>${esc(x.zune_id||'—')}</td><td><code>${esc(x.id)}</code></td><td>${esc(x.email||x.phone_number||'—')}</td></tr>`;}).join('')+'</tbody></table></div>':'<div class="notice-box">Hakuna rekodi zilizopatikana kwa utafutaji huu.</div>';
     host.querySelectorAll('[data-danger-result]').forEach(c=>c.addEventListener('change',syncSelection));
     $('dangerSelectPage')?.addEventListener('change',e=>{host.querySelectorAll('[data-danger-result]').forEach(c=>c.checked=e.target.checked);syncSelection();});
-    if($('dangerSelectAll'))$('dangerSelectAll').checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
+    const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
     if(bulk)bulk.hidden=selectedTargets.length===0;
     if(pager)pager.hidden=total<=50;
     $('dangerPreviousPageBtn').disabled=currentListPage===0;
@@ -91,6 +91,9 @@
     const retained=selectedTargets.filter(x=>!currentIds.has(String(x.id)));
     const current=[...($('dangerSearchResults')?.querySelectorAll('[data-danger-result]:checked')||[])].map(c=>searchResults[Number(c.dataset.dangerResult)]).filter(Boolean);
     selectedTargets=[...retained,...current];
+    currentPreview=null;
+    if($('dangerDeletePreview'))$('dangerDeletePreview').hidden=true;
+    if($('dangerDeleteConfirmForm'))$('dangerDeleteConfirmForm').hidden=true;
     $('dangerBulkActions').hidden=selectedTargets.length===0;
     const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
     const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
@@ -142,7 +145,6 @@
     $('dangerEntitySearch')?.addEventListener('search',()=>loadEntityList(0));
     $('dangerPreviousPageBtn')?.addEventListener('click',()=>loadEntityList(Math.max(0,currentListPage-1)));
     $('dangerNextPageBtn')?.addEventListener('click',()=>loadEntityList(currentListPage+1));
-    $('dangerSelectAll')?.addEventListener('change',e=>{$('dangerSearchResults')?.querySelectorAll('[data-danger-result]').forEach(c=>c.checked=e.target.checked);syncSelection();});
     $('dangerPreviewSelectedBtn')?.addEventListener('click',previewSelected);
     $('dangerDeleteConfirmForm')?.addEventListener('submit',permanentlyDelete);
     loadControls();
