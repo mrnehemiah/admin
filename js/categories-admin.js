@@ -124,6 +124,7 @@
   }
   async function load(){
     if(loading)return;loading=true;
+    if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
     const body=$('categoriesTableBody');if(body)body.innerHTML='<tr><td colspan="5" class="empty-state">Inapakia categories...</td></tr>';
     try{
       const [categoryResult,productCount]=await Promise.all([db().rpc('admin_list_categories'),c().count('products')]);
