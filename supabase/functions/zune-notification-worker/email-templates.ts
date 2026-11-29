@@ -92,7 +92,8 @@ export function renderZuneEmail(input:{eventKey?:string;locale?:string;payload:R
  const subject=replaceTokens(String(template.subject||(sw?p.subject_sw:p.subject_en)||p.subject_en||p.subject_sw||copy?.subject||title),p);
  const cta=replaceTokens(String(template.action_label||(sw?p.action_label_sw:p.action_label_en)||p.action_label||copy?.cta|| (sw?"Fungua ZUNE":"Open ZUNE")),p);
  const url=String(template.action_url||p.action_url||p.url||"https://mrnehemiah.github.io/");
- const detailData=p.details&&typeof p.details==="object"?p.details as Record<string,unknown>:data;\n const details=Object.entries(detailData)
+ const detailData=p.details&&typeof p.details==="object"?p.details as Record<string,unknown>:data;
+ const details=Object.entries(detailData)
   .filter(([k,v])=>v!==null&&v!==undefined&&String(v)!=="")
   .slice(0,6).map(([k,v])=>'<tr><td style="padding:10px 12px;color:#64748b;font-size:12px;border-bottom:1px solid #edf0f5">'+esc(k.replace(/_/g," "))+'</td><td style="padding:10px 12px;color:#0f172a;font-size:13px;font-weight:600;text-align:right;border-bottom:1px solid #edf0f5">'+esc(v)+'</td></tr>').join("");
  const template=input.template||{};
