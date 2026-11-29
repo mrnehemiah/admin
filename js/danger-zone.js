@@ -95,7 +95,7 @@
     if($('dangerDeletePreview'))$('dangerDeletePreview').hidden=true;
     if($('dangerDeleteConfirmForm'))$('dangerDeleteConfirmForm').hidden=true;
     $('dangerBulkActions').hidden=selectedTargets.length===0;
-    const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
+
     const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
     $('dangerPreviewSelectedBtn').textContent='Kagua zilizochaguliwa ('+selectedTargets.length+')';
   }
