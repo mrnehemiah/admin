@@ -200,3 +200,15 @@ Run `node --check` against the JavaScript files after editing. This package uses
 - Marketplace home.js now browses nested category levels and filters products by the selected category and all descendants.
 - Verification after the database change: 206 categories retained; no orphan products.category_id values; five of six current products have a category ID (the remaining product has legacy category text Vingine, which does not match an existing category and was intentionally left unassigned).
 - Browser/mobile end-to-end tests still need to be run with a signed-in Admin session. No deployment or merge is included in this change.
+
+
+## Homepage Slide Management (2026-11-29)
+
+- Admin-only Slide Management controls the ZUNE homepage carousel from Supabase.
+- Supports image and video slides, Swahili/English kicker/title/description, accessible alt text, overlay, text alignment, 5–12 second timing, and optional scheduling window.
+- Each slide supports a required primary action button and an optional secondary action button. Actions can open Marketplace, Categories, Featured Stores, Seller Dashboard, Delivery, Account, Search, or a validated HTTPS URL.
+- Admin can preview, create, edit, duplicate, publish/hide, archive, reorder and delete slides. Publishing is capped at 20 active carousel entries.
+- Video uses a required poster image, muted autoplay, loop, inline playback and an in-slide sound toggle. Media uploads are stored in the public zune-home-slides bucket; uploads and mutations are Admin-only through Storage RLS.
+- The existing 20 homepage carousel slides were imported into public.zune_home_slides so existing content remains visible and editable.
+- SQL source: sql/03_zune_home_slide_management.sql; initial slide content: sql/04_zune_home_slide_seed.sql.
+- Browser verification (signed-in Admin upload/publish and visual mobile playback) remains required before describing the UI as fully production-tested.

@@ -76,6 +76,7 @@
   </style>
   <link rel="stylesheet" href="css/premium-v2.css">\n  <link rel="stylesheet" href="css/product-management.css">
   <link rel="stylesheet" href="css/supabase-management.css">\n  <link rel="stylesheet" href="css/driver-payments-admin.css?v=1">
+  <link rel="stylesheet" href="css/slide-manager.css?v=1">
 </head>
 <body>
 <div class="app-shell">
@@ -118,6 +119,7 @@
       <a class="nav-link" href="#support-tickets" data-page="support-tickets"><span class="nav-icon">✉</span> Support Tickets</a>
       <p class="nav-caption">MUONEKANO WA MARKETPLACE</p>
       <a class="nav-link" href="#template-manager" data-page="template-manager"><span class="nav-icon">▧</span> Template Manager</a>
+      <a class="nav-link" href="#slide-manager" data-page="slide-manager"><span class="nav-icon">▰</span> Slide Management</a>
       <p class="nav-caption">USIMAMIZI NA USALAMA</p>
       <a class="nav-link" href="#reports" data-page="reports"><span class="nav-icon">▥</span> Reports & Analytics</a>
       <a class="nav-link" href="#audit-logs" data-page="audit-logs"><span class="nav-icon">◷</span> Admin Audit Center</a>
@@ -560,6 +562,76 @@
         </div></div>
       </section>
 
+
+      <section class="page-section" id="slideManagerPage" data-section="slide-manager">
+        <div class="section-intro"><div><h2>ZUNE Slide Management</h2><p>Dhibiti picha, video, maandishi, vitufe na mpangilio wa carousel ya homepage.</p></div><span class="badge-pill warning" id="slideManagerStatus">Inathibitisha ruhusa…</span></div>
+        <div class="slide-manager-stats">
+          <article class="metric-card"><span>Slides zote</span><strong id="slideTotalCount">—</strong><small>Maximum 20 published</small></article>
+          <article class="metric-card"><span>Zinazoonekana</span><strong id="slidePublishedCount">—</strong><small>Published now</small></article>
+          <article class="metric-card"><span>Video slides</span><strong id="slideVideoCount">—</strong><small>Video carousel content</small></article>
+          <article class="metric-card"><span>Draft / Scheduled</span><strong id="slideDraftCount">—</strong><small>Hazijaonyeshwa bado</small></article>
+        </div>
+        <div class="panel slide-manager-toolbar">
+          <div><strong>Homepage carousel</strong><p class="muted">Badili picha au video, andika ujumbe wa Kiswahili na Kiingereza, ongeza CTA moja au mbili, panga na ratibu muda wa kuonekana.</p></div>
+          <div class="slide-toolbar-actions"><button class="secondary-btn" id="refreshSlidesBtn" type="button">↻ Refresh</button><button class="primary-btn" id="newSlideBtn" type="button">＋ Tengeneza slide</button></div>
+        </div>
+        <div class="slide-manager-filters panel">
+          <label>Aina<select id="slideTypeFilter" class="field-input"><option value="all">Zote</option><option value="image">Image</option><option value="video">Video</option></select></label>
+          <label>Hali<select id="slideStatusFilter" class="field-input"><option value="all">Zote</option><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option><option value="scheduled">Scheduled</option></select></label>
+          <span class="slide-manager-hint">Panga kwa kutumia vitufe vya juu/chini.</span>
+        </div>
+        <div id="homeSlideGrid" class="home-slide-grid"><div class="panel empty-state">Inapakia slides…</div></div>
+        <div class="panel slide-manager-note"><strong>Kanuni za media na usalama</strong><p class="muted">Picha: JPG, PNG, WEBP au AVIF. Video: MP4, WEBM au MOV, hadi 50 MB kwa kila faili. Video huanza ikiwa muted ili autoplay ifanye kazi kwenye simu; mtazamaji anaweza kuwasha sauti. Admin pekee ndiye anayeweza kupakia au kubadilisha slides.</p></div>
+        <div class="modal-backdrop" id="homeSlideEditorModal" aria-hidden="true"><div class="modal-card slide-editor-card" role="dialog" aria-modal="true" aria-labelledby="homeSlideEditorTitle">
+          <div class="modal-heading"><h3 id="homeSlideEditorTitle">Tengeneza slide</h3><button class="icon-btn" id="closeHomeSlideEditor" type="button" aria-label="Funga">×</button></div>
+          <form id="homeSlideForm">
+            <input id="homeSlideId" type="hidden">
+            <div class="slide-editor-layout">
+              <div class="slide-editor-fields">
+                <div class="form-grid">
+                  <div class="form-field"><label for="homeSlideMediaType">Aina ya slide</label><select id="homeSlideMediaType" required><option value="image">Image slide</option><option value="video">Video slide</option></select></div>
+                  <div class="form-field"><label for="homeSlideStatus">Hali</label><select id="homeSlideStatus"><option value="draft">Draft</option><option value="published">Publish</option><option value="archived">Archive</option></select></div>
+                  <div class="form-field full-width"><label for="homeSlideMediaFile">Pakia picha / video</label><input id="homeSlideMediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"><small class="muted" id="homeSlideMediaHelp">Chagua media mpya au acha tupu ili kubaki na iliyopo.</small></div>
+                  <div class="form-field full-width"><label for="homeSlidePosterFile">Video poster image (optional)</label><input id="homeSlidePosterFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></div>
+                  <div class="form-field"><label for="homeSlideKickerSw">Kicker (SW)</label><input id="homeSlideKickerSw" maxlength="60" placeholder="ZUNE MARKETPLACE"></div>
+                  <div class="form-field"><label for="homeSlideKickerEn">Kicker (EN)</label><input id="homeSlideKickerEn" maxlength="60" placeholder="ZUNE MARKETPLACE"></div>
+                  <div class="form-field"><label for="homeSlideTitleSw">Kichwa (SW)</label><input id="homeSlideTitleSw" maxlength="100" required></div>
+                  <div class="form-field"><label for="homeSlideTitleEn">Title (EN)</label><input id="homeSlideTitleEn" maxlength="100" required></div>
+                  <div class="form-field"><label for="homeSlideDescriptionSw">Maelezo (SW)</label><textarea id="homeSlideDescriptionSw" maxlength="260" rows="3"></textarea></div>
+                  <div class="form-field"><label for="homeSlideDescriptionEn">Description (EN)</label><textarea id="homeSlideDescriptionEn" maxlength="260" rows="3"></textarea></div>
+                  <div class="form-field"><label for="homeSlideAlt">Media alt text</label><input id="homeSlideAlt" maxlength="160"></div>
+                  <div class="form-field"><label for="homeSlidePosition">Nafasi ya maandishi</label><select id="homeSlidePosition"><option value="left">Kushoto</option><option value="center">Katikati</option><option value="right">Kulia</option></select></div>
+                  <div class="form-field"><label for="homeSlideOverlay">Nguvu ya overlay <span id="homeSlideOverlayValue">48%</span></label><input id="homeSlideOverlay" type="range" min="0" max="85" value="48"></div>
+                  <div class="form-field"><label for="homeSlideDuration">Muda wa slide (sekunde)</label><input id="homeSlideDuration" type="number" min="5" max="12" value="5" required></div>
+                  <div class="form-field"><label for="homeSlideStartsAt">Anza kuonekana</label><input id="homeSlideStartsAt" type="datetime-local"></div>
+                  <div class="form-field"><label for="homeSlideEndsAt">Maliza kuonekana (optional)</label><input id="homeSlideEndsAt" type="datetime-local"></div>
+                  <div class="form-field"><label for="homeSlideOrder">Mpangilio</label><input id="homeSlideOrder" type="number" min="1" max="100" value="1"></div>
+                </div>
+                <div class="slide-cta-editor">
+                  <h4>Primary Action Button</h4>
+                  <div class="form-grid">
+                    <div class="form-field"><label for="homeSlideCtaSw">Jina la button (SW)</label><input id="homeSlideCtaSw" maxlength="40" required></div>
+                    <div class="form-field"><label for="homeSlideCtaEn">Button label (EN)</label><input id="homeSlideCtaEn" maxlength="40" required></div>
+                    <div class="form-field"><label for="homeSlideAction">Kitendo / destination</label><select id="homeSlideAction"><option value="marketplace">Marketplace / Bidhaa</option><option value="categories">Categories</option><option value="stores">Featured Stores</option><option value="seller">Seller Dashboard</option><option value="delivery">Delivery</option><option value="account">Account / Sign in</option><option value="search">Search</option><option value="url">External HTTPS link</option></select></div>
+                    <div class="form-field"><label for="homeSlideActionUrl">External URL (ikiwa imechaguliwa)</label><input id="homeSlideActionUrl" type="url" placeholder="https://example.com"></div>
+                  </div>
+                  <h4>Secondary Action Button (optional)</h4>
+                  <div class="form-grid">
+                    <div class="form-field"><label for="homeSlideCta2Sw">Jina la button (SW)</label><input id="homeSlideCta2Sw" maxlength="40"></div>
+                    <div class="form-field"><label for="homeSlideCta2En">Button label (EN)</label><input id="homeSlideCta2En" maxlength="40"></div>
+                    <div class="form-field"><label for="homeSlideAction2">Kitendo / destination</label><select id="homeSlideAction2"><option value="">Hakuna</option><option value="marketplace">Marketplace / Bidhaa</option><option value="categories">Categories</option><option value="stores">Featured Stores</option><option value="seller">Seller Dashboard</option><option value="delivery">Delivery</option><option value="account">Account / Sign in</option><option value="search">Search</option><option value="url">External HTTPS link</option></select></div>
+                    <div class="form-field"><label for="homeSlideAction2Url">External URL (ikiwa imechaguliwa)</label><input id="homeSlideAction2Url" type="url" placeholder="https://example.com"></div>
+                  </div>
+                </div>
+                <div class="form-field"><label for="homeSlideReason">Sababu ya mabadiliko (inahitajika kwa audit)</label><textarea id="homeSlideReason" minlength="5" maxlength="500" rows="2" required></textarea></div>
+              </div>
+              <aside class="slide-live-preview"><span class="eyebrow">LIVE PREVIEW</span><div id="homeSlidePreviewCanvas" class="home-slide-preview-canvas"><span>Chagua picha au video ili kuona preview</span></div><small class="muted">Muonekano wa karibu wa slide ya homepage.</small></aside>
+            </div>
+            <div class="modal-actions"><button class="secondary-btn" id="cancelHomeSlideEditor" type="button">Ghairi</button><button class="primary-btn" id="saveHomeSlideBtn" type="submit">Hifadhi slide</button></div>
+          </form>
+        </div></div>
+      </section>
+
       <section class="page-section" id="sellerDetailsPage" data-section="seller-details">
         <div class="section-intro"><div><button class="back-link" id="backToSellersBtn" type="button">← Rudi kwa Sellers</button><h2>Maelezo ya Seller</h2><p>Wasifu kamili, biashara, fedha na historia ya seller.</p></div><span class="subtle-tag" id="sellerDetailsStatus">Seller profile</span></div>
         <div class="seller-profile-hero panel"><div class="avatar avatar-large" id="sellerDetailsAvatar">S</div><div class="seller-hero-info"><h2 id="sellerDetailsName">Seller Name</h2><p id="sellerDetailsStore">Store information</p><span id="sellerDetailsVerification" class="verification-pill">Haijathibitishwa</span></div><div class="seller-actions"><button class="secondary-btn" id="verifySellerBtn" type="button">Thibitisha</button><button class="warning-btn" id="suspendSellerBtn" type="button">Simamisha</button><button class="danger-btn" id="blockSellerBtn" type="button">Zuia</button><button class="danger-btn" id="deleteSellerBtn" type="button">Delete Seller</button></div></div>
@@ -638,6 +710,7 @@
 <script src="js/settings.js"></script>
 <script src="js/danger-zone.js?v=1"></script>
 <script src="js/template-manager.js?v=2"></script>
+<script src="js/slide-manager.js?v=1"></script>
 <script src="js/supabase-management.js"></script>
 <script src="js/admin-announcements.js?v=20261119-1"></script>
 <script src="admin.js?v=phase5-production-readiness-20261128-6"></script>
