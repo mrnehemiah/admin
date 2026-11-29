@@ -5,7 +5,7 @@ type Outbox = {
   id:string; campaign_id:string|null; user_id:string; channel:"email"|"push"; locale:string;
   payload:Record<string,unknown>; attempts:number; max_attempts:number; dedupe_key:string;
 };
-const cors={"Access-Control-Allow-Origin":"https://mrnehemiah.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
+const cors={"Access-Control-Allow-Origin":"https://mrnehemiah.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-zune-cron-token","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const b64=(s:string)=>btoa(unescape(encodeURIComponent(s)));
 const safe=(s:string)=>s.replace(/[\r\n]/g," ").trim();
@@ -36,18 +36,25 @@ Deno.serve(async(req)=>{
  try{
   const authHeader=req.headers.get("Authorization")||"";
   const token=authHeader.startsWith("Bearer ")?authHeader.slice(7):"";
-  if(!token)return json({error:"Authentication required"},401);
+  const cronToken=req.headers.get("x-zune-cron-token")||"";
   const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default;
-  if(!url||!anon||!service)return json({error:"Server configuration incomplete"},503);
-  const auth=createClient(url,anon,{global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
-  const {data:{user},error:uerr}=await auth.auth.getUser(token);
-  if(uerr||!user)return json({error:"Invalid session"},401);
-  const {data:aal}=await auth.auth.mfa.getAuthenticatorAssuranceLevel(token);
-  if(aal?.currentLevel!=="aal2")return json({error:"Admin MFA AAL2 required"},403);
-  const {data:profile}=await auth.from("profiles").select("role,account_status,removed_at").eq("id",user.id).maybeSingle();
-  if(profile?.role!=="admin"||profile.removed_at||(profile.account_status&&profile.account_status!=="active"))return json({error:"Admin only"},403);
+  if(!url||!service)return json({error:"Server configuration incomplete"},503);
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  if(cronToken){
+   const {data:valid,error:ve}=await admin.rpc("verify_zune_notification_cron_token",{candidate:cronToken});
+   if(ve||valid!==true)return json({error:"Invalid internal scheduler token"},401);
+  }else{
+   if(!token)return json({error:"Authentication required"},401);
+   if(!anon)return json({error:"Server configuration incomplete"},503);
+   const auth=createClient(url,anon,{global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
+   const {data:{user},error:uerr}=await auth.auth.getUser(token);
+   if(uerr||!user)return json({error:"Invalid session"},401);
+   const {data:aal}=await auth.auth.mfa.getAuthenticatorAssuranceLevel(token);
+   if(aal?.currentLevel!=="aal2")return json({error:"Admin MFA AAL2 required"},403);
+   const {data:profile}=await auth.from("profiles").select("role,account_status,removed_at").eq("id",user.id).maybeSingle();
+   if(profile?.role!=="admin"||profile.removed_at||(profile.account_status&&profile.account_status!=="active"))return json({error:"Admin only"},403);
+  }
   const {data:settings,error:se}=await admin.from("notification_channel_settings").select("channel,enabled");
   if(se)throw se;
   const enabled=new Set((settings||[]).filter(x=>x.enabled).map(x=>x.channel));
