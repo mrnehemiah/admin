@@ -205,7 +205,6 @@ Deno.serve(async (req) => {
     }
 
     let targetName = "";
-    let profileSnapshot: Record<string, unknown> | null = null;
 
     if (entityType === "product") {
       const { data, error } = await adminClient.from("products")
@@ -225,7 +224,6 @@ Deno.serve(async (req) => {
         return response({ error: "Admin accounts are protected from Danger Zone deletion." }, 403);
       }
       targetName = clean(data.full_name, 200);
-      profileSnapshot = data as Record<string, unknown>;
     }
 
     const { data: preflight, error: preflightError } = await adminClient.rpc(
@@ -293,49 +291,76 @@ Deno.serve(async (req) => {
       const { error: deleteError } = await adminClient.from("products")
         .delete().eq("id", entityId);
       if (deleteError) {
-        await adminClient.from("admin_activity_logs")
-          .update({ result: "failed", details: { target_name: targetName, error: deleteError.message } })
+        const { error: auditUpdateError } = await adminClient.from("admin_activity_logs")
+          .update({ result: "failed", details: { target_name: targetName, deletion_stage: "product_delete", error: deleteError.message } })
           .eq("id", auditRow.id);
-        return response({ error: "Product deletion failed; no related records were intentionally removed." }, 409);
+        console.error("Danger Zone product deletion failed:", deleteError, auditUpdateError);
+        return response({ error: "Product deletion failed; related records were not intentionally removed." }, 409);
       }
     } else {
-      const { error: profileDeleteError } = await adminClient.from("profiles")
-        .delete().eq("id", entityId);
-      if (profileDeleteError) {
-        await adminClient.from("admin_activity_logs")
-          .update({ result: "failed", details: { target_name: targetName, error: profileDeleteError.message } })
-          .eq("id", auditRow.id);
-        return response({ error: "Account deletion was blocked by a remaining database relationship." }, 409);
-      }
-
+      // auth.users -> profiles is ON DELETE CASCADE in this project.
+      // Delete Auth first so any FK blocker leaves the account/profile intact.
       const { error: authDeleteError } = await adminClient.auth.admin.deleteUser(entityId);
       if (authDeleteError) {
-        const { error: restoreError } = await adminClient.from("profiles").insert(profileSnapshot);
-        await adminClient.from("admin_activity_logs")
+        const { error: auditUpdateError } = await adminClient.from("admin_activity_logs")
           .update({
             result: "failed",
             details: {
               target_name: targetName,
+              deletion_stage: "auth_delete",
               auth_delete_error: authDeleteError.message,
-              profile_restore_error: restoreError?.message ?? null,
+              blockers: preflight.blockers ?? [],
             },
           })
           .eq("id", auditRow.id);
+        console.error("Danger Zone Auth deletion failed:", authDeleteError, auditUpdateError);
         return response({
-          error: restoreError
-            ? "Auth deletion failed and profile restoration needs administrator attention."
-            : "Auth deletion failed; the profile was restored and the account remains.",
+          error: "Auth deletion was blocked. The account and profile were left unchanged.",
+          deletion_stage: "auth_delete",
+        }, 409);
+      }
+
+      const { data: remainingProfile, error: profileCheckError } = await adminClient
+        .from("profiles").select("id").eq("id", entityId).maybeSingle();
+      if (profileCheckError || remainingProfile) {
+        const { error: auditUpdateError } = await adminClient.from("admin_activity_logs")
+          .update({
+            result: "failed",
+            details: {
+              target_name: targetName,
+              deletion_stage: "profile_cascade_verification",
+              profile_check_error: profileCheckError?.message ?? null,
+              profile_remains: Boolean(remainingProfile),
+            },
+          })
+          .eq("id", auditRow.id);
+        console.error("Danger Zone profile cascade verification failed:", profileCheckError, auditUpdateError);
+        return response({
+          error: "Auth identity was deleted, but profile cascade verification failed. Administrator review is required.",
+          deletion_stage: "profile_cascade_verification",
+          audit_id: auditRow.id,
         }, 500);
       }
     }
 
-    await adminClient.from("admin_activity_logs")
+    const { error: completionAuditError } = await adminClient.from("admin_activity_logs")
       .update({
         action: "danger_zone.permanent_delete_completed",
         result: "success",
         details: { target_name: targetName, entity_type: entityType },
       })
       .eq("id", auditRow.id);
+
+    if (completionAuditError) {
+      console.error("Danger Zone completion audit update failed:", completionAuditError);
+      return response({
+        success: true,
+        message: "Ufutaji umekamilika, lakini audit status haikuweza kusasishwa. Kagua audit log.",
+        deleted: { type: entityType, id: entityId, name: targetName },
+        audit_id: auditRow.id,
+        audit_warning: true,
+      }, 200);
+    }
 
     return response({
       success: true,
