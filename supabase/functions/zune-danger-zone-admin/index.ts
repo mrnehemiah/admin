@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
     if (action === "search_targets") {
       const identifierType = clean(body.identifier_type, 20);
       const rawIdentifiers = clean(body.identifier_value, 5000);
-      const identifiers = [...new Set(rawIdentifiers.split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean))];
+      const identifiers = [...new Set(rawIdentifiers.split(/\r?\n/).map((value) => value.trim()).filter(Boolean))];
       if (!allowedTypes.includes(entityType) || !identifiers.length ||
           identifiers.length > 20 || identifiers.some((value) => value.length > 254) ||
           !["auto", "uuid", "zune_id", "email", "phone", "name"].includes(identifierType)) {
