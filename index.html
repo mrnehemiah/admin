@@ -479,8 +479,12 @@
           <p class="muted">Unaweza kuanza na User, Seller, Driver au Product. Mfumo hukagua mahusiano ya database kabla ya kufuta. Rekodi zinazohusiana na oda, malipo, payouts, ledger au audit zitalindwa; deletion itazuiwa ikiwa kuna rekodi zinazotegemea target.</p>
           <form id="dangerDeleteLookupForm" class="form-grid">
             <div class="form-field"><label for="dangerEntityType">Aina ya rekodi</label><select id="dangerEntityType" required><option value="user">User (Buyer)</option><option value="seller">Seller</option><option value="driver">Driver</option><option value="product">Product</option></select></div>
-            <div class="form-field"><label for="dangerEntityId">Record ID (UUID)</label><input id="dangerEntityId" required placeholder="Ingiza User / Seller / Driver / Product ID" autocomplete="off"></div>
-            <div class="form-field full-width"><button class="secondary-btn" id="dangerPreviewBtn" type="submit">Kagua rekodi kabla ya kufuta</button></div>
+            <div class="form-field"><label for="dangerIdentifierType">Aina ya kitambulisho</label><select id="dangerIdentifierType"><option value="auto">Auto-detect (ZUNE ID / UUID / taarifa nyingine)</option><option value="uuid">UUID</option><option value="zune_id">ZUNE ID</option><option value="email">Email</option><option value="phone">Namba ya simu</option><option value="name">Jina kamili / Product name</option></select></div>
+            <div class="form-field"><label for="dangerEntityId">Taarifa ya kutafuta</label><input id="dangerEntityId" required maxlength="254" placeholder="ZUNE ID, UUID, email, simu au jina" autocomplete="off"></div>
+            <div class="form-field full-width"><p class="muted">Kwa Bulk: weka vitambulisho vingi, kila kimoja kwenye mstari wake. Mfumo utatafuta kwa usahihi na kukuonyesha matokeo ya kuchagua.</p></div>
+            <div class="form-field full-width"><button class="secondary-btn" id="dangerPreviewBtn" type="submit">Tafuta rekodi</button></div>
+            <div class="form-field full-width" id="dangerSearchResults" hidden></div>
+            <div class="form-field full-width" id="dangerBulkActions" hidden><label><input type="checkbox" id="dangerSelectAll"> Chagua matokeo yote</label> <button class="warning-btn" id="dangerPreviewSelectedBtn" type="button">Kagua zilizochaguliwa</button></div>
           </form>
           <div id="dangerDeletePreview" class="danger-delete-preview" hidden aria-live="polite"></div>
           <form id="dangerDeleteConfirmForm" class="form-grid danger-delete-confirm" hidden>
