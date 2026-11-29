@@ -35,8 +35,8 @@ create table if not exists public.zune_home_slides (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint zune_home_slides_end_after_start check (ends_at is null or ends_at > starts_at),
-  constraint zune_home_slides_primary_url check (cta_primary_action <> 'url' or (cta_primary_url ~* '^https://')),
-  constraint zune_home_slides_secondary_url check (cta_secondary_action is distinct from 'url' or (cta_secondary_url ~* '^https://'))
+  constraint zune_home_slides_primary_url check (cta_primary_action <> 'url' or (cta_primary_url is not null and cta_primary_url ~* '^https://')),
+  constraint zune_home_slides_secondary_url check (cta_secondary_action is distinct from 'url' or (cta_secondary_url is not null and cta_secondary_url ~* '^https://'))
 );
 create index if not exists zune_home_slides_public_order_idx on public.zune_home_slides (sort_order, starts_at) where status='published';
 create index if not exists zune_home_slides_admin_status_idx on public.zune_home_slides (status, updated_at desc);
