@@ -155,6 +155,7 @@
       if(type==='video'&&!$('homeSlidePosterFile').files?.[0]&&!old?.poster_path)throw new Error('Video slide inahitaji poster image ili ionekane vizuri kabla video haijaanza.');
       let mediaPath=old?.media_path||null,posterPath=old?.poster_path||null;
       const mediaFile=$('homeSlideMediaFile').files?.[0],posterFile=$('homeSlidePosterFile').files?.[0];
+      if(old&&old.media_type!==type&&!mediaFile)throw new Error('Umebadili aina ya media. Pakia faili jipya la aina uliyochagua.');
       if(mediaFile){const path=await uploadMedia(mediaFile,userId,id,'media');uploaded.push(path);mediaPath=path;}
       if(posterFile){const path=await uploadMedia(posterFile,userId,id,'poster');uploaded.push(path);posterPath=path;}
       if(!mediaPath)throw new Error('Pakia picha au video ya slide.');
