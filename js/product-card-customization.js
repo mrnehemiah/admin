@@ -1,8 +1,8 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id), db=()=>window.zuneSupabase;
-const DEFAULT={enabled:true,showWishlist:true,showQuickView:true,showAddToCart:true,showBuyNow:true,showShare:true,showCopyLink:true,showReport:true,showFollowStore:true,showStock:true,showPriceAlert:true,showCompare:true,lowStockThreshold:5,animations:true,mobileCompact:true,desktopPremium:true,desktopLayout:'premium',mobileLayout:'compact',badgeMode:'smart'};
-const OPTIONS=[['enabled','Product Card imewezeshwa'],['showWishlist','Wishlist'],['showQuickView','Quick View'],['showAddToCart','Add to Cart'],['showBuyNow','Buy Now'],['showShare','Share'],['showCopyLink','Copy Link'],['showReport','Report Product'],['showFollowStore','Follow Store'],['showStock','Stock Status'],['showPriceAlert','Price Drop Alert'],['showCompare','Compare Products'],['animations','Animations']];
+const DEFAULT={enabled:true,showWishlist:true,showQuickView:true,showAddToCart:true,showBuyNow:true,showShare:true,showCopyLink:true,showReport:true,showFollowStore:true,showStock:true,showBackInStock:true,showPriceAlert:true,showCompare:true,lowStockThreshold:5,animations:true,mobileCompact:true,desktopPremium:true,desktopLayout:'premium',mobileLayout:'compact',badgeMode:'smart'};
+const OPTIONS=[['enabled','Product Card imewezeshwa'],['showWishlist','Wishlist'],['showQuickView','Quick View'],['showAddToCart','Add to Cart'],['showBuyNow','Buy Now'],['showShare','Share'],['showCopyLink','Copy Link'],['showReport','Report Product'],['showFollowStore','Follow Store'],['showStock','Stock Status'],['showBackInStock','Back-in-Stock Alert'],['showPriceAlert','Price Drop Alert'],['showCompare','Compare Products'],['animations','Animations']];
 let value={...DEFAULT},ready=false,user=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(ok,msg){const e=$('zpc-status');if(e){e.textContent=msg;e.className='zpc-status '+(ok?'ok':'bad');}$('zpc-save').disabled=!ok;ready=ok;}
