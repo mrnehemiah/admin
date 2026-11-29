@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
 
     if (action === "list_targets") {
       if (!allowedTypes.includes(entityType)) return response({ error: "Invalid entity type." }, 400);
-      const search = clean(body.search, 80).replace(/[(),%_*]/g, " ").replace(/\s+/g, " ").trim();
+      const search = clean(body.search, 80).replace(/[(),%_*"\\\\]/g, " ").replace(/\s+/g, " ").trim();
       const page = Math.max(0, Math.min(10000, Number.isInteger(body.page) ? body.page : 0));
       const pageSize = Math.max(10, Math.min(100, Number.isInteger(body.page_size) ? body.page_size : 50));
       const from = page * pageSize;
