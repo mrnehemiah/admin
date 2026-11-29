@@ -1,8 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { renderZuneEmail } from "./email-templates.ts";
 
 type Outbox = {
-  id:string; campaign_id:string|null; user_id:string; channel:"email"|"push"; locale:string;
+  id:string; campaign_id:string|null; type_id:string|null; user_id:string; channel:"email"|"push"; locale:string;
   payload:Record<string,unknown>; attempts:number; max_attempts:number; dedupe_key:string;
 };
 const cors={"Access-Control-Allow-Origin":"https://mrnehemiah.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-zune-cron-token","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
@@ -13,7 +14,7 @@ async function write(conn:Deno.Conn|Deno.TlsConn,s:string){const b=new TextEncod
 async function read(conn:Deno.Conn|Deno.TlsConn){const dec=new TextDecoder();let line="",all="",code=0;const one=new Uint8Array(1);while(all.length<12000){const n=await conn.read(one);if(n===null)throw Error("SMTP connection closed");line+=dec.decode(one.subarray(0,n));if(!line.endsWith("\n"))continue;const cur=line.replace(/[\r\n]+$/,"");line="";all+=cur+"\n";const m=cur.match(/^(\d{3})([ -])/);if(m){code=+m[1];if(m[2]===" ")return {code,text:all};}}throw Error("SMTP response too large");}
 async function smtp(conn:Deno.Conn|Deno.TlsConn,ok:number[],cmd?:string){if(cmd)await write(conn,cmd+"\r\n");const r=await read(conn);if(!ok.includes(r.code))throw Error("SMTP_"+r.code);return r;}
 function address(v:string){return (v.match(/<([^<>]+)>/)?.[1]??v).trim();}
-async function sendEmail(to:string,subject:string,body:string){
+async function sendEmail(to:string,subject:string,body:string,html:string){
  const host=Deno.env.get("SMTP_HOST")?.trim(),port=Number(Deno.env.get("SMTP_PORT")||"587"),user=Deno.env.get("SMTP_USER")?.trim(),pass=Deno.env.get("SMTP_PASS"),from=Deno.env.get("SMTP_FROM")?.trim();
  if(!host||!user||!pass||!from||![465,587].includes(port))throw Error("SMTP_CONFIG");
  if(/[\r\n<>]/.test(to)||!to.includes("@")||/[\r\n]/.test(from))throw Error("SMTP_ADDRESS_INVALID");
@@ -58,7 +59,7 @@ Deno.serve(async(req)=>{
   const {data:settings,error:se}=await admin.from("notification_channel_settings").select("channel,enabled");
   if(se)throw se;
   const enabled=new Set((settings||[]).filter(x=>x.enabled).map(x=>x.channel));
-  const {data:items,error}=await admin.from("notification_outbox").select("id,campaign_id,user_id,channel,locale,payload,attempts,max_attempts,dedupe_key").eq("status","queued").lte("next_attempt_at",new Date().toISOString()).order("created_at").limit(20);
+  const {data:items,error}=await admin.from("notification_outbox").select("id,campaign_id,type_id,user_id,channel,locale,payload,attempts,max_attempts,dedupe_key").eq("status","queued").lte("next_attempt_at",new Date().toISOString()).order("created_at").limit(20);
   if(error)throw error;
   let sent=0,failed=0,skipped=0;
   for(const item of (items||[]) as Outbox[]){
@@ -73,9 +74,21 @@ Deno.serve(async(req)=>{
      if(pe||!profileData?.email)throw Error("RECIPIENT_EMAIL_MISSING");
      const p=item.payload||{};
      const useSwahili=String(item.locale||"en").toLowerCase().startsWith("sw");
-     const subject=String((useSwahili?p.title_sw:p.title_en)||p.title_en||p.title_sw||"ZUNE Notification");
-     const body=String((useSwahili?p.body_sw:p.body_en)||p.body_en||p.body_sw||"A new notification from ZUNE.");
-     await sendEmail(profileData.email,subject,body);
+     let templateKey=String(p.event_key||p.template_key||p.type_key||"");
+     if(!templateKey&&item.type_id){
+      const {data:typeRow}=await admin.from("notification_types").select("type_key").eq("id",item.type_id).maybeSingle();
+      templateKey=String(typeRow?.type_key||"");
+     }
+     let savedTemplate:null|Record<string,unknown>=null;
+     if(templateKey){
+      const {data:typeRow}=await admin.from("notification_types").select("id").eq("type_key",templateKey).maybeSingle();
+      if(typeRow?.id){
+       const {data:templateRow}=await admin.from("notification_templates").select("subject,title,body,html_body,action_label,action_url").eq("type_id",typeRow.id).eq("channel","email").eq("locale",useSwahili?"sw":"en").eq("status","published").order("version",{ascending:false}).limit(1).maybeSingle();
+       savedTemplate=templateRow||null;
+      }
+     }
+     const rendered=renderZuneEmail({eventKey:templateKey,locale:item.locale,payload:p,template:savedTemplate});
+     await sendEmail(profileData.email,rendered.subject,rendered.text,rendered.html);
     }else{
      provider="zune-push-trigger";
      const p=item.payload||{};
