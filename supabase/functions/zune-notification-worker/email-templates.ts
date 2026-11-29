@@ -72,10 +72,10 @@ export function renderZuneEmail(input:{eventKey?:string;locale?:string;payload:R
  const p=input.payload||{}, key=String(input.eventKey||p.event_key||p.template_key||p.type_key||"").toLowerCase();
  const entry=T[key]||T[aliases[key]]||null, sw=String(input.locale||"en").toLowerCase().startsWith("sw");
  const lang=sw?"sw":"en", copy=entry?.[lang];
- const title=String((sw?template.title:p.title_en)||(!sw?template.title:p.title_sw)|| (sw?p.title_sw:p.title_en)||p.title_en||p.title_sw||copy?.title||"ZUNE Notification");
- const body=String((sw?template.body:p.body_en)||(!sw?template.body:p.body_sw)|| (sw?p.body_sw:p.body_en)||p.body_en||p.body_sw||copy?.body||"You have a new notification from ZUNE.");
- const subject=String((sw?p.subject_sw:p.subject_en)||p.subject_en||p.subject_sw||copy?.subject||title);
- const cta=String(template.action_label||(sw?p.action_label_sw:p.action_label_en)||p.action_label||copy?.cta|| (sw?"Fungua ZUNE":"Open ZUNE"));
+ const title=replaceTokens(String(template.title||(sw?p.title_sw:p.title_en)||p.title_en||p.title_sw||copy?.title||"ZUNE Notification"),p);
+ const body=replaceTokens(String(template.body||(sw?p.body_sw:p.body_en)||p.body_en||p.body_sw||copy?.body||"You have a new notification from ZUNE."),p);
+ const subject=replaceTokens(String(template.subject||(sw?p.subject_sw:p.subject_en)||p.subject_en||p.subject_sw||copy?.subject||title),p);
+ const cta=replaceTokens(String(template.action_label||(sw?p.action_label_sw:p.action_label_en)||p.action_label||copy?.cta|| (sw?"Fungua ZUNE":"Open ZUNE")),p);
  const url=String(template.action_url||p.action_url||p.url||"https://mrnehemiah.github.io/");
  const details=Object.entries(p.details&&typeof p.details==="object"?p.details as Record<string,unknown>:{})
   .filter(([k,v])=>v!==null&&v!==undefined&&String(v)!=="")
