@@ -187,3 +187,16 @@ Run `node --check` against the JavaScript files after editing. This package uses
 - Project health advisor returned no health lints. Latest recorded application health probes reported Data API, Auth session, Admin authorization and Marketplace Data API as healthy. Recent unified logs had 1,789 Edge, 56 Storage and 128 Auth log events; a simple event-message scan found no strings matching error or failed in those sources. This text scan is not a complete error-rate/SLO monitor.
 - Edge Functions listed by Supabase were ACTIVE at inspection. That status is not a synthetic execution test of every provider integration.
 - Remaining production owner actions: upgrade the Supabase organization to Pro or higher if managed daily backups and leaked-password protection are required; enable MFA in Supabase Account Security; create an off-site logical backup for Free tier or verify managed backups after upgrade; restore into a separate project and validate rows, policies, functions, and Storage objects. Storage objects are not included in database backups.
+
+## Categories Management — 2026-11-29
+
+- product_categories is the canonical category tree used by the Marketplace and Admin. The empty public.categories table is retained as a legacy table; it is not used as the product-category source.
+- Admin Categories loads through admin_list_categories() and displays recursive parent paths plus descendant-aware product counts.
+- Add/Edit supports any active category as a parent, so category depth is not limited to one subcategory level. The database rejects self-parenting and hierarchy cycles.
+- Category images can be uploaded to the public zune-categories Storage bucket (JPG, PNG, WebP, AVIF; maximum 5 MB). Admin-only INSERT/UPDATE/DELETE policies and public read policy are retained.
+- Deactivate is a reversible soft delete. Restore is available for inactive categories. Permanent deletion is shown only after soft deletion, requires typing DELETE, and is blocked while child categories remain. Product records are retained; the product category FK becomes NULL on permanent category deletion while legacy text remains.
+- products.category_id is the selected category node; products.category remains the legacy root-category label. Triggers keep the root label synchronized on product writes and category rename/move.
+- Applied Supabase migrations are tracked in migrations/202611290001_categories_hierarchy_and_product_sync.sql and migrations/202611290002_category_admin_rpc_updates.sql.
+- Marketplace home.js now browses nested category levels and filters products by the selected category and all descendants.
+- Verification after the database change: 206 categories retained; no orphan products.category_id values; five of six current products have a category ID (the remaining product has legacy category text Vingine, which does not match an existing category and was intentionally left unassigned).
+- Browser/mobile end-to-end tests still need to be run with a signed-in Admin session. No deployment or merge is included in this change.
