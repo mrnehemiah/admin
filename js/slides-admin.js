@@ -9,18 +9,12 @@ let mounted=false,rows=[],editingId=null,busy=false;
 const fmt=v=>v?new Date(v).toLocaleString('sw-TZ'):'Bila ratiba';
 const statusLabel=s=>({draft:'Rasimu',published:'Imechapishwa',paused:'Imesitishwa',archived:'Imehifadhiwa'}[s]||s);
 function mediaUrl(path){return db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;}
-function safeButtonUrl(value){
- const raw=String(value||'').trim();if(!raw)return null;
- let u;try{u=new URL(raw,location.origin);}catch(_){throw new Error('Link ya kitufe si sahihi.');}
- if(!['http:','https:'].includes(u.protocol))throw new Error('Link inaruhusiwa kuwa HTTPS/HTTP pekee.');
- return u.href;
-}
 function mount(){
  const section=document.querySelector('[data-section="slides"]');if(!section||mounted)return;mounted=true;
  section.innerHTML=`
  <div class="section-intro"><div><h2>Slides Management</h2><p>Simamia picha, video, maandishi, vitufe na ratiba za Slides za Marketplace.</p></div><button class="secondary-btn" id="slidesRefresh" type="button">↻ Refresh</button></div>
  <div class="metrics-grid compact-metrics slides-metrics"><article class="metric-card"><span>Slides zote</span><strong id="slidesTotal">—</strong></article><article class="metric-card"><span>Zilizochapishwa</span><strong id="slidesPublished">—</strong></article><article class="metric-card"><span>Rasimu</span><strong id="slidesDrafts">—</strong></article><article class="metric-card"><span>Video Slides</span><strong id="slidesVideos">—</strong></article></div>
- <div class="panel slides-editor"><div class="section-intro"><div><h3 id="slidesFormTitle">Tengeneza Slide mpya</h3><p>Chagua picha au video, jaza maandishi ya Kiswahili na Kiingereza, kisha weka kitufe cha action.</p></div><span class="badge-pill success">MARKETPLACE HOME</span></div>
+ <div class="panel slides-editor"><div class="section-intro"><div><h3 id="slidesFormTitle">Tengeneza Slide mpya</h3><p>Chagua picha au video, jaza maandishi ya Kiswahili na Kiingereza, kisha chagua kitendo cha kitufe kutoka kwenye orodha.</p></div><span class="badge-pill success">MARKETPLACE HOME</span></div>
  <form id="slideForm" class="form-grid">
  <label class="form-field">Kichwa cha ndani (Admin)<input id="slideTitle" maxlength="120" required placeholder="Mfano: Black Friday"></label>
  <label class="form-field">Kicker / Label<input id="slideKicker" maxlength="70" value="ZUNE MARKETPLACE"></label>
@@ -30,7 +24,7 @@ function mount(){
  <label class="form-field">Description (English)<textarea id="slideDescriptionEn" maxlength="300"></textarea></label>
  <label class="form-field">Maandishi ya kitufe (Kiswahili)<input id="slideButtonSw" maxlength="45" value="Gundua sasa"></label>
  <label class="form-field">Button label (English)<input id="slideButtonEn" maxlength="45" value="Explore now"></label>
- <label class="form-field">Link ya kitufe (HTTPS)<input id="slideButtonUrl" type="url" maxlength="1000" placeholder="https://..."></label>
+ <label class="form-field">Kitendo cha kitufe (Button Action)<select id="slideButtonAction"><option value="products">Tazama bidhaa zote</option><option value="categories">Fungua makundi ya bidhaa</option><option value="stores">Tazama maduka maarufu</option><option value="flash_deals">Tazama Flash Deals</option><option value="search">Fungua sehemu ya utafutaji</option><option value="cart">Fungua kikapu</option><option value="account">Fungua akaunti</option><option value="orders">Tazama oda zangu</option><option value="seller_dashboard">Fungua Seller Dashboard</option><option value="delivery_portal">Fungua Delivery Portal</option><option value="none">Bila kitendo (zima kitufe)</option></select><small>Chagua kitendo tu. Huhitaji kuandika URL wala kuweka link.</small></label>
  <label class="form-field">Aina ya Slide<select id="slideMediaType"><option value="image">Picha</option><option value="video">Video</option></select></label>
  <label class="form-field">Picha / Video<input id="slideMedia" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"><small>Picha hadi 12 MB; video hadi 100 MB. Video huchezwa muted na loop kwenye Marketplace.</small></label>
  <label class="form-field">Poster ya video (hiari)<input id="slidePoster" type="file" accept="image/jpeg,image/png,image/webp,image/avif"><small>Inatumika wakati video haijaanza kuonekana.</small></label>
@@ -59,7 +53,7 @@ function formValues(){
  const duration=Number($('slideDuration').value),order=Number($('slideOrder').value);
  if(!Number.isInteger(duration)||duration<3||duration>30)throw new Error('Muda wa Slide uwe kati ya sekunde 3 na 30.');
  if(!Number.isInteger(order)||order<0)throw new Error('Mpangilio lazima uwe namba sifuri au zaidi.');
- return {title:$('slideTitle').value.trim(),kicker:$('slideKicker').value.trim()||'ZUNE',subtitle_sw:$('slideSubtitleSw').value.trim(),subtitle_en:$('slideSubtitleEn').value.trim(),description_sw:$('slideDescriptionSw').value.trim(),description_en:$('slideDescriptionEn').value.trim(),button_label_sw:$('slideButtonSw').value.trim()||'Gundua sasa',button_label_en:$('slideButtonEn').value.trim()||'Explore now',button_url:safeButtonUrl($('slideButtonUrl').value),media_type:$('slideMediaType').value,status:$('slideStatus').value,sort_order:order,duration_seconds:duration,starts_at:starts?new Date(starts).toISOString():null,ends_at:ends?new Date(ends).toISOString():null};
+ return {title:$('slideTitle').value.trim(),kicker:$('slideKicker').value.trim()||'ZUNE',subtitle_sw:$('slideSubtitleSw').value.trim(),subtitle_en:$('slideSubtitleEn').value.trim(),description_sw:$('slideDescriptionSw').value.trim(),description_en:$('slideDescriptionEn').value.trim(),button_label_sw:$('slideButtonSw').value.trim()||'Gundua sasa',button_label_en:$('slideButtonEn').value.trim()||'Explore now',button_action:$('slideButtonAction').value,media_type:$('slideMediaType').value,status:$('slideStatus').value,sort_order:order,duration_seconds:duration,starts_at:starts?new Date(starts).toISOString():null,ends_at:ends?new Date(ends).toISOString():null};
 }
 function toLocal(v){if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?'':new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function previewSelected(){
@@ -68,7 +62,7 @@ function previewSelected(){
  if(poster){const src=URL.createObjectURL(poster);host.innerHTML='<img alt="Slide poster preview" src="'+src+'">';return;}
 }
 function resetForm(){
- editingId=null;$('slideForm').reset();$('slideKicker').value='ZUNE MARKETPLACE';$('slideButtonSw').value='Gundua sasa';$('slideButtonEn').value='Explore now';$('slideDuration').value=5;$('slideOrder').value=rows.length;$('slideStatus').value='draft';$('slidesFormTitle').textContent='Tengeneza Slide mpya';$('slideSave').textContent='Hifadhi Slide';$('slidePreview').innerHTML='<span>Preview ya Slide itaonekana hapa</span>';$('slideFormMessage').textContent='';
+ editingId=null;$('slideForm').reset();$('slideKicker').value='ZUNE MARKETPLACE';$('slideButtonSw').value='Gundua sasa';$('slideButtonEn').value='Explore now';$('slideButtonAction').value='products';$('slideDuration').value=5;$('slideOrder').value=rows.length;$('slideStatus').value='draft';$('slidesFormTitle').textContent='Tengeneza Slide mpya';$('slideSave').textContent='Hifadhi Slide';$('slidePreview').innerHTML='<span>Preview ya Slide itaonekana hapa</span>';$('slideFormMessage').textContent='';
 }
 async function uploadFile(file,type){
  if(!file)return null;
@@ -102,7 +96,7 @@ async function save(e){
 }
 function edit(id){
  const r=rows.find(x=>x.id===id);if(!r)return;editingId=id;
- $('slideTitle').value=r.title||'';$('slideKicker').value=r.kicker||'ZUNE';$('slideSubtitleSw').value=r.subtitle_sw||'';$('slideSubtitleEn').value=r.subtitle_en||'';$('slideDescriptionSw').value=r.description_sw||'';$('slideDescriptionEn').value=r.description_en||'';$('slideButtonSw').value=r.button_label_sw||'';$('slideButtonEn').value=r.button_label_en||'';$('slideButtonUrl').value=r.button_url||'';$('slideMediaType').value=r.media_type||'image';$('slideDuration').value=r.duration_seconds||5;$('slideOrder').value=r.sort_order||0;$('slideStarts').value=toLocal(r.starts_at);$('slideEnds').value=toLocal(r.ends_at);$('slideStatus').value=r.status==='archived'?'draft':r.status;$('slideMedia').value='';$('slidePoster').value='';$('slidesFormTitle').textContent='Hariri: '+r.title;$('slideSave').textContent='Hifadhi Mabadiliko';
+ $('slideTitle').value=r.title||'';$('slideKicker').value=r.kicker||'ZUNE';$('slideSubtitleSw').value=r.subtitle_sw||'';$('slideSubtitleEn').value=r.subtitle_en||'';$('slideDescriptionSw').value=r.description_sw||'';$('slideDescriptionEn').value=r.description_en||'';$('slideButtonSw').value=r.button_label_sw||'';$('slideButtonEn').value=r.button_label_en||'';$('slideButtonAction').value=r.button_action||'products';$('slideMediaType').value=r.media_type||'image';$('slideDuration').value=r.duration_seconds||5;$('slideOrder').value=r.sort_order||0;$('slideStarts').value=toLocal(r.starts_at);$('slideEnds').value=toLocal(r.ends_at);$('slideStatus').value=r.status==='archived'?'draft':r.status;$('slideMedia').value='';$('slidePoster').value='';$('slidesFormTitle').textContent='Hariri: '+r.title;$('slideSave').textContent='Hifadhi Mabadiliko';
  $('slidePreview').innerHTML=r.media_type==='video'?'<video controls muted playsinline src="'+esc(r.media_url)+'" poster="'+esc(r.poster_url||'')+'"></video>':'<img alt="Slide preview" src="'+esc(r.media_url)+'">';
  $('slideForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
