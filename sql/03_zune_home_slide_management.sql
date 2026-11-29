@@ -94,3 +94,16 @@ using ((status='published' and starts_at<=now() and (ends_at is null or ends_at>
 create policy "ZUNE admins insert homepage slides" on public.zune_home_slides for insert to authenticated with check(public.zune_is_admin());
 create policy "ZUNE admins update homepage slides" on public.zune_home_slides for update to authenticated using(public.zune_is_admin()) with check(public.zune_is_admin());
 create policy "ZUNE admins delete homepage slides" on public.zune_home_slides for delete to authenticated using(public.zune_is_admin());
+
+-- Final role-specific SELECT policies: avoid invoking Admin-only helper for anon.
+drop policy if exists "ZUNE slides public and Admin read" on public.zune_home_slides;
+drop policy if exists "Public can view active ZUNE homepage slides" on public.zune_home_slides;
+drop policy if exists "ZUNE signed-in users and Admin read homepage slides" on public.zune_home_slides;
+create policy "Public can view active ZUNE homepage slides" on public.zune_home_slides for select to anon using(status='published' and starts_at<=now() and (ends_at is null or ends_at>now()));
+create policy "ZUNE signed-in users and Admin read homepage slides" on public.zune_home_slides for select to authenticated using((status='published' and starts_at<=now() and (ends_at is null or ends_at>now())) or public.zune_is_admin());
+drop policy if exists "ZUNE admins insert homepage slides" on public.zune_home_slides;
+create policy "ZUNE admins insert homepage slides" on public.zune_home_slides for insert to authenticated with check(public.zune_is_admin());
+drop policy if exists "ZUNE admins update homepage slides" on public.zune_home_slides;
+create policy "ZUNE admins update homepage slides" on public.zune_home_slides for update to authenticated using(public.zune_is_admin()) with check(public.zune_is_admin());
+drop policy if exists "ZUNE admins delete homepage slides" on public.zune_home_slides;
+create policy "ZUNE admins delete homepage slides" on public.zune_home_slides for delete to authenticated using(public.zune_is_admin());
