@@ -239,7 +239,7 @@ Deno.serve(async (req) => {
       const reason = clean(body.reason, 500);
       const typedConfirmation = clean(body.typed_confirmation, 260);
       const verb = action === "soft_delete" ? "SOFT DELETE" : "RESTORE";
-      const expectedConfirmation = `${verb} ${entityType.toUpperCase()} ${targetName}`;
+      const expectedConfirmation = verb + " " + entityType.toUpperCase() + " " + targetName;
       if (!password) return response({ error: "Password confirmation is required." }, 400);
       if (reason.length < 10) return response({ error: "Reason must contain at least 10 characters." }, 400);
       if (typedConfirmation !== expectedConfirmation) {
@@ -251,7 +251,30 @@ Deno.serve(async (req) => {
       });
       if (passwordError) return response({ error: "Password confirmation failed." }, 401);
 
+      if (action === "soft_delete" &&
+          (targetProfile.account_status !== "active" || targetProfile.removed_at)) {
+        return response({ error: "Ni akaunti active pekee inayoweza kuhamishwa kwenda Soft Deleted." }, 409);
+      }
+      if (action === "restore_account" &&
+          (targetProfile.account_status !== "removed" ||
+           targetProfile.removal_type !== "temporary" || !targetProfile.removed_at)) {
+        return response({ error: "Restore inaruhusiwa kwa akaunti iliyowekwa Soft Delete na Admin pekee." }, 409);
+      }
+
       let sellerAuthIds: string[] = [];
+      if (entityType === "seller") {
+        const { data: identities, error: identityError } = await adminClient.rpc(
+          "zune_danger_zone_seller_auth_ids",
+          { p_owner_id: entityId },
+        );
+        if (identityError) {
+          return response({ error: "Seller portal identities could not be checked. No account status was changed." }, 500);
+        }
+        sellerAuthIds = (identities ?? [])
+          .map((row: Record<string, unknown>) => String(row.auth_user_id ?? ""))
+          .filter((id: string) => id && id !== entityId);
+      }
+
       let previousDriverStatus: string | null = null;
       if (entityType === "driver") {
         if (action === "soft_delete") {
@@ -281,28 +304,6 @@ Deno.serve(async (req) => {
           previousDriverStatus = String(savedStatus);
         }
       }
-      if (entityType === "seller") {
-        const { data: identities, error: identityError } = await adminClient.rpc(
-          "zune_danger_zone_seller_auth_ids",
-          { p_owner_id: entityId },
-        );
-        if (identityError) {
-          return response({ error: "Seller portal identities could not be checked. No account status was changed." }, 500);
-        }
-        sellerAuthIds = (identities ?? [])
-          .map((row: Record<string, unknown>) => String(row.auth_user_id ?? ""))
-          .filter((id: string) => id && id !== entityId);
-      }
-
-      if (action === "soft_delete" &&
-          (targetProfile.account_status !== "active" || targetProfile.removed_at)) {
-        return response({ error: "Ni akaunti active pekee inayoweza kuhamishwa kwenda Soft Deleted." }, 409);
-      }
-      if (action === "restore_account" &&
-          (targetProfile.account_status !== "removed" ||
-           targetProfile.removal_type !== "temporary" || !targetProfile.removed_at)) {
-        return response({ error: "Restore inaruhusiwa kwa akaunti iliyowekwa Soft Delete na Admin pekee." }, 409);
-      }
 
       const auditAction = action === "soft_delete"
         ? "danger_zone.soft_delete_requested"
@@ -318,7 +319,9 @@ Deno.serve(async (req) => {
           details: {
             target_name: targetName,
             previous_status: targetProfile.account_status,
-            previous_removal_type: targetProfile.removal_type ?? null,\n            previous_driver_status: previousDriverStatus,\n            seller_portal_identity_count: sellerAuthIds.length,
+            previous_removal_type: targetProfile.removal_type ?? null,
+            previous_driver_status: previousDriverStatus,
+            seller_portal_identity_count: sellerAuthIds.length,
           },
           result: "pending",
         })
@@ -346,6 +349,7 @@ Deno.serve(async (req) => {
           }
           bannedIds.push(authId);
         }
+
         const { data: updated, error: updateError } = await adminClient.from("profiles")
           .update({
             account_status: "removed",
@@ -360,15 +364,16 @@ Deno.serve(async (req) => {
           .maybeSingle();
         if (updateError || !updated) {
           const rollbackErrors: string[] = [];
-          for (const authId of [entityId, ...sellerAuthIds]) {
+          for (const authId of bannedIds) {
             const { error: rollbackError } = await adminClient.auth.admin.updateUserById(authId, { ban_duration: "none" });
             if (rollbackError) rollbackErrors.push(authId + ": " + rollbackError.message);
           }
           await adminClient.from("admin_activity_logs")
             .update({ result: "failed", details: { target_name: targetName, stage: "profile_update", error: updateError?.message ?? "No matching active profile", auth_unban_rollback_errors: rollbackErrors } })
             .eq("id", auditRow.id);
-          return response({ error: "Soft Delete haikukamilika. Jaribio la kurejesha Auth access limefanyika; kagua audit log." }, 409);
+          return response({ error: "Soft Delete haikukamilika. Auth rollback imejaribiwa; kagua audit log." }, 409);
         }
+
         if (entityType === "driver") {
           const { data: driverUpdated, error: driverUpdateError } = await adminClient
             .from("delivery_driver_profiles")
@@ -381,7 +386,7 @@ Deno.serve(async (req) => {
               account_status: "active", removed_at: null, removal_type: null, status_updated_by: adminUser.id,
             }).eq("id", entityId).eq("account_status", "removed");
             const rollbackErrors: string[] = [];
-            for (const authId of [entityId, ...sellerAuthIds]) {
+            for (const authId of bannedIds) {
               const { error: rollbackError } = await adminClient.auth.admin.updateUserById(authId, { ban_duration: "none" });
               if (rollbackError) rollbackErrors.push(authId + ": " + rollbackError.message);
             }
@@ -412,10 +417,8 @@ Deno.serve(async (req) => {
             .eq("id", auditRow.id);
           return response({ error: "Restore haikuweza kubadilisha profile. Hakuna Auth ban iliyoinuliwa." }, 409);
         }
-        const unbannedIds: string[] = [];
-        let unbanFailure: string | null = null;
-        for (const authId of [entityId, ...sellerAuthIds]) {
-          if (entityType === "driver") {
+
+        if (entityType === "driver") {
           const { data: driverRestored, error: driverRestoreError } = await adminClient
             .from("delivery_driver_profiles")
             .update({ status: previousDriverStatus, updated_at: new Date().toISOString() })
@@ -436,7 +439,11 @@ Deno.serve(async (req) => {
             return response({ error: "Driver profile haikuweza kurejeshwa. Akaunti imeachwa Soft Deleted." }, 409);
           }
         }
-        const { error: unbanError } = await adminClient.auth.admin.updateUserById(
+
+        const unbannedIds: string[] = [];
+        let unbanFailure: string | null = null;
+        for (const authId of [entityId, ...sellerAuthIds]) {
+          const { error: unbanError } = await adminClient.auth.admin.updateUserById(
             authId,
             { ban_duration: "none" },
           );
@@ -478,7 +485,7 @@ Deno.serve(async (req) => {
         .update({
           action: finalAction,
           result: "success",
-          details: { target_name: targetName, entity_type: entityType, account_status: action === "soft_delete" ? "removed" : "active" },
+          details: { target_name: targetName, entity_type: entityType, account_status: action === "soft_delete" ? "removed" : "active", previous_driver_status: previousDriverStatus },
         })
         .eq("id", auditRow.id);
       return response({
