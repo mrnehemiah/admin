@@ -6,6 +6,8 @@
   let currentPreview = null;
   let selectedTargets = [];
   let searchResults = [];
+  let currentListPage = 0;
+  let currentListHasMore = false;
   let loading = false;
   const modules = [
     { key:'marketplace', title:'Marketplace', description:'Kusimamisha matumizi ya soko, browsing na checkout kwa wateja.' },
@@ -47,29 +49,55 @@
     try{if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;const {data,error}=await db().rpc('zune_admin_system_controls');if(error)throw error;renderControls(data||[]);}
     catch(e){host.innerHTML='<div class="empty-state">Imeshindikana kuthibitisha hali: '+esc(e.message)+'</div>';console.error(e);}finally{loading=false;}
   }
-  function renderSearchResults(rows){
-    const host=$('dangerSearchResults'),bulk=$('dangerBulkActions');if(!host)return;
-    searchResults=(rows||[]).slice(0,100);selectedTargets=[];host.hidden=false;bulk.hidden=!searchResults.length;
-    if(!searchResults.length){host.innerHTML='<div class="notice-box">Hakuna rekodi iliyopatikana kwa taarifa hizo.</div>';return;}
-    host.innerHTML='<div class="table-wrap"><table><thead><tr><th>Chagua</th><th>Aina</th><th>Jina</th><th>ZUNE ID</th><th>UUID</th><th>Email / Simu</th></tr></thead><tbody>'+searchResults.map((x,i)=>`<tr><td><input type="checkbox" data-danger-result="${i}" aria-label="Chagua ${esc(x.name)}"></td><td>${esc(x.type)}</td><td>${esc(x.name)}</td><td>${esc(x.zune_id||'—')}</td><td><code>${esc(x.id)}</code></td><td>${esc(x.email||x.phone_number||'—')}</td></tr>`).join('')+'</tbody></table></div>';
+  function renderEntityList(result){
+    const host=$('dangerSearchResults'),bulk=$('dangerBulkActions'),pager=$('dangerListPagination');
+    if(!host)return;
+    searchResults=(result.targets||[]).slice(0,100);
+    currentListPage=Number(result.page)||0;
+    currentListHasMore=result.has_more===true;
+    const total=Number(result.total_count)||0;
+    $('dangerListCount').textContent=total.toLocaleString()+' rekodi · ukurasa '+(currentListPage+1);
+    host.innerHTML=searchResults.length?'<div class="table-wrap"><table><thead><tr><th><input type="checkbox" id="dangerSelectPage" aria-label="Chagua zote kwenye ukurasa"></th><th>Jina / Maelezo</th><th>ZUNE ID</th><th>UUID</th><th>Email / Simu</th></tr></thead><tbody>'+searchResults.map((x,i)=>{const checked=selectedTargets.some(t=>t.id===x.id&&t.type===x.type);return `<tr><td><input type="checkbox" data-danger-result="${i}" ${checked?'checked':''} aria-label="Chagua ${esc(x.name)}"></td><td>${esc(x.name||'—')}</td><td>${esc(x.zune_id||'—')}</td><td><code>${esc(x.id)}</code></td><td>${esc(x.email||x.phone_number||'—')}</td></tr>`;}).join('')+'</tbody></table></div>':'<div class="notice-box">Hakuna rekodi zilizopatikana kwa utafutaji huu.</div>';
     host.querySelectorAll('[data-danger-result]').forEach(c=>c.addEventListener('change',syncSelection));
-    $('dangerSelectAll').checked=false;
-  }
-  function syncSelection(){
-    selectedTargets=[...($('dangerSearchResults')?.querySelectorAll('[data-danger-result]:checked')||[])].map(c=>searchResults[Number(c.dataset.dangerResult)]);
+    $('dangerSelectPage')?.addEventListener('change',e=>{host.querySelectorAll('[data-danger-result]').forEach(c=>c.checked=e.target.checked);syncSelection();});
+    const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
+    if(bulk)bulk.hidden=selectedTargets.length===0;
+    if(pager)pager.hidden=total<=50;
+    $('dangerPreviousPageBtn').disabled=currentListPage===0;
+    $('dangerNextPageBtn').disabled=!currentListHasMore;
     $('dangerPreviewSelectedBtn').textContent='Kagua zilizochaguliwa ('+selectedTargets.length+')';
   }
-  async function previewDelete(event){
-    event.preventDefault();const type=$('dangerEntityType')?.value,value=$('dangerEntityId')?.value.trim(),identifierType=$('dangerIdentifierType')?.value||'auto';
-    const identifiers=value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-    if(!type||!identifiers.length)return ui().toast('Chagua aina na weka angalau kitambulisho kimoja.','warning');
-    if(identifiers.length>20)return ui().toast('Unaweza kutafuta hadi vitambulisho 20 kwa mara moja.','warning');
-    if(identifiers.some(x=>x.length>254))return ui().toast('Kila kitambulisho kisiwe zaidi ya herufi 254.','warning');
-    if(type==='product'&&!['auto','uuid','name'].includes(identifierType))return ui().toast('Kwa Product tumia UUID au Product name.','warning');
-    const button=$('dangerPreviewBtn');button.disabled=true;button.textContent='Inatafuta...';
-    try{await ensureAal2();const result=await invokeDanger({action:'search_targets',entity_type:type,identifier_type:identifierType,identifier_value:value});renderSearchResults(result.targets||[]);ui().toast((result.targets||[]).length+' rekodi zimepatikana kutoka kwenye vitambulisho '+(result.searched_count??identifiers.length)+'.','success');}
-    catch(e){ui().toast(e.message||'Utafutaji umeshindwa.','error');$('dangerSearchResults').hidden=true;$('dangerBulkActions').hidden=true;}
-    finally{button.disabled=false;button.textContent='Tafuta rekodi';}
+  async function loadEntityList(page=0){
+    const host=$('dangerSearchResults'),button=$('dangerRefreshListBtn');
+    if(!host)return;
+    const type=$('dangerEntityType')?.value;
+    if(!type)return;
+    if(button){button.disabled=true;button.textContent='Inapakia...';}
+    host.innerHTML='<div class="empty-state">Inapakia orodha...</div>';
+    try{
+      await ensureAal2();
+      const result=await invokeDanger({action:'list_targets',entity_type:type,search:$('dangerEntitySearch')?.value.trim()||'',page,page_size:50});
+      if(!result?.success)throw new Error('Orodha haikuweza kupakiwa.');
+      renderEntityList(result);
+    }catch(e){
+      host.innerHTML='<div class="notice-box">'+esc(e.message||'Imeshindikana kupakia orodha.')+'</div>';
+      $('dangerListCount').textContent='Orodha haijapatikana';
+      if($('dangerBulkActions'))$('dangerBulkActions').hidden=true;
+      console.error('Danger Zone list error:',e);
+    }finally{if(button){button.disabled=false;button.textContent='Tafuta / Pakia orodha';}}
+  }
+  function syncSelection(){
+    const currentIds=new Set(searchResults.map(x=>String(x.id)));
+    const retained=selectedTargets.filter(x=>!currentIds.has(String(x.id)));
+    const current=[...($('dangerSearchResults')?.querySelectorAll('[data-danger-result]:checked')||[])].map(c=>searchResults[Number(c.dataset.dangerResult)]).filter(Boolean);
+    selectedTargets=[...retained,...current];
+    currentPreview=null;
+    if($('dangerDeletePreview'))$('dangerDeletePreview').hidden=true;
+    if($('dangerDeleteConfirmForm'))$('dangerDeleteConfirmForm').hidden=true;
+    $('dangerBulkActions').hidden=selectedTargets.length===0;
+
+    const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
+    $('dangerPreviewSelectedBtn').textContent='Kagua zilizochaguliwa ('+selectedTargets.length+')';
   }
   async function previewSelected(){
     syncSelection();if(!selectedTargets.length)return ui().toast('Chagua angalau rekodi moja.','warning');
@@ -106,13 +134,17 @@
       const succeeded=outcomes.filter(x=>x.ok).length,failed=outcomes.length-succeeded;
       ui().toast('Bulk deletion: '+succeeded+' zimefutwa, '+failed+' zimeshindwa.','success');
       const host=$('dangerDeletePreview');host.hidden=false;host.innerHTML='<h4>Ripoti ya Bulk Deletion</h4><ul>'+outcomes.map(x=>`<li>${esc(x.target.name)} — ${x.ok?'DELETED':'FAILED: '+esc(x.message)}</li>`).join('')+'</ul>';
-      $('dangerDeleteConfirmForm').reset();$('dangerDeleteConfirmForm').hidden=true;$('dangerDeleteLookupForm').reset();$('dangerSearchResults').hidden=true;$('dangerBulkActions').hidden=true;currentPreview=null;selectedTargets=[];document.dispatchEvent(new Event('zune:admin-refresh'));
+      $('dangerDeleteConfirmForm').reset();$('dangerDeleteConfirmForm').hidden=true;$('dangerEntitySearch').value='';$('dangerBulkActions').hidden=true;currentPreview=null;selectedTargets=[];document.dispatchEvent(new Event('zune:admin-refresh'));await loadEntityList(0);
     }finally{button.disabled=false;button.textContent='Permanent Delete — Thibitisha';}
   }
   document.addEventListener('DOMContentLoaded',()=>{
     $('refreshDangerControlsBtn')?.addEventListener('click',loadControls);
-    $('dangerDeleteLookupForm')?.addEventListener('submit',previewDelete);
-    $('dangerSelectAll')?.addEventListener('change',e=>{$('dangerSearchResults')?.querySelectorAll('[data-danger-result]').forEach(c=>c.checked=e.target.checked);syncSelection();});
+    $('dangerEntityType')?.addEventListener('change',()=>{selectedTargets=[];currentPreview=null;loadEntityList(0);});
+    $('dangerRefreshListBtn')?.addEventListener('click',()=>loadEntityList(0));
+    $('dangerEntitySearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadEntityList(0);}});
+    $('dangerEntitySearch')?.addEventListener('search',()=>loadEntityList(0));
+    $('dangerPreviousPageBtn')?.addEventListener('click',()=>loadEntityList(Math.max(0,currentListPage-1)));
+    $('dangerNextPageBtn')?.addEventListener('click',()=>loadEntityList(currentListPage+1));
     $('dangerPreviewSelectedBtn')?.addEventListener('click',previewSelected);
     $('dangerDeleteConfirmForm')?.addEventListener('submit',permanentlyDelete);
     loadControls();

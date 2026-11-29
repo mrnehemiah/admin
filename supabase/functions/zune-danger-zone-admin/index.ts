@@ -83,6 +83,43 @@ Deno.serve(async (req) => {
     const action = clean(body.action, 40);
     const entityType = clean(body.entity_type, 20) as EntityType;
 
+    if (action === "list_targets") {
+      if (!allowedTypes.includes(entityType)) return response({ error: "Invalid entity type." }, 400);
+      const search = clean(body.search, 80).replace(/[(),%_*"\\\\]/g, " ").replace(/\s+/g, " ").trim();
+      const page = Math.max(0, Math.min(10000, Number.isInteger(body.page) ? body.page : 0));
+      const pageSize = Math.max(10, Math.min(100, Number.isInteger(body.page_size) ? body.page_size : 50));
+      const from = page * pageSize;
+      const to = from + pageSize - 1;
+      let query: any;
+      if (entityType === "product") {
+        query = adminClient.from("products").select("id,title", { count: "exact" }).order("title", { ascending: true });
+        if (search) query = query.ilike("title", `%${search}%`);
+      } else {
+        const expectedRole = entityType === "seller" ? "vendor" : entityType === "driver" ? "driver" : "buyer";
+        query = adminClient.from("profiles")
+          .select("id,zune_id,full_name,email,phone_number,role", { count: "exact" })
+          .eq("role", expectedRole).order("full_name", { ascending: true });
+        if (search) query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone_number.ilike.%${search}%,zune_id.ilike.%${search}%`);
+      }
+      const { data, error, count } = await query.range(from, to);
+      if (error) {
+        console.error("Danger Zone entity list failed:", error.message);
+        return response({ error: "Orodha haikuweza kupakiwa. Hakikisha ruhusa na muundo wa data." }, 500);
+      }
+      const targets = (data ?? []).map((row: Record<string, unknown>) => ({
+        type: entityType,
+        id: row.id,
+        name: entityType === "product" ? row.title : row.full_name,
+        zune_id: row.zune_id ?? null,
+        email: row.email ?? null,
+        phone_number: row.phone_number ?? null,
+      }));
+      return response({
+        success: true, entity_type: entityType, page, page_size: pageSize,
+        total_count: count ?? 0, targets, has_more: (count ?? 0) > from + targets.length,
+      });
+    }
+
     if (action === "search_targets") {
       const identifierType = clean(body.identifier_type, 20);
       const rawIdentifiers = clean(body.identifier_value, 5000);
