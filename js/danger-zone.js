@@ -49,8 +49,6 @@
       code: code.trim()
     });
     if (verifyError) throw verifyError;
-    const { error: refreshError } = await client.auth.refreshSession();
-    if (refreshError) throw refreshError;
     const { data: refreshed, error: refreshedError } =
       await client.auth.mfa.getAuthenticatorAssuranceLevel();
     if (refreshedError) throw refreshedError;
