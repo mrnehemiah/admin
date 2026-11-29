@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 type Outbox = {
-  id:string; campaign_id:string|null; user_id:string; channel:"email"|"push";
+  id:string; campaign_id:string|null; user_id:string; channel:"email"|"push"; locale:string;
   payload:Record<string,unknown>; attempts:number; max_attempts:number; dedupe_key:string;
 };
 const cors={"Access-Control-Allow-Origin":"https://mrnehemiah.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
@@ -51,7 +51,7 @@ Deno.serve(async(req)=>{
   const {data:settings,error:se}=await admin.from("notification_channel_settings").select("channel,enabled");
   if(se)throw se;
   const enabled=new Set((settings||[]).filter(x=>x.enabled).map(x=>x.channel));
-  const {data:items,error}=await admin.from("notification_outbox").select("id,campaign_id,user_id,channel,payload,attempts,max_attempts,dedupe_key").eq("status","queued").lte("next_attempt_at",new Date().toISOString()).order("created_at").limit(20);
+  const {data:items,error}=await admin.from("notification_outbox").select("id,campaign_id,user_id,channel,locale,payload,attempts,max_attempts,dedupe_key").eq("status","queued").lte("next_attempt_at",new Date().toISOString()).order("created_at").limit(20);
   if(error)throw error;
   let sent=0,failed=0,skipped=0;
   for(const item of (items||[]) as Outbox[]){
@@ -65,8 +65,9 @@ Deno.serve(async(req)=>{
      const {data:profileData,error:pe}=await admin.from("profiles").select("email").eq("id",item.user_id).maybeSingle();
      if(pe||!profileData?.email)throw Error("RECIPIENT_EMAIL_MISSING");
      const p=item.payload||{};
-     const subject=String(p.title_sw||p.title_en||"ZUNE Notification");
-     const body=String(p.body_sw||p.body_en||"Una taarifa mpya kutoka ZUNE.");
+     const useSwahili=String(item.locale||"en").toLowerCase().startsWith("sw");
+     const subject=String((useSwahili?p.title_sw:p.title_en)||p.title_en||p.title_sw||"ZUNE Notification");
+     const body=String((useSwahili?p.body_sw:p.body_en)||p.body_en||p.body_sw||"A new notification from ZUNE.");
      await sendEmail(profileData.email,subject,body);
     }else{
      provider="zune-push-trigger";
