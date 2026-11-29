@@ -13,6 +13,10 @@ declare
   v_count bigint;
   v_blockers jsonb := '[]'::jsonb;
 begin
+  if auth.role() <> 'service_role' then
+    raise exception 'SERVICE_ROLE_ONLY' using errcode = '42501';
+  end if;
+
   if p_entity_type in ('user','seller','driver') then
     v_target := 'public.profiles'::regclass;
   elsif p_entity_type = 'product' then
