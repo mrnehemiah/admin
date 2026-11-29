@@ -8,7 +8,7 @@ const toast=(m,t='info')=>window.ZUNE_LAYOUT?.toast?.(m,t)||alert(m);
 let mounted=false,rows=[],editingId=null,busy=false;
 const fmt=v=>v?new Date(v).toLocaleString('sw-TZ'):'Bila ratiba';
 const statusLabel=s=>({draft:'Rasimu',published:'Imechapishwa',paused:'Imesitishwa',archived:'Imehifadhiwa'}[s]||s);
-function mediaUrl(path){if(!path)return '';return /^https?:\\/\\//i.test(path)?path:db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;}
+function mediaUrl(path){if(!path)return '';return (path.startsWith('https://')||path.startsWith('http://'))?path:db().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;}
 function mount(){
  const section=document.querySelector('[data-section="slides"]');if(!section||mounted)return;mounted=true;
  section.innerHTML=`
@@ -53,7 +53,7 @@ function formValues(){
  const duration=Number($('slideDuration').value),order=Number($('slideOrder').value);
  if(!Number.isInteger(duration)||duration<3||duration>30)throw new Error('Muda wa Slide uwe kati ya sekunde 3 na 30.');
  if(!Number.isInteger(order)||order<0)throw new Error('Mpangilio lazima uwe namba sifuri au zaidi.');
- return {title_sw:$('slideSubtitleSw').value.trim(),title_en:$('slideSubtitleEn').value.trim(),kicker_sw:$('slideKicker').value.trim()||'ZUNE',kicker_en:$('slideKicker').value.trim()||'ZUNE',description_sw:$('slideDescriptionSw').value.trim(),description_en:$('slideDescriptionEn').value.trim(),cta_primary_label_sw:$('slideButtonSw').value.trim()||'Gundua sasa',cta_primary_label_en:$('slideButtonEn').value.trim()||'Explore now',cta_primary_action:({'products':'marketplace','flash_deals':'marketplace','cart':'account','orders':'account','seller_dashboard':'seller','delivery_portal':'delivery','none':'marketplace'}[$('slideButtonAction').value]||$('slideButtonAction').value),media_type:$('slideMediaType').value,status:$('slideStatus').value,sort_order:order,duration_seconds:duration,starts_at:starts?new Date(starts).toISOString():null,ends_at:ends?new Date(ends).toISOString():null};
+ return {title_sw:$('slideSubtitleSw').value.trim(),title_en:$('slideSubtitleEn').value.trim(),kicker_sw:$('slideKicker').value.trim()||'ZUNE',kicker_en:$('slideKicker').value.trim()||'ZUNE',description_sw:$('slideDescriptionSw').value.trim(),description_en:$('slideDescriptionEn').value.trim(),cta_primary_label_sw:$('slideButtonSw').value.trim()||'Gundua sasa',cta_primary_label_en:$('slideButtonEn').value.trim()||'Explore now',cta_primary_action:({'products':'marketplace','flash_deals':'marketplace','cart':'account','orders':'account','seller_dashboard':'seller','delivery_portal':'delivery','none':'none'}[$('slideButtonAction').value]||$('slideButtonAction').value),media_type:$('slideMediaType').value,status:$('slideStatus').value,sort_order:order,duration_seconds:duration,starts_at:starts?new Date(starts).toISOString():null,ends_at:ends?new Date(ends).toISOString():null};
 }
 function toLocal(v){if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?'':new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function previewSelected(){
