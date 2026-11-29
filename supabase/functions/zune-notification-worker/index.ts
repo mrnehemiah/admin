@@ -5,7 +5,8 @@ type Outbox = {
   id:string; campaign_id:string|null; user_id:string; channel:"email"|"push";
   payload:Record<string,unknown>; attempts:number; max_attempts:number; dedupe_key:string;
 };
-const cors={"Access-Control-Allow-Origin":"https://mrnehemiah.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};\nconst json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
+const cors={"Access-Control-Allow-Origin":"https://mrnehemiah.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const b64=(s:string)=>btoa(unescape(encodeURIComponent(s)));
 const safe=(s:string)=>s.replace(/[\r\n]/g," ").trim();
 async function write(conn:Deno.Conn|Deno.TlsConn,s:string){const b=new TextEncoder().encode(s);let i=0;while(i<b.length)i+=await conn.write(b.subarray(i));}
@@ -15,6 +16,7 @@ function address(v:string){return (v.match(/<([^<>]+)>/)?.[1]??v).trim();}
 async function sendEmail(to:string,subject:string,body:string){
  const host=Deno.env.get("SMTP_HOST")?.trim(),port=Number(Deno.env.get("SMTP_PORT")||"587"),user=Deno.env.get("SMTP_USER")?.trim(),pass=Deno.env.get("SMTP_PASS"),from=Deno.env.get("SMTP_FROM")?.trim();
  if(!host||!user||!pass||!from||![465,587].includes(port))throw Error("SMTP_CONFIG");
+ if(/[\r\n<>]/.test(to)||!to.includes("@")||/[\r\n]/.test(from))throw Error("SMTP_ADDRESS_INVALID");
  const fromAddr=address(from);if(fromAddr.toLowerCase()!==user.toLowerCase())throw Error("SMTP_FROM_MISMATCH");
  let c:Deno.Conn|Deno.TlsConn=port===465?await Deno.connectTls({hostname:host,port}):await Deno.connect({hostname:host,port});
  try{
@@ -22,7 +24,6 @@ async function sendEmail(to:string,subject:string,body:string){
   if(port===587){await smtp(c,[220],"STARTTLS");c=await Deno.startTls(c as Deno.Conn,{hostname:host});await smtp(c,[250],"EHLO zune.local");}
   await smtp(c,[334],"AUTH LOGIN");await smtp(c,[334],btoa(user));await smtp(c,[235],btoa(pass));
   await smtp(c,[250],`MAIL FROM:<${fromAddr}>`);await smtp(c,[250,251],`RCPT TO:<${to}>`);await smtp(c,[354],"DATA");
-  const boundary="zune_"+crypto.randomUUID().replaceAll("-","");
   const textBody=body.replace(/\r?\n/g,"\r\n");
   const encoded=b64(textBody).match(/.{1,76}/g)?.join("\r\n")??"";
   const msg=[`From: ${from}`,`To: <${to}>`,`Subject: =?UTF-8?B?${b64(subject)}?=`,`Message-ID: <${crypto.randomUUID()}@zune.local>`,"MIME-Version: 1.0",`Content-Type: text/plain; charset=UTF-8`,"Content-Transfer-Encoding: base64","",encoded,".",""].join("\r\n");
@@ -30,6 +31,7 @@ async function sendEmail(to:string,subject:string,body:string){
  }finally{try{c.close()}catch{}}
 }
 Deno.serve(async(req)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"}});
  if(req.method!=="POST")return json({error:"POST required"},405);
  try{
   const authHeader=req.headers.get("Authorization")||"";
@@ -63,7 +65,6 @@ Deno.serve(async(req)=>{
      const {data:profileData,error:pe}=await admin.from("profiles").select("email").eq("id",item.user_id).maybeSingle();
      if(pe||!profileData?.email)throw Error("RECIPIENT_EMAIL_MISSING");
      const p=item.payload||{};
-     const lang=String(p.locale||"sw");
      const subject=String(p.title_sw||p.title_en||"ZUNE Notification");
      const body=String(p.body_sw||p.body_en||"Una taarifa mpya kutoka ZUNE.");
      await sendEmail(profileData.email,subject,body);
