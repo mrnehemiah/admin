@@ -69,7 +69,7 @@ const aliases:Record<string,string>={order:"order_received",payment:"payment_suc
 const esc=(v:unknown)=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));
 const interpolate=(s:string,p:Record<string,unknown>)=>s.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g,(_,k)=>esc(k.split(".").reduce((v:any,x:string)=>v?.[x],p)??""));
 export function renderZuneEmail(input:{eventKey?:string;locale?:string;payload:Record<string,unknown>;template?:Record<string,unknown>|null}){
- const p=input.payload||{}, key=String(input.eventKey||p.event_key||p.template_key||p.type_key||"").toLowerCase();
+ const p=input.payload||{}, template=input.template||{}, key=String(input.eventKey||p.event_key||p.template_key||p.type_key||"").toLowerCase();
  const entry=T[key]||T[aliases[key]]||null, sw=String(input.locale||"en").toLowerCase().startsWith("sw");
  const lang=sw?"sw":"en", copy=entry?.[lang];
  const title=replaceTokens(String(template.title||(sw?p.title_sw:p.title_en)||p.title_en||p.title_sw||copy?.title||"ZUNE Notification"),p);
