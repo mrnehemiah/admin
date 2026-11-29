@@ -28,13 +28,15 @@
     const body=$('categoriesTableBody');if(!body)return;
     body.innerHTML=rows.length?rows.map(x=>{
       const active=activeOf(x),count=productCount(x),parent=x.parent_id?byId(x.parent_id):null;
+      const hasChildren=categories.some(child=>String(child.parent_id)===String(x.id));
+      const parentActive=!parent||activeOf(parent);
       const state=active?'<span class="badge-pill success">Active</span>':'<span class="badge-pill warning">Soft deleted</span>';
       const actions='<div class="action-row">'+
         '<button class="secondary-btn" type="button" data-category-edit="'+esc(x.id)+'">Edit</button>'+
         '<button class="secondary-btn" type="button" data-category-view="'+esc(x.id)+'">Details</button>'+
-        (active?'<button class="warning-btn" type="button" data-category-deactivate="'+esc(x.id)+'">Deactivate</button>':
-          '<button class="secondary-btn" type="button" data-category-restore="'+esc(x.id)+'">Restore</button>'+
-          '<button class="danger-btn" type="button" data-category-permanent="'+esc(x.id)+'">Delete permanently</button>')+
+        (active?'<button class="warning-btn" type="button" data-category-deactivate="'+esc(x.id)+'" '+(hasChildren?'disabled title="Deactivate child categories first"':'')+'>Deactivate</button>':
+          '<button class="secondary-btn" type="button" data-category-restore="'+esc(x.id)+'" '+(!parentActive?'disabled title="Restore the parent category first"':'')+'>Restore</button>'+
+          '<button class="danger-btn" type="button" data-category-permanent="'+esc(x.id)+'" '+(hasChildren?'disabled title="Permanently delete child categories first"':'')+'>Delete permanently</button>')+
         '</div>';
       return '<tr><td><strong>'+esc(nameOf(x))+'</strong><small style="display:block;color:var(--muted)">'+esc(parent?categoryPath(parent):'Main category')+'</small></td>'+
         '<td>'+esc(x.slug||'—')+'</td><td>'+count.toLocaleString()+'</td><td>'+state+'</td><td>'+actions+'</td></tr>';
