@@ -276,6 +276,7 @@ Deno.serve(async (req) => {
       }
 
       let previousDriverStatus: string | null = null;
+      let revokedSessionCount = 0;
       if (entityType === "driver") {
         if (action === "soft_delete") {
           const { data: driverProfile, error: driverProfileError } = await adminClient
@@ -333,7 +334,6 @@ Deno.serve(async (req) => {
 
       if (action === "soft_delete") {
         const bannedIds: string[] = [];
-        let revokedSessionCount = 0;
         for (const authId of [entityId, ...sellerAuthIds]) {
           const { error: banError } = await adminClient.auth.admin.updateUserById(
             authId,
