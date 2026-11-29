@@ -88,12 +88,44 @@
             <span class="metric-icon" aria-hidden="true">⚠</span>
           </div>
           <span class="danger-control-status ${enabled ? '' : 'locked'}">${enabled ? 'OPEN · ACTIVE' : 'LOCKED'}</span>
-          <button class="secondary-btn" type="button" disabled title="Itawashwa baada ya server-side enforcement kukamilika">
-            ${enabled ? 'Lock system — inasubiri' : 'Unlock system — inasubiri'}
+          <button class="${enabled ? 'danger-btn' : 'primary-btn'}" type="button" data-danger-module="${esc(module.key)}" data-enabled="${enabled}">
+            ${enabled ? 'Lock system' : 'Unlock system'}
           </button>
           <p style="margin-top:8px">${row?.updated_at ? 'Imesasishwa: ' + esc(new Date(row.updated_at).toLocaleString('sw-TZ')) : 'Hali ya awali'}</p>
+          <p style="margin-top:5px">${row?.reason ? 'Sababu: ' + esc(row.reason) : ''}</p>
         </article>`;
     }).join('');
+    host.querySelectorAll('[data-danger-module]').forEach(button => {
+      button.addEventListener('click', () => toggleSystem(
+        button.dataset.dangerModule,
+        button.dataset.enabled === 'true'
+      ));
+    });
+  }
+
+  async function toggleSystem(moduleKey, currentlyEnabled) {
+    const module = modules.find(item => item.key === moduleKey);
+    if (!module) return;
+    ui().openModal({
+      title: currentlyEnabled ? 'Funga ' + module.title : 'Fungua ' + module.title,
+      message: currentlyEnabled
+        ? 'Huduma hii itazuiwa kwa watumiaji wa kawaida. Admin ataendelea kuwa na uwezo wa kuingia na kuifungua.'
+        : 'Huduma hii itarejeshwa kwa watumiaji wenye ruhusa zao za kawaida.',
+      confirmText: currentlyEnabled ? 'Funga mfumo' : 'Fungua mfumo',
+      onConfirm: async reason => {
+        if (reason.trim().length < 10) throw new Error('Sababu iwe na angalau herufi 10.');
+        await ensureAal2();
+        const { data, error } = await db().rpc('zune_admin_set_system_control', {
+          p_module: moduleKey,
+          p_enabled: !currentlyEnabled,
+          p_reason: reason.trim()
+        });
+        if (error) throw error;
+        if (!data?.module) throw new Error('Backend haikuthibitisha mabadiliko ya mfumo.');
+        ui().toast(currentlyEnabled ? module.title + ' imefungwa.' : module.title + ' imefunguliwa.','success');
+        await loadControls();
+      }
+    });
   }
 
   async function loadControls() {
