@@ -75,8 +75,8 @@ export function renderZuneEmail(input:{eventKey?:string;locale?:string;payload:R
  const rawKey=String(input.eventKey||p.event_key||p.template_key||p.type_key||p.notification_type||"").toLowerCase();
  const state=String(data.status||p.status||data.event_type||p.event_type||"").toLowerCase();
  const infer:Record<string,string>={
-  order: state.includes("cancel")?"order_cancelled":state.includes("deliver")?"order_delivered":state.includes("ship")?"order_shipped":state.includes("pick")?"order_picked_up":state.includes("confirm")?"order_confirmed":state.includes("accept")?"order_accepted":state.includes("ready")?"order_ready":state.includes("process")?"order_processing":"order_received",
-  payment: state.includes("refund")?(state.includes("complete")?"refund_completed":"refund_initiated"):state.includes("fail")?"payment_failed":state.includes("pend")?"payment_pending":state.includes("confirm")?"payment_confirmed":state.includes("success")||state==="paid"?"payment_successful":"payment_initiated",
+  order: state.includes("out_for_delivery")?"order_out_for_delivery":state.includes("driver_assigned")?"order_driver_assigned":state.includes("cancel")?"order_cancelled":state.includes("deliver")?"order_delivered":state.includes("ship")?"order_shipped":state.includes("pick")?"order_picked_up":state.includes("confirm")?"order_confirmed":state.includes("accept")?"order_accepted":state.includes("ready")?"order_ready":state.includes("process")?"order_processing":"order_received",
+  payment: state.includes("refund")?(state.includes("complete")?"refund_completed":"refund_initiated"):state.includes("fail")?"payment_failed":state.includes("pend")?"payment_pending":state.includes("confirm")?"payment_confirmed":state.includes("success")||state.includes("succeed")||state==="paid"?"payment_successful":"payment_initiated",
   withdrawal: state.includes("reject")?"withdrawal_rejected":state.includes("approv")?"withdrawal_approved":state.includes("paid")||state.includes("complete")?"withdrawal_paid":state.includes("fail")?"withdrawal_failed":"withdrawal_requested",
   seller_application: state.includes("approv")?"seller_application_approved":state.includes("reject")?"seller_application_rejected":"seller_application_received",
   verification: state.includes("approv")?"verification_approved":state.includes("reject")?"verification_rejected":"verification_submitted",
@@ -84,7 +84,7 @@ export function renderZuneEmail(input:{eventKey?:string;locale?:string;payload:R
   account: state.includes("lock")?"account_locked":state.includes("password")?"account_password_changed":"account_welcome",
   admin_event: /withdrawal/.test(state)?"admin_withdrawal_alert":/seller/.test(state)?"admin_seller_application_alert":/payment/.test(state)?"admin_payment_alert":/security/.test(state)?"security_admin_alert":"admin_order_alert"
  };
- const key=T[rawKey]?rawKey:(infer[rawKey]||rawKey);
+ const root=rawKey.startsWith("seller_application")?"seller_application":rawKey.startsWith("security")?"security_alert":rawKey.startsWith("verification")?"verification":rawKey.startsWith("withdrawal")?"withdrawal":rawKey.startsWith("payment")?"payment":rawKey.startsWith("order")?"order":rawKey.startsWith("account")?"account":rawKey.startsWith("admin")?"admin_event":rawKey;\n const key=T[rawKey]?rawKey:(infer[rawKey]||infer[root]||aliases[rawKey]||rawKey);
  const entry=T[key]||T[aliases[key]]||null, sw=String(input.locale||"en").toLowerCase().startsWith("sw");
  const lang=sw?"sw":"en", copy=entry?.[lang];
  const title=replaceTokens(String(template.title||(sw?p.title_sw:p.title_en)||p.title_en||p.title_sw||copy?.title||"ZUNE Notification"),p);
