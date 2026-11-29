@@ -42,7 +42,8 @@
    <p class="notification-footnote">In-app huingizwa moja kwa moja kwenye Notification Center. Email na Push huwekwa kwenye foleni salama; usambazaji wake unasubiri worker ya delivery kuunganishwa.</p>
   `;
   section.appendChild(panel);
-  $('zuneCampaignRefresh')?.addEventListener('click', load);\n  $('zuneCampaignProcess')?.addEventListener('click', processQueue);
+  $('zuneCampaignRefresh')?.addEventListener('click', load);
+  $('zuneCampaignProcess')?.addEventListener('click', processQueue);
   $('zuneCampaignForm')?.addEventListener('submit', createCampaign);
   initialized = true;
   load();
