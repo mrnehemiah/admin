@@ -42,7 +42,8 @@
    <p class="notification-footnote">In-app huingizwa moja kwa moja kwenye Notification Center. Email na Push huwekwa kwenye foleni salama; usambazaji wake unasubiri worker ya delivery kuunganishwa.</p>
   `;
   section.appendChild(panel);
-  $('zuneCampaignRefresh')?.addEventListener('click', load);\n  $('zuneCampaignProcess')?.addEventListener('click', processQueue);
+  $('zuneCampaignRefresh')?.addEventListener('click', load);
+  $('zuneCampaignProcess')?.addEventListener('click', processQueue);
   $('zuneCampaignForm')?.addEventListener('submit', createCampaign);
   initialized = true;
   load();
@@ -84,7 +85,14 @@
   }
  }
 
- async function processQueue() {\n  const button=$('zuneCampaignProcess'); const notice=$('zuneCampaignNotice'); button.disabled=true;\n  try { const {client}=await adminSession(); const {data,error}=await client.functions.invoke('zune-notification-worker',{body:{limit:20}}); if(error) throw error; notice.textContent=\`Foleni imechakatwa. Zilizotumwa: \${data?.sent??0}; zilizoshindwa/kurudia: \${data?.failed??0}; zilizorukwa: \${data?.skipped??0}.\`; await load(); }\n  catch(e){notice.textContent='Worker haijafanikiwa: '+(e.message||e)+' (hakikisha Edge Function ime-deployiwa).';}\n  finally{button.disabled=false;}\n }\n\n async function createCampaign(event) {
+ async function processQueue() {
+  const button=$('zuneCampaignProcess'); const notice=$('zuneCampaignNotice'); button.disabled=true;
+  try { const {client}=await adminSession(); const {data,error}=await client.functions.invoke('zune-notification-worker',{body:{limit:20}}); if(error) throw error; notice.textContent=`Foleni imechakatwa. Zilizotumwa: ${data?.sent??0}; zilizoshindwa/kurudia: ${data?.failed??0}; zilizorukwa: ${data?.skipped??0}.`; await load(); }
+  catch(e){notice.textContent='Worker haijafanikiwa: '+(e.message||e)+' (hakikisha Edge Function ime-deployiwa).';}
+  finally{button.disabled=false;}
+ }
+
+ async function createCampaign(event) {
   event.preventDefault();
   const button = $('zuneCampaignSubmit');
   const notice = $('zuneCampaignNotice');

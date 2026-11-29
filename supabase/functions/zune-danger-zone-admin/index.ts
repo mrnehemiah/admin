@@ -85,45 +85,77 @@ Deno.serve(async (req) => {
 
     if (action === "search_targets") {
       const identifierType = clean(body.identifier_type, 20);
-      const identifierValue = clean(body.identifier_value, 254);
-      if (!allowedTypes.includes(entityType) || !identifierValue ||
+      const rawIdentifiers = clean(body.identifier_value, 5000);
+      const identifiers = [...new Set(rawIdentifiers.split(/\r?\n/).map((value) => value.trim()).filter(Boolean))];
+      if (!allowedTypes.includes(entityType) || !identifiers.length ||
+          identifiers.length > 20 || identifiers.some((value) => value.length > 254) ||
           !["auto", "uuid", "zune_id", "email", "phone", "name"].includes(identifierType)) {
-        return response({ error: "Invalid search request." }, 400);
+        return response({ error: "Weka vitambulisho 1 hadi 20, kimoja kwa kila mstari (kila kimoja hadi herufi 254)." }, 400);
       }
-      const profiles: Record<string, unknown>[] = [];
-      const products: Record<string, unknown>[] = [];
+      if (entityType === "product" && !["auto", "uuid", "name"].includes(identifierType)) {
+        return response({ error: "Kwa Product tumia UUID au Product name." }, 400);
+      }
+
+      const targets: Record<string, unknown>[] = [];
       const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-      const profileColumns = identifierType === "auto"
-        ? (uuidPattern.test(identifierValue) ? ["id", "zune_id", "email", "phone_number", "full_name"] : ["zune_id", "email", "phone_number", "full_name"])
-        : identifierType === "uuid" ? ["id"]
-        : identifierType === "zune_id" ? ["zune_id"]
-        : identifierType === "email" ? ["email"]
-        : identifierType === "phone" ? ["phone_number"] : ["full_name"];
-      if (entityType !== "product") {
-        const expectedRole = entityType === "seller" ? "vendor" : entityType === "driver" ? "driver" : "buyer";
-        for (const column of profileColumns) {
-          const { data, error } = await adminClient.from("profiles")
-            .select("id,zune_id,full_name,email,phone_number,role")
-            .eq(column, identifierValue).eq("role", expectedRole).limit(20);
-          if (error) {
-            if (column === "id" || column === "zune_id") console.error("Danger search column check:", column, error.message);
-            continue;
+      const seen = new Set<string>();
+
+      for (const identifierValue of identifiers) {
+        if (entityType !== "product") {
+          const expectedRole = entityType === "seller" ? "vendor" : entityType === "driver" ? "driver" : "buyer";
+          const profileColumns = identifierType === "auto"
+            ? (uuidPattern.test(identifierValue) ? ["id", "zune_id", "email", "phone_number", "full_name"] : ["zune_id", "email", "phone_number", "full_name"])
+            : identifierType === "uuid" ? ["id"]
+            : identifierType === "zune_id" ? ["zune_id"]
+            : identifierType === "email" ? ["email"]
+            : identifierType === "phone" ? ["phone_number"] : ["full_name"];
+
+          for (const column of profileColumns) {
+            const { data, error } = await adminClient.from("profiles")
+              .select("id,zune_id,full_name,email,phone_number,role")
+              .eq(column, identifierValue).eq("role", expectedRole).limit(20);
+            if (error) {
+              console.error("Danger Zone search failed for column:", column, error.message);
+              continue;
+            }
+            for (const row of data ?? []) {
+              const key = String(row.id);
+              if (!seen.has(key)) {
+                seen.add(key);
+                targets.push({ type: entityType, id: row.id, name: row.full_name, zune_id: row.zune_id, email: row.email, phone_number: row.phone_number });
+              }
+            }
           }
-          for (const row of data ?? []) if (!profiles.some(x => x.id === row.id)) profiles.push(row);
+        } else {
+          const productColumns = identifierType === "auto"
+            ? (uuidPattern.test(identifierValue) ? ["id", "title"] : ["title"])
+            : identifierType === "uuid" ? ["id"] : ["title"];
+          for (const column of productColumns) {
+            const { data, error } = await adminClient.from("products")
+              .select("id,title").eq(column, identifierValue).limit(20);
+            if (error) {
+              console.error("Danger Zone product search failed:", error.message);
+              continue;
+            }
+            for (const row of data ?? []) {
+              const key = String(row.id);
+              if (!seen.has(key)) {
+                seen.add(key);
+                targets.push({ type: "product", id: row.id, name: row.title, zune_id: null, email: null, phone_number: null });
+              }
+            }
+          }
         }
-      } else {
-        const productColumns = identifierType === "auto"
-          ? (uuidPattern.test(identifierValue) ? ["id", "title"] : ["title"])
-          : identifierType === "uuid" ? ["id"] : ["title"];
-        for (const column of productColumns) {
-          const { data, error } = await adminClient.from("products").select("id,title").eq(column, identifierValue).limit(20);
-          if (!error) for (const row of data ?? []) if (!products.some(x => x.id === row.id)) products.push(row);
-        }
+        if (targets.length >= 100) break;
       }
-      const targets = entityType === "product"
-        ? products.map(x => ({ type: "product", id: x.id, name: x.title, zune_id: null, email: null, phone_number: null }))
-        : profiles.map(x => ({ type: entityType, id: x.id, name: x.full_name, zune_id: x.zune_id, email: x.email, phone_number: x.phone_number }));
-      return response({ success: true, targets: targets.slice(0, 20) });
+
+      return response({
+        success: true,
+        searched_count: identifiers.length,
+        matched_count: targets.length,
+        targets: targets.slice(0, 100),
+        limit_reached: targets.length >= 100,
+      });
     }
 
     const entityId = clean(body.entity_id, 50);
