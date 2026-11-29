@@ -32,7 +32,7 @@
     $('homeSlideGrid').innerHTML=rows.length?rows.map(row=>{
       const url=mediaUrl(row.poster_path||row.media_path);
       const preview=row.media_type==='video'
-        ? '<div class="home-slide-thumb"><video muted playsinline preload="metadata" poster="'+esc(url)+'" src="'+esc(mediaUrl(row.media_path))+'"></video><span class="slide-media-chip">▶ VIDEO</span></div>'
+        ? '<div class="home-slide-thumb"><video muted playsinline controls preload="metadata" poster="'+esc(url)+'" src="'+esc(mediaUrl(row.media_path))+'"></video><span class="slide-media-chip">▶ VIDEO</span></div>'
         : '<div class="home-slide-thumb"><img src="'+esc(url)+'" alt="'+esc(row.alt_text||row.title_en)+'" loading="lazy"><span class="slide-media-chip">IMAGE</span></div>';
       const stateLabel=statusLabel(row);
       const badge=stateLabel==='published'?'success':stateLabel==='archived'?'danger':'warning';
