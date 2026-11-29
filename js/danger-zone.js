@@ -84,7 +84,7 @@
       $('dangerListCount').textContent='Orodha haijapatikana';
       if($('dangerBulkActions'))$('dangerBulkActions').hidden=true;
       console.error('Danger Zone list error:',e);
-    }finally{if(button){button.disabled=false;button.textContent='↻ Pakia orodha';}}
+    }finally{if(button){button.disabled=false;button.textContent='Tafuta / Pakia orodha';}}
   }
   function syncSelection(){
     const currentIds=new Set(searchResults.map(x=>String(x.id)));
@@ -93,6 +93,7 @@
     selectedTargets=[...retained,...current];
     $('dangerBulkActions').hidden=selectedTargets.length===0;
     $('dangerSelectAll').checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
+    const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
     $('dangerPreviewSelectedBtn').textContent='Kagua zilizochaguliwa ('+selectedTargets.length+')';
   }
   async function previewSelected(){
@@ -130,7 +131,7 @@
       const succeeded=outcomes.filter(x=>x.ok).length,failed=outcomes.length-succeeded;
       ui().toast('Bulk deletion: '+succeeded+' zimefutwa, '+failed+' zimeshindwa.','success');
       const host=$('dangerDeletePreview');host.hidden=false;host.innerHTML='<h4>Ripoti ya Bulk Deletion</h4><ul>'+outcomes.map(x=>`<li>${esc(x.target.name)} — ${x.ok?'DELETED':'FAILED: '+esc(x.message)}</li>`).join('')+'</ul>';
-      $('dangerDeleteConfirmForm').reset();$('dangerDeleteConfirmForm').hidden=true;$('dangerDeleteLookupForm').reset();$('dangerSearchResults').hidden=true;$('dangerBulkActions').hidden=true;currentPreview=null;selectedTargets=[];document.dispatchEvent(new Event('zune:admin-refresh'));
+      $('dangerDeleteConfirmForm').reset();$('dangerDeleteConfirmForm').hidden=true;$('dangerEntitySearch').value='';$('dangerBulkActions').hidden=true;currentPreview=null;selectedTargets=[];document.dispatchEvent(new Event('zune:admin-refresh'));await loadEntityList(0);
     }finally{button.disabled=false;button.textContent='Permanent Delete — Thibitisha';}
   }
   document.addEventListener('DOMContentLoaded',()=>{
