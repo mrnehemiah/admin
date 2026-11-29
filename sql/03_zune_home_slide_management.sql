@@ -107,3 +107,6 @@ drop policy if exists "ZUNE admins update homepage slides" on public.zune_home_s
 create policy "ZUNE admins update homepage slides" on public.zune_home_slides for update to authenticated using(public.zune_is_admin()) with check(public.zune_is_admin());
 drop policy if exists "ZUNE admins delete homepage slides" on public.zune_home_slides;
 create policy "ZUNE admins delete homepage slides" on public.zune_home_slides for delete to authenticated using(public.zune_is_admin());
+
+create index if not exists zune_home_slides_created_by_idx on public.zune_home_slides(created_by) where created_by is not null;
+create index if not exists zune_home_slides_updated_by_idx on public.zune_home_slides(updated_by) where updated_by is not null;
