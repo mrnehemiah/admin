@@ -82,6 +82,50 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const action = clean(body.action, 40);
     const entityType = clean(body.entity_type, 20) as EntityType;
+
+    if (action === "search_targets") {
+      const identifierType = clean(body.identifier_type, 20);
+      const identifierValue = clean(body.identifier_value, 254);
+      if (!allowedTypes.includes(entityType) || !identifierValue ||
+          !["auto", "uuid", "zune_id", "email", "phone", "name"].includes(identifierType)) {
+        return response({ error: "Invalid search request." }, 400);
+      }
+      const profiles: Record<string, unknown>[] = [];
+      const products: Record<string, unknown>[] = [];
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const profileColumns = identifierType === "auto"
+        ? (uuidPattern.test(identifierValue) ? ["id", "zune_id", "email", "phone_number", "full_name"] : ["zune_id", "email", "phone_number", "full_name"])
+        : identifierType === "uuid" ? ["id"]
+        : identifierType === "zune_id" ? ["zune_id"]
+        : identifierType === "email" ? ["email"]
+        : identifierType === "phone" ? ["phone_number"] : ["full_name"];
+      if (entityType !== "product") {
+        const expectedRole = entityType === "seller" ? "vendor" : entityType === "driver" ? "driver" : "buyer";
+        for (const column of profileColumns) {
+          const { data, error } = await adminClient.from("profiles")
+            .select("id,zune_id,full_name,email,phone_number,role")
+            .eq(column, identifierValue).eq("role", expectedRole).limit(20);
+          if (error) {
+            if (column === "id" || column === "zune_id") console.error("Danger search column check:", column, error.message);
+            continue;
+          }
+          for (const row of data ?? []) if (!profiles.some(x => x.id === row.id)) profiles.push(row);
+        }
+      } else {
+        const productColumns = identifierType === "auto"
+          ? (uuidPattern.test(identifierValue) ? ["id", "title"] : ["title"])
+          : identifierType === "uuid" ? ["id"] : ["title"];
+        for (const column of productColumns) {
+          const { data, error } = await adminClient.from("products").select("id,title").eq(column, identifierValue).limit(20);
+          if (!error) for (const row of data ?? []) if (!products.some(x => x.id === row.id)) products.push(row);
+        }
+      }
+      const targets = entityType === "product"
+        ? products.map(x => ({ type: "product", id: x.id, name: x.title, zune_id: null, email: null, phone_number: null }))
+        : profiles.map(x => ({ type: entityType, id: x.id, name: x.full_name, zune_id: x.zune_id, email: x.email, phone_number: x.phone_number }));
+      return response({ success: true, targets: targets.slice(0, 20) });
+    }
+
     const entityId = clean(body.entity_id, 50);
     if (!["delete_preview", "permanently_delete"].includes(action)) {
       return response({ error: "Unsupported action." }, 400);
