@@ -57,15 +57,53 @@
     currentListHasMore=result.has_more===true;
     const total=Number(result.total_count)||0;
     $('dangerListCount').textContent=total.toLocaleString()+' rekodi · ukurasa '+(currentListPage+1);
-    host.innerHTML=searchResults.length?'<div class="table-wrap"><table><thead><tr><th><input type="checkbox" id="dangerSelectPage" aria-label="Chagua zote kwenye ukurasa"></th><th>Jina / Maelezo</th><th>ZUNE ID</th><th>UUID</th><th>Email / Simu</th></tr></thead><tbody>'+searchResults.map((x,i)=>{const checked=selectedTargets.some(t=>t.id===x.id&&t.type===x.type);return `<tr><td><input type="checkbox" data-danger-result="${i}" ${checked?'checked':''} aria-label="Chagua ${esc(x.name)}"></td><td>${esc(x.name||'—')}</td><td>${esc(x.zune_id||'—')}</td><td><code>${esc(x.id)}</code></td><td>${esc(x.email||x.phone_number||'—')}</td></tr>`;}).join('')+'</tbody></table></div>':'<div class="notice-box">Hakuna rekodi zilizopatikana kwa utafutaji huu.</div>';
+    host.innerHTML=searchResults.length?'<div class="table-wrap"><table><thead><tr><th><input type="checkbox" id="dangerSelectPage" aria-label="Chagua zote kwenye ukurasa"></th><th>Jina / Maelezo</th><th>ZUNE ID</th><th>UUID</th><th>Email / Simu</th><th>Hali ya akaunti</th></tr></thead><tbody>'+searchResults.map((x,i)=>{const checked=selectedTargets.some(t=>t.id===x.id&&t.type===x.type);return `<tr><td><input type="checkbox" data-danger-result="${i}" ${checked?'checked':''} aria-label="Chagua ${esc(x.name)}"></td><td>${esc(x.name||'—')}</td><td>${esc(x.zune_id||'—')}</td><td><code>${esc(x.id)}</code></td><td>${esc(x.email||x.phone_number||'—')}</td><td>${esc(x.account_status||'—')}${x.removal_type==='temporary'?' · temporary':''}</td></tr>`;}).join('')+'</tbody></table></div>':'<div class="notice-box">Hakuna rekodi zilizopatikana kwa utafutaji huu.</div>';
     host.querySelectorAll('[data-danger-result]').forEach(c=>c.addEventListener('change',syncSelection));
     $('dangerSelectPage')?.addEventListener('change',e=>{host.querySelectorAll('[data-danger-result]').forEach(c=>c.checked=e.target.checked);syncSelection();});
     const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
     if(bulk)bulk.hidden=selectedTargets.length===0;
+    syncLifecycleActions();
     if(pager)pager.hidden=total<=50;
     $('dangerPreviousPageBtn').disabled=currentListPage===0;
     $('dangerNextPageBtn').disabled=!currentListHasMore;
     $('dangerPreviewSelectedBtn').textContent='Kagua zilizochaguliwa ('+selectedTargets.length+')';
+    syncLifecycleActions();
+  }
+  function syncLifecycleActions(){
+    const host=$('dangerBulkActions');if(!host)return;
+    let panel=$('dangerLifecycleActions');
+    if(!panel){panel=document.createElement('div');panel.id='dangerLifecycleActions';panel.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';host.appendChild(panel);}
+    const target=selectedTargets.length===1?selectedTargets[0]:null;
+    if(!target||target.type==='product'){panel.innerHTML='';return;}
+    const canSoft=target.account_status==='active'&&!target.removed_at;
+    const canRestore=target.account_status==='removed'&&target.removal_type==='temporary'&&Boolean(target.removed_at);
+    panel.innerHTML=(canSoft?'<button class="warning-btn" id="dangerSoftDeleteBtn" type="button">Soft Delete / Hifadhi akaunti</button>':'')+(canRestore?'<button class="primary-btn" id="dangerRestoreAccountBtn" type="button">Restore Account</button>':'')+(!canSoft&&!canRestore?'<span class="muted">Akaunti hii haiwezi Soft Delete/Restore katika hali yake ya sasa.</span>':'');
+    $('dangerSoftDeleteBtn')?.addEventListener('click',()=>runLifecycle('soft_delete',target));
+    $('dangerRestoreAccountBtn')?.addEventListener('click',()=>runLifecycle('restore_account',target));
+  }
+  async function runLifecycle(action,target){
+    const isRestore=action==='restore_account';
+    const verb=isRestore?'RESTORE':'SOFT DELETE';
+    const phrase=verb+' '+String(target.type).toUpperCase()+' '+String(target.name||'').trim();
+    if(!window.confirm((isRestore?'Unataka kurejesha':'Unataka kuhamisha Soft Delete')+' akaunti ya '+(target.name||target.id)+'? Historia, orders na rekodi za fedha zitabaki.'))return;
+    const password=window.prompt('Ingiza password ya Admin kuthibitisha:');if(!password)return;
+    const reason=window.prompt('Eleza sababu (angalau herufi 10):');
+    if(!reason||reason.trim().length<10){ui().toast('Sababu iwe na angalau herufi 10.','warning');return;}
+    const typed=window.prompt('Andika sentensi hii kuthibitisha:\n'+phrase);
+    if(typed!==phrase){ui().toast('Sentensi ya uthibitisho si sahihi.','warning');return;}
+    const button=$(isRestore?'dangerRestoreAccountBtn':'dangerSoftDeleteBtn');
+    if(button){button.disabled=true;button.textContent='Inatekeleza...';}
+    try{
+      await ensureAal2();
+      const result=await invokeDanger({action,entity_type:target.type,entity_id:target.id,password,reason:reason.trim(),typed_confirmation:typed});
+      ui().toast(result.message||'Mabadiliko yamekamilika.','success');
+      selectedTargets=[];currentPreview=null;
+      if($('dangerDeletePreview'))$('dangerDeletePreview').hidden=true;
+      if($('dangerDeleteConfirmForm'))$('dangerDeleteConfirmForm').hidden=true;
+      if($('dangerBulkActions'))$('dangerBulkActions').hidden=true;
+      document.dispatchEvent(new Event('zune:admin-refresh'));await loadEntityList(currentListPage);
+    }catch(e){ui().toast(e.message||'Kitendo kimeshindwa.','error');}
+    finally{if(button){button.disabled=false;button.textContent=isRestore?'Restore Account':'Soft Delete / Hifadhi akaunti';}}
   }
   async function loadEntityList(page=0){
     const host=$('dangerSearchResults'),button=$('dangerRefreshListBtn');
@@ -98,6 +136,7 @@
 
     const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
     $('dangerPreviewSelectedBtn').textContent='Kagua zilizochaguliwa ('+selectedTargets.length+')';
+    syncLifecycleActions();
   }
   async function previewSelected(){
     syncSelection();if(!selectedTargets.length)return ui().toast('Chagua angalau rekodi moja.','warning');
