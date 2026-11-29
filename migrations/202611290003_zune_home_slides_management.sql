@@ -12,7 +12,7 @@ create table if not exists public.zune_home_slides (
   description_en text not null default '',
   button_label_sw text not null default 'Gundua sasa',
   button_label_en text not null default 'Explore now',
-  button_url text,
+  button_action text not null default 'products' check (button_action in ('products','categories','stores','flash_deals','search','cart','account','orders','seller_dashboard','delivery_portal','none')),
   media_type text not null default 'image' check (media_type in ('image','video')),
   media_path text not null,
   media_url text not null,
@@ -25,8 +25,7 @@ create table if not exists public.zune_home_slides (
   created_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint zune_home_slides_schedule_check check (ends_at is null or starts_at is null or ends_at > starts_at),
-  constraint zune_home_slides_button_url_check check (button_url is null or button_url ~* '^https?://')
+  constraint zune_home_slides_schedule_check check (ends_at is null or starts_at is null or ends_at > starts_at)
 );
 
 create index if not exists zune_home_slides_public_order_idx
