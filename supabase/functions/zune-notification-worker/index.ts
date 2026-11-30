@@ -70,7 +70,30 @@ Deno.serve(async(req)=>{
    const attempt=item.attempts+1;let status:"sent"|"failed"|"retry_scheduled"|"skipped"="sent";let provider="database";let errCode:string|null=null;let errMessage:string|null=null;
    try{
     if(!enabled.has(item.channel)){status="skipped";provider="channel-settings";}
-    else if(item.channel==="email"){
+    else {
+     const {data:prefRow,error:prefError}=await admin.from("privacy_preferences").select("preferences").eq("user_id",item.user_id).maybeSingle();
+     if(prefError)throw prefError;
+     const accountPrefs=(prefRow?.preferences as Record<string,any>|null)?.account_notifications||{};
+     let typeKey=String(item.payload?.notification_type||item.payload?.event_key||item.payload?.type_key||"").toLowerCase();
+     let typePriority="";
+     if(!typeKey&&item.type_id){
+      const {data:typeRow,error:typeError}=await admin.from("notification_types").select("type_key,priority").eq("id",item.type_id).maybeSingle();
+      if(typeError)throw typeError;
+      typeKey=String(typeRow?.type_key||"").toLowerCase();typePriority=String(typeRow?.priority||"");
+     }else if(item.type_id){
+      const {data:typeRow,error:typeError}=await admin.from("notification_types").select("priority").eq("id",item.type_id).maybeSingle();
+      if(typeError)throw typeError;typePriority=String(typeRow?.priority||"");
+     }
+     const essential=typeKey.startsWith("security_")||["account_locked","account_email_changed","account_password_changed","account_password_reset"].includes(typeKey)||typePriority==="critical";
+     const channelEnabled=accountPrefs.channels?.[item.channel]!==false;
+     let topic:string|null=null;
+     if(typeKey.startsWith("order")||["seller_new_order","seller_order_cancelled"].includes(typeKey)||typeKey.startsWith("driver_delivery_"))topic="orders";
+     else if(typeKey.startsWith("payment")||typeKey.startsWith("wallet")||typeKey.startsWith("withdrawal")||typeKey.startsWith("refund"))topic="wallet";
+     else if(typeKey.startsWith("product_update")||typeKey.startsWith("service_update"))topic="product_updates";
+     else if(typeKey.startsWith("marketing")||typeKey.startsWith("promotion")||typeKey.startsWith("offer")||typeKey.startsWith("campaign"))topic="marketing";
+     const topicEnabled=!topic||accountPrefs.topics?.[topic]!==false;
+     if(!essential&&(!channelEnabled||!topicEnabled)){status="skipped";provider="user-preferences";}
+     else if(item.channel==="email"){
      provider="gmail-smtp";
      const {data:profileData,error:pe}=await admin.from("profiles").select("email").eq("id",item.user_id).maybeSingle();
      if(pe||!profileData?.email)throw Error("RECIPIENT_EMAIL_MISSING");
@@ -91,7 +114,7 @@ Deno.serve(async(req)=>{
      }
      const rendered=renderZuneEmail({eventKey:templateKey,locale:item.locale,payload:p,template:savedTemplate});
      await sendEmail(profileData.email,rendered.subject,rendered.text,rendered.html);
-    }else{
+    }else if(item.channel==="push"){
      provider="zune-push-trigger";
      const p=item.payload||{};
      const {error:ie}=await admin.from("notifications").insert({user_id:item.user_id,type:"broadcast",title_sw:String(p.title_sw||p.title_en||"ZUNE"),title_en:String(p.title_en||p.title_sw||"ZUNE"),body_sw:String(p.body_sw||p.body_en||""),body_en:String(p.body_en||p.body_sw||""),action_url:typeof p.action_url==="string"?p.action_url:null,data:{campaign_id:item.campaign_id,dedupe_key:item.dedupe_key,priority:p.priority||"normal",outbox_id:item.id}});
