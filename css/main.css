@@ -10,33 +10,3 @@
 .driver-doc-item .badge-pill{white-space:normal}
 .driver-doc-item .secondary-btn{padding:5px 9px;font-size:11px}
 .driver-doc-item small{font-size:10px;color:var(--muted,#718096)}
-
-
-/* ZUNE NEON PREMIUM — shared module pages */
-:root{--bg:#F5F7FC;--panel:#FFFFFF;--panel2:#F0F5FC;--line:#DCE5F2;--text:#101C35;--muted:#65738B;--purple:#8B5CFF;--purple2:#7040E8;--blue:#246BFD;--green:#13A878;--orange:#FF9D00;--red:#F05B78;--radius:17px;--shadow:0 14px 38px rgba(16,28,53,.09);color-scheme:light}
-body{background:var(--bg);color:var(--text)}
-.sidebar{background:#101C35;border-right-color:#263957;color:#F5F7FC}
-.brand{border-bottom-color:#263957}.brand-mark{background:linear-gradient(135deg,#00E5FF,#246BFD);box-shadow:0 0 20px #00e5ff40}
-.brand span{color:#B7C5DA}.brand i{color:#00E5FF}
-.workspace{background:#1A2B48;border-color:#344969;color:#EAF2FF}.workspace small{color:#00E5FF}
-.nav-caption{color:#91A4C0}.nav-link{color:#C1CDE0}.nav-link:hover{background:#263957;color:#fff}
-.nav-link.active{background:linear-gradient(90deg,#246BFD38,#00E5FF12);color:#fff;border-color:#00E5FF50}.nav-link.active span{color:#00E5FF}
-.sidebar-bottom{border-top-color:#263957}.avatar{background:#253A5C;color:#00E5FF}
-.topbar{background:#FFFFFFE8;border-bottom-color:var(--line)}.crumb{color:#65738B}.crumb b{color:#101C35}
-.profile-chip{color:#101C35}.icon-btn{background:#F0F5FC;border-color:#DCE5F2;color:#246BFD}
-.page-heading h1,.section-head h2,.panel-head h3{color:#101C35}.eyebrow{color:#7040E8}
-.btn{background:#F0F5FC;border-color:#DCE5F2;color:#34435C}.btn-primary{background:linear-gradient(110deg,#246BFD,#00BFEA);border-color:#246BFD;color:#fff;box-shadow:0 6px 18px #246bfd25}.btn-ghost{background:#fff}
-.kpi-card,.panel{background:#fff;border-color:#DCE5F2;box-shadow:0 8px 24px #101c350b}
-.kpi-top,.panel-head p,.section-head p{color:#65738B}.kpi-top i{color:#8B5CFF}
-.chart-area .line-chart{background:repeating-linear-gradient(to bottom,transparent 0,transparent 45px,#E6ECF5 46px)}
-.donut:before{background:#fff}.legend span{color:#65738B}.legend b{color:#101C35}
-.action-list a{background:#F2F6FC}.action-icon{background:#8B5CFF18;color:#8055E8}.action-icon.blue{background:#00E5FF24;color:#008EAA}
-.activity-dot{background:#8B5CFF;box-shadow:0 0 0 4px #8B5CFF1c}.activity-dot.blue{background:#00BFEA;box-shadow:0 0 0 4px #00BFEA1c}.activity-dot.orange{background:#FF9D00;box-shadow:0 0 0 4px #FF9D001c}
-.search-input,.field input,.field select,.field textarea,.filter-select{background:#fff;border-color:#DCE5F2;color:#101C35}
-.search-input:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:#246BFD;box-shadow:0 0 0 3px #246BFD20}
-th{background:#EEF3FA;color:#65738B}td{border-top-color:#E8EDF5;color:#34435C}tbody tr:hover{background:#F2F7FF}
-.status.active,.status.approved,.status.delivered,.status.verified{background:#DDF8EA;color:#08794D}.status.pending,.status.processing,.status.scheduled{background:#FFF1D8;color:#9A5B00}.status.suspended,.status.rejected,.status.failed,.status.cancelled{background:#FFE4EA;color:#B52E4D}
-.modal-backdrop{background:#101C3580}.modal{background:#fff;border-color:#DCE5F2;color:#101C35}.modal-head h3{color:#101C35}.field label{color:#65738B}
-.toast{background:#101C35;border-color:#344969;color:#fff}.login-screen{background:radial-gradient(ellipse at 50% 20%,#DCEBFF,#F5F7FC 65%)}.login-card{background:#fff;border-color:#DCE5F2;color:#101C35}.login-card input{background:#F7F9FD;border-color:#DCE5F2;color:#101C35}
-.online-dot,.live-pill i{background:#13A878;box-shadow:0 0 10px #13A87888}
-@media(prefers-color-scheme:dark){:root{color-scheme:light}}
