@@ -71,3 +71,16 @@ tbody tr{transition:background .2s,transform .2s}tbody tr:hover{background:#45d3
 .user-detail-section{margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}.user-detail-section h4{margin:0 0 11px;color:var(--gold-2);font-size:13px}.users-muted{font-size:11px;line-height:1.7;color:var(--muted)}.users-action-grid{display:flex;flex-wrap:wrap;gap:9px}.users-action-grid button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:950px){.users-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.user-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.user-mini-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.users-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.users-toolbar{grid-template-columns:1fr}.users-toolbar input,.users-toolbar select{width:100%;box-sizing:border-box}.users-pagination{align-items:flex-start;flex-direction:column}.users-pagination>div{width:100%}.users-pagination button{flex:1}.users-detail-panel{padding:15px}.users-detail-head{align-items:flex-start}.users-detail-head h3{font-size:18px}.user-detail-grid{grid-template-columns:1fr}.user-mini-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.users-action-grid{display:grid;grid-template-columns:1fr 1fr}.users-action-grid button{min-height:42px}}
+
+
+/* ZUNE NEON PREMIUM — motion and component accents */
+.sidebar{background:rgba(16,28,53,.98);border-right-color:#263957}
+.topbar{background:rgba(255,255,255,.9);border-bottom-color:#DCE5F2}
+.metric-card,.panel{background:linear-gradient(145deg,#fff,#F8FAFE);border-color:#DCE5F2;box-shadow:0 12px 34px rgba(16,28,53,.08)}
+.metric-card:hover,.panel:hover{border-color:#00BFEA66;box-shadow:0 18px 42px rgba(16,28,53,.11),0 0 24px #00E5FF14}
+.nav-link:hover{background:#00E5FF12;border-color:#00E5FF35;color:#fff}
+.nav-link.active{background:linear-gradient(100deg,#246BFD45,#00E5FF20);box-shadow:inset 3px 0 #00E5FF;color:#fff}
+.nav-icon,.metric-icon{color:#00AFCB}.primary-btn{background:linear-gradient(110deg,#246BFD,#00BFEA)}
+tbody tr:hover{background:#00BFEA0B}
+.badge-pill{background:#8B5CFF18;color:#7040E8}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
