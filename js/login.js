@@ -183,8 +183,7 @@
 
   async function finishAdminSignIn(user) {
     await getAdminProfile(user);
-    const passed = await enforceAdminMfa();
-    if (!passed) return;
+    // MFA is temporarily disabled across ZUNE by product decision.
     location.replace(safeDestination());
   }
 
