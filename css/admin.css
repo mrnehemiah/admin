@@ -217,3 +217,26 @@ input, select, textarea { max-width: 100%; }
   body { padding-bottom: 0; }
   .bottom-nav { display: none !important; }
 }
+
+
+/* ZUNE NEON PREMIUM — Admin dashboard light surfaces */
+:root{--bg:#F5F7FC;--bg-soft:#EEF3FA;--panel:#FFFFFF;--panel-2:#F1F6FC;--line:#DCE5F2;--gold:#246BFD;--gold-2:#00AFCB;--text:#101C35;--muted:#65738B;--green:#13A878;--red:#F05B78;--orange:#FF9D00;--shadow:0 14px 38px rgba(16,28,53,.09);color-scheme:light}
+body{background:radial-gradient(ellipse at 80% -10%,#DDF8FF 0,transparent 35%),var(--bg);color:var(--text)}
+.sidebar{background:#101C35;border-right-color:#263957}.brand{border-bottom-color:#263957}.brand-mark{background:linear-gradient(135deg,#00E5FF,#246BFD);color:#101C35;box-shadow:0 0 20px #00e5ff45}.brand-copy small{color:#00E5FF}
+.admin-profile{border-bottom-color:#263957}.avatar{background:#263957;color:#00E5FF;border-color:#00E5FF55}.avatar-gold{background:linear-gradient(135deg,#00E5FF,#246BFD);color:#101C35}
+.nav-caption{color:#91A4C0}.nav-link{color:#C1CDE0}.nav-link:hover,.nav-link.active{background:linear-gradient(90deg,#246BFD45,#00E5FF18);color:#fff}.nav-link.active{box-shadow:inset 2px 0 #00E5FF}.nav-icon,.crown{color:#00E5FF}
+.sidebar-bottom .system-status{background:#1A2B48;border-color:#344969;color:#F5F7FC}
+.topbar{background:#FFFFFFE8;border-bottom-color:#DCE5F2}.topbar h1{color:#101C35}.eyebrow{color:#7040E8}
+.global-search{background:#F2F6FC;border-color:#DCE5F2;color:#246BFD}.global-search input{color:#101C35}.global-search input::placeholder{color:#8492A8}
+.icon-btn{background:#F2F6FC;border-color:#DCE5F2;color:#246BFD}.content-area{color:#101C35}.welcome-row h2{color:#101C35}.welcome-row h2 span{color:#246BFD}.muted,.welcome-row p:not(.eyebrow){color:#65738B}
+.live-pill,.subtle-tag{background:#E3FAF1;border-color:#BCEBD6;color:#08794D}
+.metric-card,.panel{background:#fff;border-color:#DCE5F2;box-shadow:0 10px 28px #101c350b}
+.metric-top{color:#65738B}.metric-icon{background:#00E5FF20;color:#008DA8}.metric-card>strong{color:#101C35}.metric-card>small{color:#65738B}
+.metric-card:nth-child(4n+2) .metric-icon{background:#FF2BD620;color:#C51A9B}.metric-card:nth-child(4n+3) .metric-icon{background:#8B5CFF20;color:#7040E8}.metric-card:nth-child(4n+4) .metric-icon{background:#39FF8825;color:#08794D}
+.panel h3,.panel-heading h3{color:#101C35}.overview-list>div,.security-line{border-bottom-color:#E8EDF5;color:#65738B}.overview-list strong{color:#101C35}
+.primary-btn{background:linear-gradient(110deg,#246BFD,#00BFEA);color:#fff;box-shadow:0 7px 20px #246bfd25}.secondary-btn{background:#EFF5FC;border-color:#DCE5F2;color:#246BFD}.warning-btn{background:#FFF2D9;border-color:#FFD58B;color:#9A5B00}.danger-btn{background:#FFE7EC;border-color:#FFC2D0;color:#B52E4D}
+.badge-pill{background:#E9E3FF;color:#7040E8}.badge-pill.success{background:#DDF8EA;color:#08794D}.badge-pill.danger{background:#FFE4EA;color:#B52E4D}.badge-pill.warning{background:#FFF1D8;color:#9A5B00}
+.form-field label,.field-label{color:#53647E}.form-field input,.form-field select,.form-field textarea,.modal-card textarea,.modal-card input{background:#F7F9FD;border-color:#DCE5F2;color:#101C35}
+.modal-backdrop{background:#101C3580}.modal-card{background:#fff;border-color:#DCE5F2;color:#101C35}.modal-card p{color:#65738B}
+.notice-box,.detail-grid>div,.danger-control-card,.danger-delete-preview{background:#F7F9FD;border-color:#DCE5F2;color:#53647E}
+.audit-checklist label{border-bottom-color:#E8EDF5;color:#34435C}.progress-track{background:#E8EDF5}.progress-track span{background:linear-gradient(90deg,#246BFD,#00E5FF)}
