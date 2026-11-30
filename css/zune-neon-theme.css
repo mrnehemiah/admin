@@ -1,10 +1,10 @@
 /* ZUNE NEON PREMIUM — Admin global identity */
 :root {
   color-scheme:light;
-  --green:#246BFD; --ink:#101C35; --muted:#68758A; --line:#E2EAF5;
-  --bg:#F5F7FC; --red:#F05B65; --shadow:0 8px 30px rgba(16,28,53,.075);
-  --neon-cyan:#00BFEA; --neon-purple:#8B5CFF; --neon-pink:#FF2BD6;
-  --neon-green:#159B63; --neon-orange:#FF9D00;
+  --green:#246BFD !important; --ink:#101C35 !important; --muted:#68758A !important; --line:#E2EAF5 !important;
+  --bg:#F5F7FC !important; --red:#F05B65 !important; --shadow:0 8px 30px rgba(16,28,53,.075) !important;
+  --neon-cyan:#00BFEA !important; --neon-purple:#8B5CFF !important; --neon-pink:#FF2BD6 !important;
+  --neon-green:#159B63 !important; --neon-orange:#FF9D00 !important;
 }
 html[data-zune-mode="light"] { color-scheme:light; }
 body { background:var(--bg); color:var(--ink); }
