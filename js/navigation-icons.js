@@ -7,20 +7,24 @@
     "badge-management":"shield-check", verification:"file-check",
     products:"package", reviews:"star", "product-questions":"messages-square",
     categories:"tags", orders:"shopping-bag", "delivery-pricing":"truck",
-    "driver-applications":"clipboard-check", "driver-list":"contact-round",
+    "driver-applications":"user-round-check", "driver-list":"users-round",
     "delivery-operations":"map-pinned", coupons:"ticket-percent",
-    announcements:"megaphone", ads:"rectangle-ad", slides:"images",
+    announcements:"megaphone", ads:"megaphone", slides:"images",
     payments:"credit-card", wallet:"wallet", disputes:"scale",
-    "support-tickets":"headset", "template-manager":"panels-top-left",
+    "support-tickets":"headset", "template-manager":"layout-template",
     reports:"chart-no-axes-combined", "audit-logs":"clipboard-list",
     "monthly-audit":"calendar-check", security:"shield-check",
-    "danger-zone":"triangle-alert", "system-health":"activity",
-    "supabase-management":"database-zap", database:"database",
+    "danger-zone":"shield-alert", "system-health":"activity",
+    "supabase-management":"database", database:"database",
     backup:"hard-drive-download", notifications:"bell", settings:"settings"
   };
   var byLabel = [
-    [/reels/i,"clapperboard"],[/product card customization/i,"panels-top-left"],
-    [/icon studio/i,"palette"]
+    [/reels management/i,"film"],[/live tracking/i,"map-pinned"],
+    [/ads management/i,"megaphone"],[/product card customization/i,"sliders-horizontal"],
+    [/template manager/i,"layout-template"],[/danger zone/i,"shield-alert"],
+    [/supabase management/i,"database"],[/icon studio/i,"palette"],
+    [/maombi ya dereva|driver applications/i,"user-round-check"],
+    [/list ya driver|driver list/i,"users-round"]
   ];
   function iconFor(link) {
     var page = link.getAttribute("data-page");
