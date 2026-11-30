@@ -86,3 +86,95 @@ where not exists (
 );
 
 commit;
+
+
+-- Route Admin fan-out to an event-specific template instead of sending every
+-- non-order event through the generic admin_event template.
+create or replace function private.zune_fanout_admin_notification()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_admin record;
+  v_type text;
+  v_data jsonb;
+  v_order record;
+begin
+  v_type := case
+    when new.entity_table = 'orders' then 'admin_order_alert'
+    when new.entity_table in ('payments','payment_transactions') then 'admin_payment_alert'
+    when new.entity_table = 'seller_applications' then 'admin_seller_application_alert'
+    when new.entity_table = 'withdrawal_requests' then 'admin_withdrawal_alert'
+    when new.entity_table = 'profiles' then 'admin_user_alert'
+    when new.entity_table = 'products' then 'admin_product_alert'
+    when new.entity_table = 'stores' then 'admin_store_alert'
+    when new.entity_table = 'transaction_disputes' then 'admin_dispute_alert'
+    when new.entity_table in ('verification_applications','verification_requests','verified_badge_requests') then 'admin_verification_alert'
+    when new.entity_table in ('order_deliveries','delivery_driver_applications','delivery_driver_documents') then 'admin_delivery_alert'
+    when new.entity_table = 'security_events' then 'security_admin_alert'
+    else 'admin_event'
+  end;
+
+  v_data := jsonb_build_object(
+    'event_key',v_type,
+    'admin_notification_id',new.id,
+    'event_type',new.event_type,
+    'entity_table',new.entity_table,
+    'entity_id',new.entity_id,
+    'priority',new.priority,
+    'source_table',new.source_table,
+    'source_id',new.source_id
+  );
+
+  if new.entity_table = 'orders' and new.entity_id is not null then
+    select o.id,
+      coalesce(nullif(o.public_order_id,''),nullif(o.order_number::text,''),o.id::text) as public_order_id,
+      o.total_price,o.payment_method,o.status
+    into v_order
+    from public.orders o
+    where o.id = new.entity_id::uuid;
+
+    if found then
+      v_data := v_data || jsonb_build_object(
+        'order_id',v_order.public_order_id,
+        'order_uuid',v_order.id,
+        'amount',v_order.total_price,
+        'payment_method',v_order.payment_method,
+        'status',v_order.status,
+        'details',jsonb_build_object(
+          'order_id',v_order.public_order_id,
+          'amount',v_order.total_price,
+          'payment_method',v_order.payment_method,
+          'status',v_order.status
+        )
+      );
+    end if;
+  end if;
+
+  for v_admin in
+    select p.id
+    from public.profiles p
+    where p.role::text='admin'
+      and p.removed_at is null
+      and coalesce(p.account_status,'active')='active'
+  loop
+    insert into public.notifications
+      (user_id,type,title_sw,title_en,body_sw,body_en,action_url,data)
+    values (
+      v_admin.id,v_type,
+      coalesce(new.title,'Taarifa ya ZUNE'),
+      coalesce(new.title,'ZUNE alert'),
+      coalesce(new.message,'Kuna tukio jipya linalohitaji kuangaliwa.'),
+      coalesce(new.message,'A new event requires your attention.'),
+      case when new.target_page is not null and new.target_page <> ''
+        then '/admin/pages/' || regexp_replace(new.target_page,'[^a-zA-Z0-9_-]','','g') || '.html'
+        else '/admin/pages/notifications.html'
+      end,
+      v_data
+    );
+  end loop;
+  return new;
+end;
+$function$;
