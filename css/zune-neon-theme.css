@@ -51,3 +51,11 @@ html[data-zune-mode="dark"] :where(td) { color:#D5DEED !important; }
 html[data-zune-mode="dark"] .brand-icon { background:linear-gradient(140deg,#246BFD,#00BFEA) !important; }
 html[data-zune-mode="dark"] #zune-neon-theme-toggle { background:#121E33; color:#00E5FF; border-color:#34506F; }
 @media(max-width:760px) { #zune-neon-theme-toggle { bottom:calc(76px + env(safe-area-inset-bottom,0px)); } }
+
+/* Neon treatment for the standalone Admin login page */
+.login-card { background:#FFFFFF; border-color:#DCE8F7; }
+.login-brand { color:#246BFD !important; }
+.login-card button { background:linear-gradient(110deg,#246BFD,#00BFEA) !important; color:#FFFFFF !important; }
+html[data-zune-mode="dark"] .login-card { background:#121E33 !important; color:#F4F7FF !important; border-color:#293A56 !important; }
+html[data-zune-mode="dark"] .login-card p,html[data-zune-mode="dark"] .login-card label { color:#A7B4C9 !important; }
+html[data-zune-mode="dark"] .login-card input { background:#0E192C !important; color:#F4F7FF !important; border-color:#293A56 !important; }
