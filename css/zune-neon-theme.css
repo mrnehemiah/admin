@@ -1,0 +1,53 @@
+/* ZUNE NEON PREMIUM — Admin global identity */
+:root {
+  color-scheme:light;
+  --green:#246BFD !important; --ink:#101C35 !important; --muted:#68758A !important; --line:#E2EAF5 !important;
+  --bg:#F5F7FC !important; --red:#F05B65 !important; --shadow:0 8px 30px rgba(16,28,53,.075) !important;
+  --neon-cyan:#00BFEA !important; --neon-purple:#8B5CFF !important; --neon-pink:#FF2BD6 !important;
+  --neon-green:#159B63 !important; --neon-orange:#FF9D00 !important;
+}
+html[data-zune-mode="light"] { color-scheme:light; }
+body { background:var(--bg); color:var(--ink); }
+.brand-icon { background:linear-gradient(140deg,#246BFD,#00BFEA) !important; box-shadow:0 6px 18px rgba(36,107,253,.2); }
+.brand b,.login-brand { color:#246BFD !important; }
+.admin-card { background:#EAF5FF !important; border-color:#CFE7FF !important; }
+.avatar { background:#DDF8FF !important; color:#087EAA !important; }
+.nav-link:hover,.nav-link.active { background:linear-gradient(100deg,#E5F8FF,#F1EAFE) !important; color:#246BFD !important; }
+:where(.primary-btn,.btn-primary) { background:linear-gradient(110deg,#246BFD,#00BFEA) !important; color:#fff !important; border-color:transparent !important; box-shadow:0 7px 18px rgba(36,107,253,.17); }
+:where(.secondary-btn) { border-color:#D8E3F3 !important; color:#31517D; }
+:where(.success-btn,.badge-pill.success) { --success:#159B63; }
+:where(input,select,textarea,button):focus-visible { outline:3px solid rgba(0,191,234,.3); outline-offset:2px; }
+.metric:nth-child(4n+1),.metric-card:nth-child(4n+1) { border-top:3px solid #00BFEA; }
+.metric:nth-child(4n+2),.metric-card:nth-child(4n+2) { border-top:3px solid #8B5CFF; }
+.metric:nth-child(4n+3),.metric-card:nth-child(4n+3) { border-top:3px solid #FF2BD6; }
+.metric:nth-child(4n),.metric-card:nth-child(4n) { border-top:3px solid #159B63; }
+#zune-neon-theme-toggle {
+  position:fixed; z-index:9990; left:16px; bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  width:44px; height:44px; display:grid; place-items:center; border:1px solid #D6E4F5;
+  border-radius:15px; background:rgba(255,255,255,.96); color:#246BFD; font-size:19px;
+  box-shadow:0 8px 24px rgba(16,28,53,.16); cursor:pointer; backdrop-filter:blur(12px);
+}
+html[data-zune-mode="dark"] { color-scheme:dark; }
+html[data-zune-mode="dark"] {
+  --green:#00DDF5; --ink:#F4F7FF; --muted:#A7B4C9; --line:#293A56;
+  --bg:#0B1222; --red:#FF7184; --shadow:0 12px 32px rgba(0,0,0,.3);
+}
+html[data-zune-mode="dark"] body { background:var(--bg) !important; color:var(--ink) !important; }
+html[data-zune-mode="dark"] :where(.sidebar,.main,.topbar,.panel,.metric,.metric-card,.admin-card,.logout,.bottom-nav,.modal-card,.settings-card,.seller-profile-hero,.seller-tab-content>div,.template-manager-toolbar,.template-manager-filters) {
+  background-color:#121E33 !important; color:var(--ink) !important; border-color:var(--line) !important;
+}
+html[data-zune-mode="dark"] .sidebar { border-right-color:var(--line) !important; }
+html[data-zune-mode="dark"] .brand,html[data-zune-mode="dark"] .brand b,
+html[data-zune-mode="dark"] .topbar h1,html[data-zune-mode="dark"] .page-head h2,
+html[data-zune-mode="dark"] .panel h3,html[data-zune-mode="dark"] .metric strong { color:var(--ink) !important; }
+html[data-zune-mode="dark"] :where(.nav-link,.nav-caption,.topbar small,.page-head p,.muted,.metric span,.admin-card small) { color:var(--muted) !important; }
+html[data-zune-mode="dark"] .nav-link:hover,html[data-zune-mode="dark"] .nav-link.active { background:#17334B !important; color:#00E5FF !important; }
+html[data-zune-mode="dark"] :where(input,select,textarea,.field-input,.top-actions input) {
+  background:#0E192C !important; color:var(--ink) !important; border-color:var(--line) !important;
+}
+html[data-zune-mode="dark"] :where(table,th,td) { border-color:var(--line) !important; }
+html[data-zune-mode="dark"] :where(th) { background:#192944 !important; color:#DCEBFF !important; }
+html[data-zune-mode="dark"] :where(td) { color:#D5DEED !important; }
+html[data-zune-mode="dark"] .brand-icon { background:linear-gradient(140deg,#246BFD,#00BFEA) !important; }
+html[data-zune-mode="dark"] #zune-neon-theme-toggle { background:#121E33; color:#00E5FF; border-color:#34506F; }
+@media(max-width:760px) { #zune-neon-theme-toggle { bottom:calc(76px + env(safe-area-inset-bottom,0px)); } }
