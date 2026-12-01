@@ -42,7 +42,7 @@ const dangerSources = [
 const forbiddenMfaMarkers = ['getAuthenticatorAssuranceLevel', 'MFA_REQUIRED', 'ensureAal2', 'auth.mfa', 'aal2'];
 
 for (const [name, source] of dangerSources) {
-  const executableSource = source.replace(/^\\s*--.*$/gm, '');
+  const executableSource = source.replace(/^\s*--.*$/gm, '');
   for (const marker of forbiddenMfaMarkers) {
     if (executableSource.toLowerCase().includes(marker.toLowerCase())) {
       failed += 1;
