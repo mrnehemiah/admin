@@ -14,6 +14,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate JavaScript syntax
-        run: |
-          find . -type f -name '*.js' -not -path './android-app/*' -print0 | xargs -0 -n1 node --check
+      - name: Run Admin static and security policy checks
+        run: npm run check
