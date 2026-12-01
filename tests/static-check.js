@@ -33,12 +33,18 @@ for (const file of files) {
 
 const dangerUi = fs.readFileSync(path.join(root, 'js/danger-zone.js'), 'utf8');
 const dangerFunction = fs.readFileSync(path.join(root, 'supabase/functions/zune-danger-zone-admin/index.ts'), 'utf8');
-const dangerSources = [['js/danger-zone.js', dangerUi], ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction]];
+const systemControlMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261201055000_disable_danger_zone_aal2_gate.sql'), 'utf8');
+const dangerSources = [
+  ['js/danger-zone.js', dangerUi],
+  ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction],
+  ['supabase/migrations/20261201055000_disable_danger_zone_aal2_gate.sql', systemControlMigration]
+];
 const forbiddenMfaMarkers = ['getAuthenticatorAssuranceLevel', 'MFA_REQUIRED', 'ensureAal2', 'auth.mfa', 'aal2'];
 
 for (const [name, source] of dangerSources) {
+  const executableSource = source.replace(/^\\s*--.*$/gm, '');
   for (const marker of forbiddenMfaMarkers) {
-    if (source.toLowerCase().includes(marker.toLowerCase())) {
+    if (executableSource.toLowerCase().includes(marker.toLowerCase())) {
       failed += 1;
       process.stderr.write(`\nUnexpected MFA gate marker "${marker}" remains in ${name}.\n`);
     }
@@ -51,7 +57,9 @@ const requiredAdminGuards = [
   ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction, 'authClient.auth.getUser(token)'],
   ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction, 'adminProfile.role !== "admin"'],
   ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction, 'account_status'],
-  ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction, 'removed_at']
+  ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction, 'removed_at'],
+  ['supabase/migrations/20261201055000_disable_danger_zone_aal2_gate.sql', systemControlMigration, 'public.zune_current_session_valid()'],
+  ['supabase/migrations/20261201055000_disable_danger_zone_aal2_gate.sql', systemControlMigration, 'public.zune_is_admin()']
 ];
 
 for (const [name, source, marker] of requiredAdminGuards) {
