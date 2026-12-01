@@ -26,8 +26,8 @@ for (const file of files) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (result.status !== 0) {
     failed += 1;
-    process.stderr.write(\`\\nSyntax error: \${path.relative(root, file)}\\n\`);
-    process.stderr.write(result.stderr || result.stdout || 'Node syntax check failed.\\n');
+    process.stderr.write('\nSyntax error: ' + path.relative(root, file) + '\n');
+    process.stderr.write(result.stderr || result.stdout || 'Node syntax check failed.\n');
   }
 }
 
@@ -63,21 +63,20 @@ for (const spec of sourceSpecs) {
   const fullPath = path.join(root, spec.path);
   if (!fs.existsSync(fullPath)) {
     failed += 1;
-    process.stderr.write(\`\\nRequired security source missing: \${spec.path}\\n\`);
+    process.stderr.write('\nRequired security source missing: ' + spec.path + '\n');
     continue;
   }
   const source = fs.readFileSync(fullPath, 'utf8');
-  const executableSource = source.replace(/^\s*(?:--|\/\/).*$/gm, '');
   for (const marker of forbiddenMfaMarkers) {
-    if (executableSource.toLowerCase().includes(marker.toLowerCase())) {
+    if (source.toLowerCase().includes(marker.toLowerCase())) {
       failed += 1;
-      process.stderr.write(\`\\nUnexpected MFA gate marker "\${marker}" remains in \${spec.path}.\\n\`);
+      process.stderr.write('\nUnexpected MFA gate marker "' + marker + '" remains in ' + spec.path + '.\n');
     }
   }
   for (const marker of spec.required) {
     if (!source.includes(marker)) {
       failed += 1;
-      process.stderr.write(\`\\nRequired Admin authorization marker "\${marker}" missing from \${spec.path}.\\n\`);
+      process.stderr.write('\nRequired Admin authorization marker "' + marker + '" missing from ' + spec.path + '.\n');
     }
   }
 }
@@ -87,13 +86,13 @@ const emailTest = fs.readFileSync(path.join(root, 'js/email-test.js'), 'utf8');
 for (const [name, source] of [['index.html', adminHtml], ['js/email-test.js', emailTest]]) {
   if (source.includes('AAL2')) {
     failed += 1;
-    process.stderr.write(\`\\nStale AAL2 copy remains in \${name}.\\n\`);
+    process.stderr.write('\nStale AAL2 copy remains in ' + name + '.\n');
   }
 }
 
 if (failed) {
-  process.stderr.write(\`\\nValidation failed: \${failed} issue(s) across \${files.length} JavaScript files.\\n\`);
+  process.stderr.write('\nValidation failed: ' + failed + ' issue(s) across ' + files.length + ' JavaScript files.\n');
   process.exitCode = 1;
 } else {
-  process.stdout.write(\`Validated \${files.length} JavaScript files and ZUNE no-2FA Admin authorization policy successfully.\\n\`);
+  process.stdout.write('Validated ' + files.length + ' JavaScript files and ZUNE no-2FA Admin authorization policy successfully.\n');
 }
