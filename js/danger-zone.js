@@ -16,22 +16,18 @@
     { key:'delivery', title:'Delivery System', description:'Kusimamisha huduma za Driver na shughuli za delivery.' }
   ];
   function esc(value) { return ui()?.esc(value ?? '—') ?? String(value ?? '—'); }
-  async function ensureAal2() {
-    const client=db(); if(!client) throw new Error('Supabase haijaunganishwa.');
-    const {data:a,error:ae}=await client.auth.mfa.getAuthenticatorAssuranceLevel(); if(ae) throw ae; if(a?.currentLevel==='aal2') return;
-    const {data:f,error:fe}=await client.auth.mfa.listFactors(); if(fe) throw fe;
-    const factor=[...(f?.totp||[]),...(f?.phone||[])].find(x=>x.status==='verified');
-    if(!factor) throw new Error('Admin lazima awe na 2FA iliyothibitishwa.');
-    const {data:c,error:ce}=await client.auth.mfa.challenge({factorId:factor.id}); if(ce) throw ce;
-    const code=window.prompt(factor.factor_type==='phone'?'Ingiza OTP iliyotumwa:':'Ingiza code ya Authenticator:');
-    if(!code?.trim()) throw new Error('Uthibitishaji wa 2FA umeghairiwa.');
-    const {error:ve}=await client.auth.mfa.verify({factorId:factor.id,challengeId:c.id,code:code.trim()}); if(ve) throw ve;
-    const {data:r,error:re}=await client.auth.mfa.getAuthenticatorAssuranceLevel(); if(re) throw re;
-    if(r?.currentLevel!=='aal2') throw new Error('MFA haijafikia AAL2.');
+  async function ensureAdminSession() {
+    const client=db();
+    if(!client) throw new Error('Supabase haijaunganishwa.');
+    if(window.ZUNE_AUTH_READY) await window.ZUNE_AUTH_READY;
+    else if(window.ZUNE_SECURITY?.requireAdmin) await window.ZUNE_SECURITY.requireAdmin();
+    const {data:{session},error}=await client.auth.getSession();
+    if(error) throw error;
+    if(!session?.user?.id) throw new Error('Session ya Admin haijathibitishwa.');
   }
   async function invokeDanger(body) {
     const {data,error}=await db().functions.invoke('zune-danger-zone-admin',{body});
-    if(error){let detail=error.message||'Danger Zone request failed.';try{const p=await error.context?.json();if(p?.error)detail=p.error;if(p?.code==='MFA_REQUIRED')detail='Uthibitishaji wa 2FA unahitajika.';}catch(_){}throw new Error(detail);}
+    if(error){let detail=error.message||'Danger Zone request failed.';try{const p=await error.context?.json();if(p?.error)detail=p.error;}catch(_){}throw new Error(detail);}
     if(data?.error) throw new Error(data.error); return data;
   }
   function renderControls(rows) {
@@ -42,7 +38,7 @@
   }
   async function toggleSystem(key,on){
     const m=modules.find(x=>x.key===key);if(!m)return;
-    ui().openModal({title:(on?'Funga ':'Fungua ')+m.title,message:on?'Huduma itazuiwa kwa watumiaji wa kawaida; Admin ataendelea kupata mfumo.':'Huduma itarejeshwa.',confirmText:on?'Funga mfumo':'Fungua mfumo',onConfirm:async reason=>{if(reason.trim().length<10)throw new Error('Sababu iwe na angalau herufi 10.');await ensureAal2();const {data,error}=await db().rpc('zune_admin_set_system_control',{p_module:key,p_enabled:!on,p_reason:reason.trim()});if(error)throw error;if(!data?.module)throw new Error('Backend haikuthibitisha mabadiliko.');ui().toast(on?m.title+' imefungwa.':m.title+' imefunguliwa.','success');await loadControls();}});
+    ui().openModal({title:(on?'Funga ':'Fungua ')+m.title,message:on?'Huduma itazuiwa kwa watumiaji wa kawaida; Admin ataendelea kupata mfumo.':'Huduma itarejeshwa.',confirmText:on?'Funga mfumo':'Fungua mfumo',onConfirm:async reason=>{if(reason.trim().length<10)throw new Error('Sababu iwe na angalau herufi 10.');await ensureAdminSession();const {data,error}=await db().rpc('zune_admin_set_system_control',{p_module:key,p_enabled:!on,p_reason:reason.trim()});if(error)throw error;if(!data?.module)throw new Error('Backend haikuthibitisha mabadiliko.');ui().toast(on?m.title+' imefungwa.':m.title+' imefunguliwa.','success');await loadControls();}});
   }
   async function loadControls(){
     const host=$('dangerSystemControls');if(!host||loading)return;loading=true;host.innerHTML='<div class="empty-state">Inapakia hali ya mifumo...</div>';
@@ -94,7 +90,7 @@
     const button=$(isRestore?'dangerRestoreAccountBtn':'dangerSoftDeleteBtn');
     if(button){button.disabled=true;button.textContent='Inatekeleza...';}
     try{
-      await ensureAal2();
+      await ensureAdminSession();
       const result=await invokeDanger({action,entity_type:target.type,entity_id:target.id,password,reason:reason.trim(),typed_confirmation:typed});
       ui().toast(result.message||'Mabadiliko yamekamilika.','success');
       selectedTargets=[];currentPreview=null;
@@ -113,7 +109,7 @@
     if(button){button.disabled=true;button.textContent='Inapakia...';}
     host.innerHTML='<div class="empty-state">Inapakia orodha...</div>';
     try{
-      await ensureAal2();
+      await ensureAdminSession();
       const result=await invokeDanger({action:'list_targets',entity_type:type,search:$('dangerEntitySearch')?.value.trim()||'',page,page_size:50});
       if(!result?.success)throw new Error('Orodha haikuweza kupakiwa.');
       renderEntityList(result);
@@ -142,7 +138,7 @@
     syncSelection();if(!selectedTargets.length)return ui().toast('Chagua angalau rekodi moja.','warning');
     const button=$('dangerPreviewSelectedBtn');button.disabled=true;button.textContent='Inakagua...';
     try{
-      await ensureAal2();const checked=[];
+      await ensureAdminSession();const checked=[];
       for(const target of selectedTargets){const p=await invokeDanger({action:'delete_preview',entity_type:target.type,entity_id:target.id});checked.push({...target,can_delete:p.can_delete===true,blockers:p.blockers||[]});}
       currentPreview=checked;
       const ready=checked.filter(x=>x.can_delete),blocked=checked.filter(x=>!x.can_delete);
@@ -165,7 +161,7 @@
     const button=$('dangerPermanentDeleteBtn');button.disabled=true;button.textContent='Inatekeleza...';
     const outcomes=[];
     try{
-      await ensureAal2();
+      await ensureAdminSession();
       for(const target of ready){
         try{const phrase='DELETE '+String(target.type).toUpperCase()+' '+target.name;const result=await invokeDanger({action:'permanently_delete',entity_type:target.type,entity_id:target.id,typed_confirmation:phrase,password,reason});outcomes.push({target,ok:true,message:result.message});}
         catch(error){outcomes.push({target,ok:false,message:error.message});}
