@@ -31,35 +31,39 @@ for (const file of files) {
   }
 }
 
-
 const dangerUi = fs.readFileSync(path.join(root, 'js/danger-zone.js'), 'utf8');
 const dangerFunction = fs.readFileSync(path.join(root, 'supabase/functions/zune-danger-zone-admin/index.ts'), 'utf8');
-const forbiddenMfaGate = /getAuthenticatorAssuranceLevel|MFA_REQUIRED|ensureAal2|auth\\.mfa|aal2/i;
-for (const [name, source] of [['js/danger-zone.js', dangerUi], ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction]]) {
-  if (forbiddenMfaGate.test(source)) {
-    failed += 1;
-    process.stderr.write(`\\nUnexpected MFA gate remains in ${name}.\\n`);
+const dangerSources = [['js/danger-zone.js', dangerUi], ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction]];
+const forbiddenMfaMarkers = ['getAuthenticatorAssuranceLevel', 'MFA_REQUIRED', 'ensureAal2', 'auth.mfa', 'aal2'];
+
+for (const [name, source] of dangerSources) {
+  for (const marker of forbiddenMfaMarkers) {
+    if (source.toLowerCase().includes(marker.toLowerCase())) {
+      failed += 1;
+      process.stderr.write(`\nUnexpected MFA gate marker "${marker}" remains in ${name}.\n`);
+    }
   }
 }
+
 const requiredAdminGuards = [
-  ['js/danger-zone.js', /ensureAdminSession/],
-  ['js/danger-zone.js', /ZUNE_AUTH_READY/],
-  ['supabase/functions/zune-danger-zone-admin/index.ts', /authClient\\.auth\\.getUser\\(token\\)/],
-  ['supabase/functions/zune-danger-zone-admin/index.ts', /adminProfile\\.role !== \\"admin\\"/],
-  ['supabase/functions/zune-danger-zone-admin/index.ts', /account_status/],
-  ['supabase/functions/zune-danger-zone-admin/index.ts', /removed_at/]
+  ['js/danger-zone.js', dangerUi, 'ensureAdminSession'],
+  ['js/danger-zone.js', dangerUi, 'ZUNE_AUTH_READY'],
+  ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction, 'authClient.auth.getUser(token)'],
+  ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction, 'adminProfile.role !== "admin"'],
+  ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction, 'account_status'],
+  ['supabase/functions/zune-danger-zone-admin/index.ts', dangerFunction, 'removed_at']
 ];
-for (const [name, pattern] of requiredAdminGuards) {
-  const source = name === 'js/danger-zone.js' ? dangerUi : dangerFunction;
-  if (!pattern.test(source)) {
+
+for (const [name, source, marker] of requiredAdminGuards) {
+  if (!source.includes(marker)) {
     failed += 1;
-    process.stderr.write(`\\nRequired Admin authorization guard missing from ${name}: ${pattern}.\\n`);
+    process.stderr.write(`\nRequired Admin authorization guard "${marker}" missing from ${name}.\n`);
   }
 }
 
 if (failed) {
-  process.stderr.write(`\n${failed} of ${files.length} JavaScript files failed syntax validation.\n`);
+  process.stderr.write(`\nValidation failed: ${failed} issue(s) across ${files.length} JavaScript files.\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Validated ${files.length} JavaScript files successfully.\n`);
+  process.stdout.write(`Validated ${files.length} JavaScript files and Danger Zone MFA-off authorization policy successfully.\n`);
 }
