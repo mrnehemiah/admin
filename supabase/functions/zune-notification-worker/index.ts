@@ -53,8 +53,6 @@ Deno.serve(async(req)=>{
    const auth=createClient(url,anon,{global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
    const {data:{user},error:uerr}=await auth.auth.getUser(token);
    if(uerr||!user)return json({error:"Invalid session"},401);
-   const {data:aal}=await auth.auth.mfa.getAuthenticatorAssuranceLevel(token);
-   if(aal?.currentLevel!=="aal2")return json({error:"Admin MFA AAL2 required"},403);
    const {data:profile}=await auth.from("profiles").select("role,account_status,removed_at").eq("id",user.id).maybeSingle();
    if(profile?.role!=="admin"||profile.removed_at||(profile.account_status&&profile.account_status!=="active"))return json({error:"Admin only"},403);
   }
