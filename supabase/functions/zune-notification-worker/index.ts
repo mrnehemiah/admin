@@ -43,14 +43,14 @@ Deno.serve(async(req)=>{
   const url=Deno.env.get("SUPABASE_URL")!,anon=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default;
   if(!url||!service)return json({error:"Server configuration incomplete"},503);
-  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const admin=createClient<any>(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   if(cronToken){
    const {data:valid,error:ve}=await admin.rpc("verify_zune_notification_cron_token",{candidate:cronToken});
    if(ve||valid!==true)return json({error:"Invalid internal scheduler token"},401);
   }else{
    if(!token)return json({error:"Authentication required"},401);
    if(!anon)return json({error:"Server configuration incomplete"},503);
-   const auth=createClient(url,anon,{global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
+   const auth=createClient<any>(url,anon,{global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
    const {data:{user},error:uerr}=await auth.auth.getUser(token);
    if(uerr||!user)return json({error:"Invalid session"},401);
    const {data:aal}=await auth.auth.mfa.getAuthenticatorAssuranceLevel(token);
@@ -126,6 +126,7 @@ Deno.serve(async(req)=>{
      const p=item.payload||{};
      const {error:ie}=await admin.from("notifications").insert({user_id:recipientId,type:"broadcast",title_sw:String(p.title_sw||p.title_en||"ZUNE"),title_en:String(p.title_en||p.title_sw||"ZUNE"),body_sw:String(p.body_sw||p.body_en||""),body_en:String(p.body_en||p.body_sw||""),action_url:typeof p.action_url==="string"?p.action_url:null,data:{campaign_id:item.campaign_id,dedupe_key:item.dedupe_key,priority:p.priority||"normal",outbox_id:item.id}});
      if(ie)throw ie;
+    }
     }
    }catch(e){status=attempt>=item.max_attempts?"failed":"retry_scheduled";errCode=e instanceof Error?e.message.slice(0,100):"DELIVERY_ERROR";errMessage=errCode;}
    if(status==="sent"||status==="skipped"){
