@@ -62,15 +62,24 @@ Deno.serve(async (req) => {
     });
 
     const { data: { user: adminUser }, error: authError } = await authClient.auth.getUser(token);
-    if (authError || !adminUser) return response({ error: "Invalid login session." }, 401);
+    if (authError || !adminUser?.id) return response({ error: "Invalid login session." }, 401);
+
+    // This function uses the service-role key for account creation, so the
+    // Admin's assurance level must be verified before any privileged write.
+    const { data: assurance, error: assuranceError } =
+      await authClient.auth.mfa.getAuthenticatorAssuranceLevel(token);
+    if (assuranceError || assurance?.currentLevel !== "aal2") {
+      return response({ error: "Admin MFA AAL2 required.", code: "MFA_REQUIRED" }, 403);
+    }
 
     const { data: adminProfile, error: adminError } = await adminClient
       .from("profiles")
-      .select("role, account_status")
+      .select("role, account_status, removed_at")
       .eq("id", adminUser.id)
       .single();
 
-    if (adminError || !adminProfile || adminProfile.role !== "admin" || adminProfile.account_status !== "active") {
+    if (adminError || !adminProfile || adminProfile.role !== "admin" ||
+        adminProfile.account_status !== "active" || adminProfile.removed_at) {
       return response({ error: "Admin access required." }, 403);
     }
 
