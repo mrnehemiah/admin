@@ -1,0 +1,22 @@
+name: ZUNE Admin mandatory MFA policy
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  admin-mfa-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Admin MFA JavaScript syntax
+        run: |
+          node --check js/login.js
+          node --check js/security.js
+      - name: Verify mandatory Admin MFA regression rules
+        run: node tests/admin-mfa-policy.test.mjs
