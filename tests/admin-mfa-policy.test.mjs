@@ -25,4 +25,20 @@ assert.ok(security.includes("aal?.currentLevel !== 'aal2'"));
 assert.ok(security.includes("location.replace(`login.html?redirect="));
 assert.ok(admin.includes("window.ZUNE_SECURITY.requireAdmin()"));
 
-console.log("Admin mandatory TOTP and protected-page AAL2 regression checks passed.");
+const adminCreate = readFileSync(new URL("../supabase/functions/admin-create-user/index.ts", import.meta.url), "utf8");
+const adminGuardMigration = readFileSync(new URL("../supabase/migrations/20261202060000_enforce_admin_aal2_guard.sql", import.meta.url), "utf8");
+
+assert.ok(adminCreate.includes("auth.mfa.getAuthenticatorAssuranceLevel(token)"));
+assert.ok(adminCreate.includes('assurance?.currentLevel !== "aal2"'));
+assert.ok(adminCreate.includes('select("role, account_status, removed_at")'));
+assert.ok(adminCreate.includes("adminProfile.removed_at"));
+
+assert.ok(adminGuardMigration.includes("CREATE OR REPLACE FUNCTION public.zune_is_admin()"));
+assert.ok(adminGuardMigration.includes("CREATE OR REPLACE FUNCTION public.zune_assert_admin(p_reason text)"));
+assert.ok(adminGuardMigration.includes("(SELECT auth.jwt())->>'aal' = 'aal2'"));
+assert.ok(adminGuardMigration.includes("public.zune_current_session_valid()"));
+assert.ok(adminGuardMigration.includes("p.role::text = 'admin'"));
+assert.ok(adminGuardMigration.includes("SET search_path TO ''"));
+assert.ok(!/ALTER\s+ROLE|ALTER\s+TABLE|CREATE\s+POLICY|DROP\s+POLICY/i.test(adminGuardMigration));
+
+console.log("Admin AAL2 server-side RPC and service-role Edge Function regression checks passed.");
