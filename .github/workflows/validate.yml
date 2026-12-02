@@ -17,3 +17,10 @@ jobs:
       - name: Validate JavaScript syntax
         run: |
           find . -type f -name '*.js' -not -path './android-app/*' -print0 | xargs -0 -n1 node --check
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check notification worker
+        run: deno check --node-modules-dir=auto supabase/functions/zune-notification-worker/index.ts
+      - name: Run account-deletion notification regression tests
+        run: node --test tests/*.test.mjs
