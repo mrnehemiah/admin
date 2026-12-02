@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return response({ error: "Method not allowed." }, 405);
 
-  let adminClient: ReturnType<typeof createClient> | null = null;
+  let adminClient: any = null;
   let newUserId: string | null = null;
   let storeId: string | null = null;
   let driverCreated = false;
@@ -54,10 +54,10 @@ Deno.serve(async (req) => {
     }
 
     const token = authorization.substring(7);
-    const authClient = createClient(supabaseUrl, publishableKey, {
+    const authClient = createClient<any>(supabaseUrl, publishableKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    adminClient = createClient(supabaseUrl, secretKey, {
+    adminClient = createClient<any>(supabaseUrl, secretKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
