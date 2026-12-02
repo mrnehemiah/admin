@@ -14,5 +14,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: denoland/setup-deno@v2
+      - name: Type-check Admin Edge Functions
+        run: |
+          deno check supabase/functions/zune-danger-zone-admin/index.ts
+          deno check supabase/functions/zune-notification-worker/index.ts
+          deno check supabase/functions/zune-send-email/index.ts
       - name: Run Admin static and security policy checks
         run: npm run check
