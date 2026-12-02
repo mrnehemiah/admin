@@ -14,7 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check email template TypeScript syntax
-        run: node --check --experimental-strip-types supabase/functions/zune-notification-worker/email-templates.ts
+      - uses: denoland/setup-deno@v2
+      - name: Type-check notification worker email templates
+        run: deno check supabase/functions/zune-notification-worker/email-templates.ts
       - name: Verify Driver email event mapping
         run: node tests/driver-application-email-events.test.mjs
