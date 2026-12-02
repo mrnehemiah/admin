@@ -63,7 +63,7 @@ function previewSelected(){
  if(poster){const src=URL.createObjectURL(poster);host.innerHTML='<img alt="Slide poster preview" src="'+src+'">';return;}
 }
 function resetForm(){
- editingId=null;$('slideForm').reset();$('slideKicker').value='ZUNE MARKETPLACE';$('slideButtonSw').value='Gundua sasa';$('slideButtonEn').value='Explore now';$('slideButtonAction').value='products';$('slideDuration').value=5;$('slideOrder').value=rows.length;$('slideStatus').value='draft';$('slidesFormTitle').textContent='Tengeneza Slide mpya';$('slideSave').textContent='Hifadhi Slide';$('slidePreview').innerHTML='<span>Preview ya Slide itaonekana hapa</span>';$('slideFormMessage').textContent='';
+ editingId=null;$('slideForm').reset();$('slideKicker').value='ZUNE MARKETPLACE';$('slideButtonSw').value='Gundua sasa';$('slideButtonEn').value='Explore now';$('slideButtonAction').value='products';$('slideDuration').value=5;$('slideOrder').value=rows.length;$('slideStatus').value='draft';$('slideDuration').disabled=false;$('slideDuration').max=30;$('slidesFormTitle').textContent='Tengeneza Slide mpya';$('slideSave').textContent='Hifadhi Slide';$('slidePreview').innerHTML='<span>Preview ya Slide itaonekana hapa</span>';$('slideFormMessage').textContent='';
 }
 async function uploadFile(file,type){
  if(!file)return null;
