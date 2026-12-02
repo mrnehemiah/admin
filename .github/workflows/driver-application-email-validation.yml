@@ -1,0 +1,20 @@
+name: ZUNE Driver application email event validation
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate-driver-email-events:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check email template TypeScript syntax
+        run: node --check --experimental-strip-types supabase/functions/zune-notification-worker/email-templates.ts
+      - name: Verify Driver email event mapping
+        run: node tests/driver-application-email-events.test.mjs
