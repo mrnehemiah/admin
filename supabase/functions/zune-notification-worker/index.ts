@@ -22,7 +22,7 @@ async function sendEmail(to:string,subject:string,body:string,html:string){
  let c:Deno.Conn|Deno.TlsConn=port===465?await Deno.connectTls({hostname:host,port}):await Deno.connect({hostname:host,port});
  try{
   await smtp(c,[220]);await smtp(c,[250],"EHLO zune.local");
-  if(port===587){await smtp(c,[220],"STARTTLS");c=await Deno.startTls(c as Deno.Conn,{hostname:host});await smtp(c,[250],"EHLO zune.local");}
+  if(port===587){await smtp(c,[220],"STARTTLS");c=await Deno.startTls(c as Deno.TcpConn,{hostname:host});await smtp(c,[250],"EHLO zune.local");}
   await smtp(c,[334],"AUTH LOGIN");await smtp(c,[334],btoa(user));await smtp(c,[235],btoa(pass));
   await smtp(c,[250],`MAIL FROM:<${fromAddr}>`);await smtp(c,[250,251],`RCPT TO:<${to}>`);await smtp(c,[354],"DATA");
   const textBody=body.replace(/\r?\n/g,"\r\n");
