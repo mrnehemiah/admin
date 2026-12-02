@@ -28,7 +28,7 @@ function mount(){
  <label class="form-field">Aina ya Slide<select id="slideMediaType"><option value="image">Picha</option><option value="video">Video</option></select></label>
  <label class="form-field">Picha / Video<input id="slideMedia" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"><small>Picha hadi 12 MB; video hadi 100 MB. Video huchezwa muted na loop kwenye Marketplace.</small></label>
  <label class="form-field">Poster ya video (hiari)<input id="slidePoster" type="file" accept="image/jpeg,image/png,image/webp,image/avif"><small>Inatumika wakati video haijaanza kuonekana.</small></label>
- <label class="form-field">Muda wa kuonyesha (sekunde)<input id="slideDuration" type="number" min="3" max="30" value="5" required></label>
+ <label class="form-field">Muda wa kuonyesha (sekunde)<input id="slideDuration" type="number" min="3" max="60" value="5" required></label>
  <label class="form-field">Mpangilio (namba ndogo huanza)<input id="slideOrder" type="number" min="0" step="1" value="0"></label>
  <label class="form-field">Anza kuonyesha<input id="slideStarts" type="datetime-local"></label>
  <label class="form-field">Maliza kuonyesha<input id="slideEnds" type="datetime-local"></label>
@@ -43,17 +43,18 @@ function mount(){
  $('slidesRefresh').addEventListener('click',load);
  $('slideReset').addEventListener('click',resetForm);
  $('slidesSearch').addEventListener('input',renderList);
- $('slideMediaType').addEventListener('change',()=>{const f=$('slideMedia');f.accept=$('slideMediaType').value==='video'?'video/mp4,video/webm,video/quicktime':'image/jpeg,image/png,image/webp,image/avif';previewSelected();});
+ $('slideMediaType').addEventListener('change',()=>{const video=$('slideMediaType').value==='video',f=$('slideMedia');f.accept=video?'video/mp4,video/webm,video/quicktime':'image/jpeg,image/png,image/webp,image/avif';$('slideDuration').value=video?'60':'5';$('slideDuration').max=video?'60':'30';$('slideDuration').disabled=video;previewSelected();});
  $('slideMedia').addEventListener('change',previewSelected);
  $('slidePoster').addEventListener('change',previewSelected);
 }
 function formValues(){
  const starts=$('slideStarts').value,ends=$('slideEnds').value;
  if(starts&&ends&&new Date(ends)<=new Date(starts))throw new Error('Muda wa mwisho lazima uwe baada ya muda wa kuanza.');
- const duration=Number($('slideDuration').value),order=Number($('slideOrder').value);
- if(!Number.isInteger(duration)||duration<3||duration>30)throw new Error('Muda wa Slide uwe kati ya sekunde 3 na 30.');
+ const duration=$('slideMediaType').value==='video'?60:Number($('slideDuration').value),order=Number($('slideOrder').value);
+ if($('slideMediaType').value==='video'&&duration!==60)throw new Error('Video slide lazima iwe na muda wa sekunde 60 (dakika moja).');
+ if($('slideMediaType').value==='image'&&(!Number.isInteger(duration)||duration<3||duration>30))throw new Error('Picha slide iwe kati ya sekunde 3 na 30.');
  if(!Number.isInteger(order)||order<0)throw new Error('Mpangilio lazima uwe namba sifuri au zaidi.');
- return {title_sw:$('slideSubtitleSw').value.trim(),title_en:$('slideSubtitleEn').value.trim(),kicker_sw:$('slideKicker').value.trim()||'ZUNE',kicker_en:$('slideKicker').value.trim()||'ZUNE',description_sw:$('slideDescriptionSw').value.trim(),description_en:$('slideDescriptionEn').value.trim(),cta_primary_label_sw:$('slideButtonSw').value.trim()||'Gundua sasa',cta_primary_label_en:$('slideButtonEn').value.trim()||'Explore now',cta_primary_action:$('slideButtonAction').value,media_type:$('slideMediaType').value,status:$('slideStatus').value,sort_order:order,duration_seconds:duration,starts_at:starts?new Date(starts).toISOString():null,ends_at:ends?new Date(ends).toISOString():null};
+ return {title_sw:$('slideSubtitleSw').value.trim(),title_en:$('slideSubtitleEn').value.trim(),kicker_sw:$('slideKicker').value.trim()||'ZUNE',kicker_en:$('slideKicker').value.trim()||'ZUNE',description_sw:$('slideDescriptionSw').value.trim(),description_en:$('slideDescriptionEn').value.trim(),cta_primary_label_sw:$('slideButtonSw').value.trim()||'Gundua sasa',cta_primary_label_en:$('slideButtonEn').value.trim()||'Explore now',cta_primary_action:$('slideButtonAction').value,media_type:$('slideMediaType').value,status:$('slideStatus').value,sort_order:order,duration_seconds:duration,starts_at:starts?new Date(starts).toISOString():new Date().toISOString(),ends_at:ends?new Date(ends).toISOString():null};
 }
 function toLocal(v){if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?'':new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function previewSelected(){
@@ -62,7 +63,7 @@ function previewSelected(){
  if(poster){const src=URL.createObjectURL(poster);host.innerHTML='<img alt="Slide poster preview" src="'+src+'">';return;}
 }
 function resetForm(){
- editingId=null;$('slideForm').reset();$('slideKicker').value='ZUNE MARKETPLACE';$('slideButtonSw').value='Gundua sasa';$('slideButtonEn').value='Explore now';$('slideButtonAction').value='products';$('slideDuration').value=5;$('slideOrder').value=rows.length;$('slideStatus').value='draft';$('slidesFormTitle').textContent='Tengeneza Slide mpya';$('slideSave').textContent='Hifadhi Slide';$('slidePreview').innerHTML='<span>Preview ya Slide itaonekana hapa</span>';$('slideFormMessage').textContent='';
+ editingId=null;$('slideForm').reset();$('slideKicker').value='ZUNE MARKETPLACE';$('slideButtonSw').value='Gundua sasa';$('slideButtonEn').value='Explore now';$('slideButtonAction').value='products';$('slideDuration').value=5;$('slideOrder').value=rows.length;$('slideStatus').value='draft';$('slideDuration').disabled=false;$('slideDuration').max=30;$('slidesFormTitle').textContent='Tengeneza Slide mpya';$('slideSave').textContent='Hifadhi Slide';$('slidePreview').innerHTML='<span>Preview ya Slide itaonekana hapa</span>';$('slideFormMessage').textContent='';
 }
 async function uploadFile(file,type){
  if(!file)return null;
@@ -87,6 +88,7 @@ async function save(e){
   else if(!existing)throw new Error('Chagua picha au video ya Slide.');
   if(posterFile){const poster=await uploadFile(posterFile,'image');payload.poster_path=poster.path;}
   else if(existing)payload.poster_path=existing.poster_path||null;
+  payload.change_reason=existing?'Admin edited homepage slide':'Admin created homepage slide';
   const result=existing?await client.from('zune_home_slides').update(payload).eq('id',editingId).select('id').single():await client.from('zune_home_slides').insert({...payload,created_by:window.ZUNE_CURRENT_USER?.id||null}).select('id').single();
   if(result.error)throw result.error;
   await window.ZUNE_CORE?.audit?.(existing?'home_slide_updated':'home_slide_created','zune_home_slides',result.data.id,existing?'Admin edited slide':'Admin created slide',{status:payload.status,media_type:payload.media_type});
@@ -96,14 +98,14 @@ async function save(e){
 }
 function edit(id){
  const r=rows.find(x=>x.id===id);if(!r)return;editingId=id;
- $('slideTitle').value=r.title_sw||'';$('slideKicker').value=r.kicker_sw||r.kicker_en||'ZUNE';$('slideSubtitleSw').value=r.title_sw||'';$('slideSubtitleEn').value=r.title_en||'';$('slideDescriptionSw').value=r.description_sw||'';$('slideDescriptionEn').value=r.description_en||'';$('slideButtonSw').value=r.cta_primary_label_sw||'';$('slideButtonEn').value=r.cta_primary_label_en||'';$('slideButtonAction').value=({'marketplace':'products','seller':'seller_dashboard','delivery':'delivery_portal'}[r.cta_primary_action]||r.cta_primary_action||'products');$('slideMediaType').value=r.media_type||'image';$('slideDuration').value=r.duration_seconds||5;$('slideOrder').value=r.sort_order||0;$('slideStarts').value=toLocal(r.starts_at);$('slideEnds').value=toLocal(r.ends_at);$('slideStatus').value=r.status||'draft';$('slideMedia').value='';$('slidePoster').value='';$('slidesFormTitle').textContent='Hariri: '+r.title_sw;$('slideSave').textContent='Hifadhi Mabadiliko';
+ $('slideTitle').value=r.title_sw||'';$('slideKicker').value=r.kicker_sw||r.kicker_en||'ZUNE';$('slideSubtitleSw').value=r.title_sw||'';$('slideSubtitleEn').value=r.title_en||'';$('slideDescriptionSw').value=r.description_sw||'';$('slideDescriptionEn').value=r.description_en||'';$('slideButtonSw').value=r.cta_primary_label_sw||'';$('slideButtonEn').value=r.cta_primary_label_en||'';$('slideButtonAction').value=({'marketplace':'products','seller':'seller_dashboard','delivery':'delivery_portal'}[r.cta_primary_action]||r.cta_primary_action||'products');$('slideMediaType').value=r.media_type||'image';$('slideDuration').value=r.media_type==='video'?60:(r.duration_seconds||5);$('slideDuration').max=r.media_type==='video'?60:30;$('slideDuration').disabled=r.media_type==='video';$('slideOrder').value=r.sort_order||0;$('slideStarts').value=toLocal(r.starts_at);$('slideEnds').value=toLocal(r.ends_at);$('slideStatus').value=r.status||'draft';$('slideMedia').value='';$('slidePoster').value='';$('slidesFormTitle').textContent='Hariri: '+r.title_sw;$('slideSave').textContent='Hifadhi Mabadiliko';
  $('slidePreview').innerHTML=r.media_type==='video'?'<video controls muted playsinline src="'+esc(mediaUrl(r.media_path))+'" poster="'+esc(mediaUrl(r.poster_path))+'"></video>':'<img alt="Slide preview" src="'+esc(mediaUrl(r.media_path))+'">';
  $('slideForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function setStatus(id,status){
  const row=rows.find(x=>x.id===id);if(!row)return;
  const reason=prompt('Sababu ya kubadilisha hali ya Slide:');if(!reason||reason.trim().length<5){toast('Sababu ya angalau herufi 5 inahitajika.','warning');return;}
- const {error}=await db().from('zune_home_slides').update({status}).eq('id',id);if(error)throw error;
+ const {error}=await db().from('zune_home_slides').update({status,change_reason:reason.trim()}).eq('id',id);if(error)throw error;
  await window.ZUNE_CORE?.audit?.('home_slide_'+status,'zune_home_slides',id,reason.trim(),{previous_status:row.status,new_status:status});
  await load();toast('Hali ya Slide imesasishwa.','success');
 }
@@ -133,7 +135,8 @@ function renderList(){
 async function load(){
  const host=$('slidesList');if(host)host.innerHTML='<div class="empty-state">Inapakia Slides...</div>';
  if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
- const {data,error}=await db().from('zune_home_slides').select('*').order('sort_order',{ascending:true}).order('created_at',{ascending:false}).limit(200);
+ let data=[],error=null,offset=0;const batchSize=500;
+ do{const page=await db().from('zune_home_slides').select('*').order('sort_order',{ascending:true}).order('created_at',{ascending:false}).range(offset,offset+batchSize-1);if(page.error){error=page.error;break;}const chunk=page.data||[];data.push(...chunk);offset+=chunk.length;if(chunk.length<batchSize)break;}while(true);
  if(error){if(host)host.innerHTML='<div class="notice-box">Imeshindikana kusoma Slides: '+esc(error.message)+'. Hakikisha migration ya Slides imeidhinishwa na kutumika Supabase.</div>';['slidesTotal','slidesPublished','slidesDrafts','slidesVideos'].forEach(id=>$(id).textContent='—');return;}
  rows=data||[];$('slidesTotal').textContent=rows.length;$('slidesPublished').textContent=rows.filter(x=>x.status==='published').length;$('slidesDrafts').textContent=rows.filter(x=>x.status==='draft').length;$('slidesVideos').textContent=rows.filter(x=>x.media_type==='video').length;renderList();
 }
