@@ -15,6 +15,14 @@ VALUES
     'critical',
     ARRAY['email', 'in_app']::text[],
     true
+  ),
+  (
+    'seller_store_profile_changed',
+    'Seller Store Profile Changed',
+    'Alert the Seller when store profile information changes.',
+    'critical',
+    ARRAY['email', 'in_app']::text[],
+    true
   )
 ON CONFLICT (type_key) DO NOTHING;
 
@@ -33,6 +41,20 @@ WITH seed(type_key, locale, subject, title, body, action_label) AS (
       'Profile information updated',
       'The following profile information was changed: {{changed_fields_en}}. If you did not make these changes, review your account security immediately.',
       'Review account'
+    ),
+    (
+      'seller_store_profile_changed', 'sw',
+      'Taarifa za duka lako zimebadilishwa',
+      'Mabadiliko ya taarifa za duka',
+      'Taarifa zifuatazo za duka lako zimebadilishwa: {{changed_fields_sw}}. Ikiwa hukufanya mabadiliko haya, kagua akaunti yako ya Seller.',
+      'Kagua duka'
+    ),
+    (
+      'seller_store_profile_changed', 'en',
+      'Your ZUNE store details were changed',
+      'Store information updated',
+      'The following store information was changed: {{changed_fields_en}}. If you did not make these changes, review your Seller account.',
+      'Review store'
     )
 )
 INSERT INTO public.notification_templates
@@ -169,6 +191,74 @@ AFTER UPDATE OF full_name, phone_number, date_of_birth, gender, national_id,
 ON public.delivery_driver_profiles
 FOR EACH ROW
 EXECUTE FUNCTION private.zune_notify_driver_profile_field_changes();
+
+CREATE OR REPLACE FUNCTION private.zune_notify_store_profile_changes()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_sw text[];
+  v_en text[];
+BEGIN
+  v_sw := pg_catalog.array_remove(ARRAY[
+    CASE WHEN OLD.store_name IS DISTINCT FROM NEW.store_name THEN 'jina la duka' END,
+    CASE WHEN OLD.description IS DISTINCT FROM NEW.description THEN 'maelezo ya duka' END,
+    CASE WHEN OLD.category IS DISTINCT FROM NEW.category THEN 'kategoria ya duka' END,
+    CASE WHEN OLD.phone IS DISTINCT FROM NEW.phone THEN 'namba ya simu ya duka' END,
+    CASE WHEN OLD.email IS DISTINCT FROM NEW.email THEN 'barua pepe ya duka' END,
+    CASE WHEN OLD.region IS DISTINCT FROM NEW.region OR OLD.district IS DISTINCT FROM NEW.district OR OLD.address IS DISTINCT FROM NEW.address THEN 'eneo au anwani ya duka' END,
+    CASE WHEN OLD.logo_url IS DISTINCT FROM NEW.logo_url THEN 'nembo ya duka' END,
+    CASE WHEN OLD.website IS DISTINCT FROM NEW.website THEN 'tovuti ya duka' END,
+    CASE WHEN OLD.storefront_template IS DISTINCT FROM NEW.storefront_template THEN 'muundo wa duka' END,
+    CASE WHEN OLD.cover_image_url IS DISTINCT FROM NEW.cover_image_url THEN 'picha ya jalada la duka' END,
+    CASE WHEN OLD.theme_config IS DISTINCT FROM NEW.theme_config THEN 'mwonekano wa duka' END
+  ], NULL);
+  v_en := pg_catalog.array_remove(ARRAY[
+    CASE WHEN OLD.store_name IS DISTINCT FROM NEW.store_name THEN 'store name' END,
+    CASE WHEN OLD.description IS DISTINCT FROM NEW.description THEN 'store description' END,
+    CASE WHEN OLD.category IS DISTINCT FROM NEW.category THEN 'store category' END,
+    CASE WHEN OLD.phone IS DISTINCT FROM NEW.phone THEN 'store phone number' END,
+    CASE WHEN OLD.email IS DISTINCT FROM NEW.email THEN 'store email' END,
+    CASE WHEN OLD.region IS DISTINCT FROM NEW.region OR OLD.district IS DISTINCT FROM NEW.district OR OLD.address IS DISTINCT FROM NEW.address THEN 'store location or address' END,
+    CASE WHEN OLD.logo_url IS DISTINCT FROM NEW.logo_url THEN 'store logo' END,
+    CASE WHEN OLD.website IS DISTINCT FROM NEW.website THEN 'store website' END,
+    CASE WHEN OLD.storefront_template IS DISTINCT FROM NEW.storefront_template THEN 'storefront layout' END,
+    CASE WHEN OLD.cover_image_url IS DISTINCT FROM NEW.cover_image_url THEN 'store cover image' END,
+    CASE WHEN OLD.theme_config IS DISTINCT FROM NEW.theme_config THEN 'store appearance' END
+  ], NULL);
+
+  IF NEW.owner_id IS NOT NULL AND pg_catalog.cardinality(v_sw) > 0 THEN
+    INSERT INTO public.notifications
+      (user_id, type, title_sw, title_en, body_sw, body_en, data)
+    VALUES
+      (
+        NEW.owner_id,
+        'seller_store_profile_changed',
+        'Mabadiliko ya taarifa za duka',
+        'ZUNE store information changed',
+        'Baadhi ya taarifa za duka lako zimebadilishwa.',
+        'Some information in your ZUNE store profile was changed.',
+        pg_catalog.jsonb_build_object(
+          'changed_fields_sw', pg_catalog.array_to_string(v_sw, ', '),
+          'changed_fields_en', pg_catalog.array_to_string(v_en, ', '),
+          'source_table', 'stores'
+        )
+      );
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS zune_notify_store_profile_changes ON public.stores;
+CREATE TRIGGER zune_notify_store_profile_changes
+AFTER UPDATE OF store_name, description, category, phone, email, region, district,
+  address, logo_url, website, storefront_template, cover_image_url, theme_config
+ON public.stores
+FOR EACH ROW
+EXECUTE FUNCTION private.zune_notify_store_profile_changes();
 
 CREATE OR REPLACE FUNCTION private.zune_notify_auth_password_change()
 RETURNS trigger
