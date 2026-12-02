@@ -23,3 +23,9 @@ test("notification worker cancels queued messages with deleted recipients", () =
   assert.match(worker, /RECIPIENT_ACCOUNT_DELETED/);
   assert.match(worker, /eq\("user_id",recipientId\)/);
 });
+
+test("in-app outbox rows are never reported as delivered by the email/push worker", () => {
+  assert.match(worker, /channel:"email"\|"in_app"\|"push"/);
+  assert.match(worker, /else if\(item\.channel==="in_app"\)\{[\s\S]*?status="skipped";provider="in-app-direct";[\s\S]*?\}/);
+  assert.match(worker, /status===\"sent\"\?\"sent\":\"cancelled\"/);
+});
