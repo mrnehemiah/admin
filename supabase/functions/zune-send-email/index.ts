@@ -108,7 +108,7 @@ async function sendTestEmail(to: string) {
 
     if (port === 587) {
       await expect(conn, [220], "STARTTLS");
-      conn = await Deno.startTls(conn as Deno.Conn, { hostname: host });
+      conn = await Deno.startTls(conn as Deno.TcpConn, { hostname: host });
       await expect(conn, [250], "EHLO zune.local");
     }
 
