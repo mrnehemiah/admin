@@ -41,8 +41,9 @@ test("Seller store profile changes notify the store owner without exposing store
     assert.ok(migration.includes(field), "Missing monitored store field: " + field);
   }
   assert.match(migration, /'seller_store_profile_changed'/);
-  assert.match(migration, /AFTER UPDATE OF store_name, description, category, phone, email, region, district,[\\s\\S]*?ON public\\.stores/);
-  assert.match(migration, /NEW\\.owner_id/);
+  assert.ok(migration.includes("AFTER UPDATE OF store_name, description, category, phone, email, region, district,"));
+  assert.ok(migration.includes("ON public.stores"));
+  assert.ok(migration.includes("NEW.owner_id"));
   assert.match(migration, /'source_table', 'stores'/);
 });
 
