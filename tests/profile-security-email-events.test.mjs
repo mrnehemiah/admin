@@ -35,6 +35,17 @@ test("Driver profile changes are monitored but sensitive values are never placed
   assert.match(migration, /'emergency contact details'/);
 });
 
+
+test("Seller store profile changes notify the store owner without exposing store values", () => {
+  for (const field of ["store_name", "description", "category", "phone", "email", "region", "district", "address", "logo_url", "website", "storefront_template", "cover_image_url", "theme_config"]) {
+    assert.ok(migration.includes(field), "Missing monitored store field: " + field);
+  }
+  assert.match(migration, /'seller_store_profile_changed'/);
+  assert.match(migration, /AFTER UPDATE OF store_name, description, category, phone, email, region, district,[\\s\\S]*?ON public\\.stores/);
+  assert.match(migration, /NEW\\.owner_id/);
+  assert.match(migration, /'source_table', 'stores'/);
+});
+
 test("password changes emit the existing security email event from Auth", () => {
   assert.match(migration, /OLD\.encrypted_password IS DISTINCT FROM NEW\.encrypted_password/);
   assert.match(migration, /AFTER UPDATE OF encrypted_password\s+ON auth\.users/);
