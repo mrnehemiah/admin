@@ -79,7 +79,7 @@ async function uploadFile(file,type,label){
  const token=data?.session?.access_token;if(!token)throw new Error('Session ya Admin imeisha. Ingia tena kisha ujaribu.');
  const ext=(file.name.split('.').pop()||(video?'mp4':'jpg')).toLowerCase().replace(/[^a-z0-9]/g,'');
  const path='slides/'+(window.ZUNE_CURRENT_USER?.id||'admin')+'/'+crypto.randomUUID()+'.'+ext;
- const endpoint=(client.storageUrl||String(client.supabaseUrl||'').replace(/\\/$/,'')+'/storage/v1')+'/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/');
+ const endpoint=(client.storageUrl||String(client.supabaseUrl||'').replace(/\/+$/,'')+'/storage/v1')+'/object/'+BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/');
  showUploadProgress(label||file.name,0,'Inaanza kupakia…');
  await new Promise((resolve,reject)=>{
   const xhr=new XMLHttpRequest();xhr.open('POST',endpoint,true);xhr.setRequestHeader('apikey',client.supabaseKey);xhr.setRequestHeader('Authorization','Bearer '+token);xhr.setRequestHeader('Content-Type',file.type);xhr.setRequestHeader('Cache-Control','max-age=3600');xhr.setRequestHeader('x-upsert','false');
