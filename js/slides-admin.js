@@ -108,7 +108,7 @@ async function save(e){
   if(result.error)throw result.error;
   await window.ZUNE_CORE?.audit?.(existing?'home_slide_updated':'home_slide_created','zune_home_slides',result.data.id,existing?'Admin edited slide':'Admin created slide',{status:payload.status,media_type:payload.media_type});
   toast(existing?'Slide imesasishwa.':'Slide imehifadhiwa.','success');hideUploadProgress();resetForm();await load();
- }catch(error){console.error('Slides save:',error);msg.textContent=error.message||'Imeshindikana kuhifadhi Slide.';toast(msg.textContent,'error');}
+ }catch(error){console.error('Slides save:',error);msg.textContent=error.message||'Imeshindikana kuhifadhi Slide.';if($('slideUploadProgress')&&!$('slideUploadProgress').hidden)$('slideUploadStatus').textContent='Imeshindikana: '+msg.textContent;toast(msg.textContent,'error');}
  finally{busy=false;button.disabled=false;}
 }
 function edit(id){
