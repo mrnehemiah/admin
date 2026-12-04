@@ -43,7 +43,7 @@ function mount(){
  $('slidesRefresh').addEventListener('click',load);
  $('slideReset').addEventListener('click',resetForm);
  $('slidesSearch').addEventListener('input',renderList);
- $('slideMediaType').addEventListener('change',()=>{const video=$('slideMediaType').value==='video',f=$('slideMedia');f.accept=video?'video/mp4,video/webm,video/quicktime':'image/jpeg,image/png,image/webp,image/avif';$('slideDuration').value=video?'60':'5';$('slideDuration').max=video?'60':'30';$('slideDuration').disabled=video;previewSelected();});
+ $('slideMediaType').addEventListener('change',()=>{const video=$('slideMediaType').value==='video',f=$('slideMedia');f.accept=video?'video/mp4,video/webm,video/quicktime':'image/jpeg,image/png,image/webp,image/avif';$('slideDuration').value=5;$('slideDuration').max=60;$('slideDuration').min=3;$('slideDuration').disabled=false;previewSelected();});
  $('slideMedia').addEventListener('change',previewSelected);
  $('slidePoster').addEventListener('change',previewSelected);
 }
@@ -63,7 +63,7 @@ function previewSelected(){
  if(poster){const src=URL.createObjectURL(poster);host.innerHTML='<img alt="Slide poster preview" src="'+src+'">';return;}
 }
 function resetForm(){
- editingId=null;$('slideForm').reset();$('slideKicker').value='ZUNE MARKETPLACE';$('slideButtonSw').value='Gundua sasa';$('slideButtonEn').value='Explore now';$('slideButtonAction').value='products';$('slideDuration').value=5;$('slideOrder').value=rows.length;$('slideStatus').value='draft';$('slideDuration').disabled=false;$('slideDuration').max=30;$('slidesFormTitle').textContent='Tengeneza Slide mpya';$('slideSave').textContent='Hifadhi Slide';$('slidePreview').innerHTML='<span>Preview ya Slide itaonekana hapa</span>';$('slideFormMessage').textContent='';
+ editingId=null;$('slideForm').reset();$('slideKicker').value='ZUNE MARKETPLACE';$('slideButtonSw').value='Gundua sasa';$('slideButtonEn').value='Explore now';$('slideButtonAction').value='products';$('slideDuration').value=5;$('slideOrder').value=rows.length;$('slideStatus').value='draft';$('slideDuration').disabled=false;$('slideDuration').min=3;$('slideDuration').max=60;$('slidesFormTitle').textContent='Tengeneza Slide mpya';$('slideSave').textContent='Hifadhi Slide';$('slidePreview').innerHTML='<span>Preview ya Slide itaonekana hapa</span>';$('slideFormMessage').textContent='';
 }
 async function uploadFile(file,type){
  if(!file)return null;
@@ -98,7 +98,7 @@ async function save(e){
 }
 function edit(id){
  const r=rows.find(x=>x.id===id);if(!r)return;editingId=id;
- $('slideTitle').value=r.title_sw||'';$('slideKicker').value=r.kicker_sw||r.kicker_en||'ZUNE';$('slideSubtitleSw').value=r.title_sw||'';$('slideSubtitleEn').value=r.title_en||'';$('slideDescriptionSw').value=r.description_sw||'';$('slideDescriptionEn').value=r.description_en||'';$('slideButtonSw').value=r.cta_primary_label_sw||'';$('slideButtonEn').value=r.cta_primary_label_en||'';$('slideButtonAction').value=({'marketplace':'products','seller':'seller_dashboard','delivery':'delivery_portal'}[r.cta_primary_action]||r.cta_primary_action||'products');$('slideMediaType').value=r.media_type||'image';$('slideDuration').value=r.media_type==='video'?60:(r.duration_seconds||5);$('slideDuration').max=r.media_type==='video'?60:30;$('slideDuration').disabled=r.media_type==='video';$('slideOrder').value=r.sort_order||0;$('slideStarts').value=toLocal(r.starts_at);$('slideEnds').value=toLocal(r.ends_at);$('slideStatus').value=r.status||'draft';$('slideMedia').value='';$('slidePoster').value='';$('slidesFormTitle').textContent='Hariri: '+r.title_sw;$('slideSave').textContent='Hifadhi Mabadiliko';
+ $('slideTitle').value=r.title_sw||'';$('slideKicker').value=r.kicker_sw||r.kicker_en||'ZUNE';$('slideSubtitleSw').value=r.title_sw||'';$('slideSubtitleEn').value=r.title_en||'';$('slideDescriptionSw').value=r.description_sw||'';$('slideDescriptionEn').value=r.description_en||'';$('slideButtonSw').value=r.cta_primary_label_sw||'';$('slideButtonEn').value=r.cta_primary_label_en||'';$('slideButtonAction').value=({'marketplace':'products','seller':'seller_dashboard','delivery':'delivery_portal'}[r.cta_primary_action]||r.cta_primary_action||'products');$('slideMediaType').value=r.media_type||'image';$('slideDuration').value=r.duration_seconds||5;$('slideDuration').min=3;$('slideDuration').max=60;$('slideDuration').disabled=false;$('slideOrder').value=r.sort_order||0;$('slideStarts').value=toLocal(r.starts_at);$('slideEnds').value=toLocal(r.ends_at);$('slideStatus').value=r.status||'draft';$('slideMedia').value='';$('slidePoster').value='';$('slidesFormTitle').textContent='Hariri: '+r.title_sw;$('slideSave').textContent='Hifadhi Mabadiliko';
  $('slidePreview').innerHTML=r.media_type==='video'?'<video controls muted playsinline src="'+esc(mediaUrl(r.media_path))+'" poster="'+esc(mediaUrl(r.poster_path))+'"></video>':'<img alt="Slide preview" src="'+esc(mediaUrl(r.media_path))+'">';
  $('slideForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
