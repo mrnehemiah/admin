@@ -16,7 +16,7 @@
     const { data: profile, error: profileError } = await db().from('profiles')
       .select('id,full_name,email,role,account_status').eq('id', session.user.id).maybeSingle();
     if (profileError) throw profileError;
-    if (!profile || String(profile.role || '').toLowerCase() !== String(cfg.ADMIN_ROLE || 'admin').toLowerCase()) {
+    if (!profile || String(profile.role || '').toLowerCase() !== String(cfg.ADMIN_ROLE || 'admin')) {
       await db().auth.signOut();
       throw new Error('Akaunti hii haina mamlaka ya Admin Mkuu.');
     }
@@ -25,8 +25,14 @@
       throw new Error('Akaunti ya msimamizi imesimamishwa.');
     }
 
-    // ZUNE 2FA is intentionally disabled for now. Do not require AAL2 here:
-    // doing so sends valid password-authenticated admins back to login forever.
+    const { data: aal, error: aalError } = await db().auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aalError) throw aalError;
+    if (aal?.currentLevel !== 'aal2') {
+      const back = encodeURIComponent(location.pathname + location.hash);
+      location.replace(`login.html?redirect=${back}`);
+      return null;
+    }
+
     window.ZUNE_CURRENT_USER = session.user;
     window.ZUNE_ADMIN_PROFILE = profile;
     window.ZUNE_AUTH_READY = Promise.resolve(profile);
