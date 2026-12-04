@@ -58,8 +58,8 @@
   if (profileError || profile?.role !== 'admin' || profile.removed_at || (profile.account_status && profile.account_status !== 'active')) {
    throw new Error('Ruhusa ya Admin haiwezi kuthibitishwa.');
   }
-  const { data: aal, error: aalError } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aalError || aal?.currentLevel !== 'aal2') throw new Error('Thibitisha MFA (AAL2) kabla ya kusimamia kampeni.');
+  if (window.ZUNE_AUTH_READY) await window.ZUNE_AUTH_READY;
+  else if (window.ZUNE_SECURITY?.requireAdmin) await window.ZUNE_SECURITY.requireAdmin();
   return { client, user };
  }
 

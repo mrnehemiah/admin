@@ -54,7 +54,7 @@
       }
     } catch (error) {
       const message = String(error?.message || error);
-      show('Imeshindikana kutuma email: ' + message + '. Hakikisha Admin amekamilisha MFA (AAL2) na SMTP Secrets zipo sahihi Supabase Edge Functions.', 'error');
+      show('Imeshindikana kutuma email: ' + message + '. Hakikisha akaunti ya Admin iko active na SMTP Secrets zipo sahihi Supabase Edge Functions.', 'error');
       console.error('ZUNE SMTP test failed:', message);
       if (window.ZUNE_LAYOUT?.toast) window.ZUNE_LAYOUT.toast('Jaribio la SMTP limeshindwa.', 'error');
     } finally {

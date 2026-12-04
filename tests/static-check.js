@@ -26,14 +26,73 @@ for (const file of files) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (result.status !== 0) {
     failed += 1;
-    process.stderr.write(`\nSyntax error: ${path.relative(root, file)}\n`);
+    process.stderr.write('\nSyntax error: ' + path.relative(root, file) + '\n');
     process.stderr.write(result.stderr || result.stdout || 'Node syntax check failed.\n');
   }
 }
 
+const sourceSpecs = [
+  {
+    path: 'js/danger-zone.js',
+    required: ['ensureAdminSession', 'ZUNE_AUTH_READY']
+  },
+  {
+    path: 'js/notification-campaigns.js',
+    required: ['client.auth.getUser()', "profile?.role !== 'admin'", 'ZUNE_AUTH_READY']
+  },
+  {
+    path: 'supabase/functions/zune-danger-zone-admin/index.ts',
+    required: ['authClient.auth.getUser(token)', 'adminProfile.role !== "admin"', 'account_status', 'removed_at']
+  },
+  {
+    path: 'supabase/functions/zune-notification-worker/index.ts',
+    required: ['auth.auth.getUser(token)', 'profile?.role!=="admin"', 'account_status', 'removed_at', 'verify_zune_notification_cron_token']
+  },
+  {
+    path: 'supabase/functions/zune-send-email/index.ts',
+    required: ['auth.auth.getUser(token)', 'profile.role !== "admin"', 'account_status', 'removed_at']
+  },
+  {
+    path: 'supabase/migrations/20261201055000_disable_danger_zone_aal2_gate.sql',
+    required: ['public.zune_current_session_valid()', 'public.zune_is_admin()']
+  }
+];
+const forbiddenMfaMarkers = ['getAuthenticatorAssuranceLevel', 'MFA_REQUIRED', 'ensureAal2', 'auth.mfa', 'aal2'];
+
+for (const spec of sourceSpecs) {
+  const fullPath = path.join(root, spec.path);
+  if (!fs.existsSync(fullPath)) {
+    failed += 1;
+    process.stderr.write('\nRequired security source missing: ' + spec.path + '\n');
+    continue;
+  }
+  const source = fs.readFileSync(fullPath, 'utf8');
+  for (const marker of forbiddenMfaMarkers) {
+    if (source.toLowerCase().includes(marker.toLowerCase())) {
+      failed += 1;
+      process.stderr.write('\nUnexpected MFA gate marker "' + marker + '" remains in ' + spec.path + '.\n');
+    }
+  }
+  for (const marker of spec.required) {
+    if (!source.includes(marker)) {
+      failed += 1;
+      process.stderr.write('\nRequired Admin authorization marker "' + marker + '" missing from ' + spec.path + '.\n');
+    }
+  }
+}
+
+const adminHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const emailTest = fs.readFileSync(path.join(root, 'js/email-test.js'), 'utf8');
+for (const [name, source] of [['index.html', adminHtml], ['js/email-test.js', emailTest]]) {
+  if (source.includes('AAL2')) {
+    failed += 1;
+    process.stderr.write('\nStale AAL2 copy remains in ' + name + '.\n');
+  }
+}
+
 if (failed) {
-  process.stderr.write(`\n${failed} of ${files.length} JavaScript files failed syntax validation.\n`);
+  process.stderr.write('\nValidation failed: ' + failed + ' issue(s) across ' + files.length + ' JavaScript files.\n');
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Validated ${files.length} JavaScript files successfully.\n`);
+  process.stdout.write('Validated ' + files.length + ' JavaScript files and ZUNE no-2FA Admin authorization policy successfully.\n');
 }

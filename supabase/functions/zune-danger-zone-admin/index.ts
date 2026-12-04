@@ -61,12 +61,6 @@ Deno.serve(async (req) => {
       return response({ error: "Invalid login session." }, 401);
     }
 
-    const { data: assurance, error: assuranceError } =
-      await authClient.auth.mfa.getAuthenticatorAssuranceLevel(token);
-    if (assuranceError || assurance?.currentLevel !== "aal2") {
-      return response({ error: "MFA_REQUIRED", code: "MFA_REQUIRED" }, 403);
-    }
-
     const { data: adminProfile, error: adminProfileError } = await adminClient
       .from("profiles")
       .select("role, account_status, removed_at")
