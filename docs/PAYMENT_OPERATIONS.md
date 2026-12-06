@@ -33,3 +33,6 @@ This change upgrades the existing Payments & Settlement Center in the Admin repo
 3. Perform signed-in Admin browser tests for COD duplicate prevention, amount mismatch, payment conflict, manual review, wallet refund, original-method refund reference, dispute transitions, network activation guard, date filters and CSV export.
 4. Do not mark an original-method refund paid until the provider confirms the refund. Do not mark COD paid without a verifiable collection receipt/reference.
 5. This change does not automatically initiate external payouts, call provider refund APIs, or change production Supabase data. Migration application and production deployment remain separate release steps.
+
+## Regression coverage
+The Admin repository CI checks JavaScript syntax, the Admin authorization/no-2FA policies, the payment reconciliation RPC source contract, and presence of the payment workflows in the Admin UI. These checks do not execute the new SQL migration against a live database or replace signed-in browser and provider sandbox tests.
