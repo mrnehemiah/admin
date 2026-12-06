@@ -14,7 +14,7 @@ This change upgrades the existing Payments & Settlement Center in the Admin repo
 ## Admin workspaces
 - Date range, status and text filters; CSV export; paginated reads from the Supabase Data API.
 - Order payment status, seller earnings, provider webhook events and provider configuration.
-- Mobile-money network account configuration through the existing authenticated zune-payment-admin Edge Function. Network activation still requires a configured number and an approved merchant status.
+- Mobile-money network account configuration through the existing authenticated zune-payment-admin Edge Function. External collection rails are locked off in the Admin UI until merchant credentials and a tested live API adapter are available; COD and Manual Payment remain internal workflows.
 - Pending manual payment verification using the existing Admin review RPC.
 - Refund review using the existing idempotent refund RPC. Original-method refunds require the provider refund reference before they can be marked paid.
 - Dispute review states: under review, waiting for buyer, waiting for seller, escalated, resolved and rejected. Final decisions require a resolution explanation.
