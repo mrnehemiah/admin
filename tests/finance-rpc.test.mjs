@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const migration = readFileSync(new URL("../supabase/migrations/20261206160000_enterprise_payment_operations.sql", import.meta.url), "utf8");
+assert.match(migration, /revoke all on function public\.zune_admin_payment_finance_summary\(timestamptz,timestamptz\) from public, anon;/i, "Finance SECURITY DEFINER RPC must revoke PUBLIC and anon execution");
+assert.match(migration, /grant execute on function public\.zune_admin_payment_finance_summary\(timestamptz,timestamptz\) to authenticated;/i, "Finance RPC must explicitly grant authenticated execution");
 const paymentCenter = readFileSync(new URL("../js/zune-payment-center.js", import.meta.url), "utf8");
 for (const required of ["public.zune_admin_payment_finance_summary","public.zune_current_session_valid()","public.zune_is_admin()","Single Admin Mkuu invariant","public.zune_order_payment_transactions","public.payments","public.zune_seller_earnings_ledger","revoke all on function","grant execute on function"]) assert.ok(migration.includes(required), `Missing finance RPC requirement: ${required}`);
 assert.ok(migration.includes("t.status='succeeded'"));
