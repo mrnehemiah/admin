@@ -103,12 +103,9 @@ const emailTest = fs.readFileSync(path.join(root, 'js/email-test.js'), 'utf8');
 for (const marker of ['zpmCodForm', 'zpmRefunds', 'zpmDisputes', 'zpmProviderRows', 'zpmManualRows']) {
   if (!adminHtml.includes(marker)) {
     failed += 1;
-    process.stderr.write('\
-Payment operations UI marker missing: ' + marker + '.\
-');
+    process.stderr.write('Payment operations UI marker missing: ' + marker + '.\\n');
   }
 }
-
 for (const [name, source] of [['index.html', adminHtml], ['js/email-test.js', emailTest]]) {
   if (source.includes('AAL2')) {
     failed += 1;
