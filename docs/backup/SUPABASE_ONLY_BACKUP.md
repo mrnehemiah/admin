@@ -19,4 +19,4 @@ Deploy `supabase/functions/zune-backup/index.ts` as Edge Function `zune-backup` 
 - Integrity verification decrypts the file and checks SHA-256.
 - No restore operation is exposed. Restore must be designed and tested against a separate staging project before any production restore.
 - This is manual backup only. Automated scheduling is intentionally not enabled until a secure cron-to-function secret and retention policy are configured and reviewed.
-- Snapshots are bounded to 100,000 rows per table and 90 MB plaintext per backup. A failure is logged and does not count as a successful backup.
+- Snapshots are bounded to 100,000 rows per table and 45 MB plaintext per backup. A failure is logged and does not count as a successful backup.
