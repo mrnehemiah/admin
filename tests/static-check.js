@@ -53,7 +53,7 @@ const sourceSpecs = [
     required: ['auth.auth.getUser(token)', 'profile.role !== "admin"', 'account_status', 'removed_at']
   },
   {
-    path: 'supabase/migrations/20261201055000_disable_danger_zone_aal2_gate.sql',
+    path: 'supabase/migrations/20261206172912_disable_danger_zone_aal2_gate.sql',
     required: ['public.zune_current_session_valid()', 'public.zune_is_admin()']
   },
   {
