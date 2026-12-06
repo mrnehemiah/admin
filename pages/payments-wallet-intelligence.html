@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payments & Wallet Intelligence | ZUNE PREMIUM ADMIN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="../js/config.js"></script><script defer src="../js/supabase.js"></script><script defer src="../js/auth.js"></script><script defer src="../js/app.js"></script><script defer src="../js/modules/payments-wallet-intelligence.js"></script>
+<style>
+.pwi-toolbar,.pwi-card,.pwi-panel{border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+.pwi-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;margin-bottom:15px}
+.pwi-toolbar strong{display:block;font:800 13px Manrope;color:var(--text)}.pwi-toolbar small{color:var(--muted);font-size:10px}
+.pwi-controls{display:flex;gap:8px;flex-wrap:wrap}.pwi-controls select{min-height:39px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);color:var(--text)}
+.pwi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.pwi-card{padding:15px;background:linear-gradient(145deg,var(--panel),var(--panel-2));min-width:0}
+.pwi-card small{display:block;color:var(--muted);font-size:10px;min-height:29px;line-height:1.45}.pwi-card strong{display:block;margin:9px 0 5px;color:var(--text);font:800 20px Manrope;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.pwi-card span{color:var(--muted);font-size:9px}
+.pwi-panel{padding:17px;margin-bottom:15px}.pwi-panel h2{margin:0 0 5px;font:800 14px Manrope;color:var(--text)}.pwi-panel>p{margin:0 0 15px;color:var(--muted);font-size:10px;line-height:1.6}
+.pwi-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.pwi-chart{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2);min-width:0}.pwi-chart h3{margin:0 0 13px;color:var(--text);font:700 11px Manrope}
+.pwi-bars{display:grid;gap:13px}.pwi-row{display:grid;gap:6px}.pwi-row-top{display:flex;justify-content:space-between;gap:10px;font-size:10px}.pwi-row-top span{color:var(--muted)}.pwi-row-top b{color:var(--text);font-variant-numeric:tabular-nums}.pwi-track{height:8px;border-radius:99px;background:#ffffff12;overflow:hidden}.pwi-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#267a58,#70c99b)}
+.pwi-state{padding:12px 14px;border-radius:10px;background:var(--panel-2);color:var(--muted);font-size:10px;line-height:1.7}.pwi-state.error{border:1px solid #e36e7066;color:#f0a6a6}.pwi-state.warning{border-left:3px solid #c99545}
+.pwi-links{display:flex;gap:15px;flex-wrap:wrap;margin-top:13px}.pwi-links a{color:var(--gold-2);font-size:10px;text-decoration:none}
+.pwi-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;color:var(--muted);font-size:9px}
+@media(max-width:900px){.pwi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.pwi-columns{grid-template-columns:1fr}.pwi-card{padding:12px}.pwi-card strong{font-size:17px}.pwi-panel{padding:13px}}
+</style></head><body><div class="shell">
+<aside class="sidebar" id="sidebar"><div class="brand"><div class="brand-mark">Z</div><div><b>ZUNE</b><span>PREMIUM ADMIN <i>3.0</i></span></div></div><div class="workspace"><span class="online-dot"></span><span>Control Center</span><small id="connectionLabel">Inakagua...</small></div>
+<nav id="mainNav" class="main-nav">
+<div class="nav-caption">OVERVIEW</div><a class="nav-link" href="../index.html">◫ Dashboard</a>
+<div class="nav-caption">CORE ADMIN</div><a class="nav-link" href="users.html">Users</a><a class="nav-link" href="admins.html">Admin Accounts</a><a class="nav-link" href="roles.html">Roles & Permissions</a><a class="nav-link" href="security.html">Security Center</a><a class="nav-link" href="activity-logs.html">Activity Logs</a>
+<div class="nav-caption">MARKETPLACE</div><a class="nav-link" href="sellers.html">Sellers</a><a class="nav-link" href="verification.html">Verification</a><a class="nav-link" href="products.html">Products</a><a class="nav-link" href="categories.html">Categories</a><a class="nav-link" href="orders.html">Orders</a>
+<div class="nav-caption">FINANCIAL</div><a class="nav-link" href="payments.html">Payments</a><a class="nav-link" href="wallets.html">Wallets</a><a class="nav-link" href="withdrawals.html">Withdrawals</a><a class="nav-link" href="commissions.html">Commissions</a>
+<div class="nav-caption">OPERATIONS</div><a class="nav-link" href="notifications.html">Notifications</a><a class="nav-link" href="support.html">Support</a><a class="nav-link" href="disputes.html">Disputes</a><a class="nav-link" href="delivery.html">Delivery</a>
+<div class="nav-caption">INSIGHTS & SYSTEM</div><a class="nav-link" href="analytics.html">Analytics & Reports</a><a class="nav-link" href="marketplace-intelligence.html">Marketplace Intelligence</a><a class="nav-link" href="seller-store-intelligence.html">Seller & Store Intelligence</a><a class="nav-link" href="product-intelligence.html">Product Intelligence</a><a class="nav-link" href="orders-delivery-intelligence.html">Orders & Delivery Intelligence</a><a class="nav-link active" href="payments-wallet-intelligence.html">Payments & Wallet Intelligence</a><a class="nav-link" href="settings.html">Settings</a><a class="nav-link" href="system-health.html">System Health</a>
+</nav><div class="sidebar-bottom"><div class="avatar">ZA</div><div class="admin-mini"><b id="sidebarAdmin">ZUNE Admin</b><small>Administrator</small></div><button id="logoutBtn" class="icon-btn">↪</button></div></aside>
+<main class="main-area"><header class="topbar"><button class="icon-btn mobile-menu" id="menuBtn">☰</button><div class="crumb"><a href="../index.html">ZUNE</a> / <b>Payments & Wallet Intelligence</b></div><div class="top-actions"><span class="live-pill"><i></i> Admin session</span><button class="profile-chip"><span class="avatar small">ZA</span><span id="topAdmin">Administrator</span></button></div></header>
+<section class="page-wrap"><div class="page-heading"><div><p class="eyebrow">ZUNE CONTROL CENTER / FINANCIAL OPERATIONS</p><h1>Payments & Wallet Intelligence</h1><p class="muted">Ufuatiliaji wa malipo, ledger, commissions, wallet liabilities na payouts.</p></div><div class="heading-actions"><button class="btn btn-ghost" id="pwiExport">↓ Export CSV</button></div></div>
+<div class="pwi-toolbar"><div><strong>Kipindi cha uchambuzi</strong><small id="pwiPeriod">Siku 30 zilizopita</small></div><div class="pwi-controls"><select id="pwiRange" aria-label="Kipindi"><option value="7d">Siku 7</option><option value="30d" selected>Siku 30</option><option value="90d">Siku 90</option><option value="month">Mwezi huu</option><option value="lastMonth">Mwezi uliopita</option><option value="all">Tangu mwanzo</option></select><button class="btn btn-primary" id="pwiApply">Tumia</button><button class="btn btn-ghost" id="pwiRefresh">↻</button></div></div>
+<div class="pwi-meta"><span>Chanzo: payment tables · wallets · ledger · withdrawals · commissions</span><span id="pwiFreshness">Inasubiri data...</span></div><div id="pwiError" class="pwi-state error" hidden></div>
+<div id="pwiContent" hidden>
+<div class="pwi-grid">
+<article class="pwi-card"><small>Order payments zilizolipwa (TZS)</small><strong id="pwiOrderPaid">—</strong><span>zune_order_payment_transactions · paid_at</span></article>
+<article class="pwi-card"><small>Verification payments zilizolipwa (TZS)</small><strong id="pwiVerificationPaid">—</strong><span>payment_transactions · verified_at / created_at</span></article>
+<article class="pwi-card"><small>Malipo yaliyorekodiwa (legacy TZS)</small><strong id="pwiLegacyPaid">—</strong><span>payments · payment_status = paid</span></article>
+<article class="pwi-card"><small>Commission iliyorekodiwa (TZS)</small><strong id="pwiCommission">—</strong><span>zune_payment_allocations</span></article>
+<article class="pwi-card"><small>Wallet liabilities (TZS)</small><strong id="pwiWalletBalance">—</strong><span>Snapshot ya wallets.balance</span></article>
+<article class="pwi-card"><small>Withdrawals zinazosubiri (TZS)</small><strong id="pwiWithdrawals">—</strong><span>pending / under review / approved / processing</span></article>
+<article class="pwi-card"><small>Seller net payouts zilizolipwa (TZS)</small><strong id="pwiSellerPayouts">—</strong><span>Allocations · payout_status = paid</span></article>
+<article class="pwi-card"><small>Driver payouts zilizolipwa (TZS)</small><strong id="pwiDriverPayouts">—</strong><span>zune_driver_payment_records</span></article>
+</div>
+<section class="pwi-panel"><h2>Payment & settlement health</h2><p>Hali za miamala, ugawaji wa malipo na madeni ya wallet. Kila chanzo kinaonyeshwa kivyake ili kuepuka kuhesabu malipo mara mbili.</p><div class="pwi-columns">
+<div class="pwi-chart"><h3>Order payment status</h3><div class="pwi-bars" id="pwiOrderStatus"></div></div>
+<div class="pwi-chart"><h3>Verification payment status</h3><div class="pwi-bars" id="pwiVerificationStatus"></div></div>
+<div class="pwi-chart"><h3>Legacy payment status</h3><div class="pwi-bars" id="pwiLegacyStatus"></div></div>
+<div class="pwi-chart"><h3>Seller payout status</h3><div class="pwi-bars" id="pwiSellerPayoutStatus"></div></div>
+<div class="pwi-chart"><h3>Withdrawal requests</h3><div class="pwi-bars" id="pwiWithdrawalStatus"></div></div>
+<div class="pwi-chart"><h3>Wallet ledger entries</h3><div class="pwi-bars" id="pwiWalletLedger"></div></div>
+<div class="pwi-chart"><h3>Payment ledger flow</h3><div class="pwi-bars" id="pwiPaymentLedger"></div></div>
+<div class="pwi-chart"><h3>Commission rules</h3><div class="pwi-bars" id="pwiCommissionRules"></div></div>
+<div class="pwi-chart"><h3>Creator withdrawal status</h3><div class="pwi-bars" id="pwiCreatorStatus"></div></div>
+<div class="pwi-chart"><h3>Driver payout status</h3><div class="pwi-bars" id="pwiDriverStatus"></div></div>
+</div><div class="pwi-links"><a href="payments.html">Fungua Payments Management →</a><a href="wallets.html">Fungua Wallets →</a><a href="withdrawals.html">Fungua Withdrawals →</a><a href="commissions.html">Fungua Commissions →</a></div></section>
+<section class="pwi-panel"><h2>Refund visibility & data integrity</h2><p class="pwi-state warning" id="pwiRefundNotice">Refund requests hazijaunganishwa kwenye ripoti hii: jedwali la refund lina RLS lakini halina sera ya SELECT ya Admin iliyothibitishwa. Ili kulinda taarifa za wateja, ukurasa huu hausomi jedwali hilo wala kubadilisha RLS. Refund metrics zitaongezwa baada ya ruhusa salama kuidhinishwa tofauti.</p><p class="pwi-state" id="pwiDefinitions">Takwimu za malipo ni snapshots za records halisi; kipindi kinatumika kwenye created_at au paid_at kulingana na tukio. Legacy payments, order-payment transactions na verification transactions zinaonyeshwa tofauti, hazijumlishwi kama mapato moja. Wallet balances ni hali ya sasa; withdrawals na ledger entries zinafuata kipindi ulichochagua.</p></section>
+</div><footer class="footer">© 2026 ZUNE PREMIUM ADMIN <span>Authorized administration only.</span></footer></section></main></div><div id="toastHost" class="toast-host"></div></body></html>
