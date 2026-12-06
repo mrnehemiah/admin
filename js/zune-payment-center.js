@@ -168,6 +168,15 @@ async function confirmCod(e){
  catch(e){toast(e.message||'COD confirmation imeshindikana',true);}
  finally{submit.disabled=false;}
 }
+function exportCsv(){
+ const rows=window.__zunePaymentRows||[];
+ const columns=['orderId','orderLabels','buyerId','amount','provider','network','status','reference','date'];
+ const quote=value=>'"'+String(Array.isArray(value)?value.join(' | '):value??'').replace(/"/g,'""')+'"';
+ const csv=[columns.join(','),...rows.map(row=>columns.map(key=>quote(row[key])).join(','))].join('\\r\\n');
+ const blob=new Blob(['\\ufeff',csv],{type:'text/csv;charset=utf-8;'});
+ const url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download='zune-payment-reconciliation.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
 function init(){
  const from=$('zpmDateFrom'),to=$('zpmDateTo');
  if(from&&!from.value)from.value=new Date(Date.now()-30*86400000).toISOString().slice(0,10);
@@ -176,7 +185,7 @@ function init(){
  $('zpmApplyFilters')?.addEventListener('click',load);
  $('zpmSearch')?.addEventListener('input',()=>renderTransactions(window.__zunePaymentRows||[]));
  $('zpmStatusFilter')?.addEventListener('change',()=>renderTransactions(window.__zunePaymentRows||[]));
- $('zpmCodForm')?.addEventListener('submit',confirmCod);
+ $('zpmCodForm')?.addEventListener('submit',confirmCod);\n $('zpmExport')?.addEventListener('click',exportCsv);
  if(location.hash==='#payments')load();
 }
 document.addEventListener('DOMContentLoaded',init);
