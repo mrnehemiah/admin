@@ -95,6 +95,13 @@
     risk.setAttribute('aria-live','polite');
     risk.innerHTML='<div class="risk-head"><div><strong>Operational Risk Intelligence</strong><p>Alama ya uchambuzi inayotokana na security events, RLS, disputes, payout holds, AI errors, health na backup logs.</p></div><div class="risk-score"><strong id="intelRiskScore">—</strong><span id="intelRiskLevel">Inasubiri data</span></div></div><div id="intelRiskFactors" class="risk-factors"><p>Inapakia tathmini…</p></div><small class="risk-disclaimer">Alama hii ni kiashiria cha uendeshaji tu; si hukumu ya udanganyifu na haichukui hatua za moja kwa moja kwenye akaunti, oda au fedha.</small>';
     findings.after(risk);
+
+    const charts=document.createElement('section');
+    charts.id='adminExecutiveCharts';
+    charts.className='admin-executive-charts';
+    charts.innerHTML='<div class="executive-charts-heading"><div><strong>Executive Performance Intelligence</strong><p>Muonekano wa mwenendo wa biashara, fedha na shughuli kwa kutumia rekodi halisi za kipindi ulichochagua.</p></div><small id="intelChartUpdated">Inasubiri data...</small></div><div class="executive-chart-grid"><article class="executive-chart-card"><h3>Ukuaji na matokeo ya kipindi</h3><div id="intelTrendChart" class="intel-chart-list">Inasubiri data...</div></article><article class="executive-chart-card"><h3>Muhtasari wa fedha</h3><div id="intelFinanceChart" class="intel-chart-list">Inasubiri data...</div><small class="executive-chart-note">Kila kipimo kina chanzo tofauti; wallet liability si mapato, na order value si cash iliyopokelewa.</small></article><article class="executive-chart-card"><h3>Mzigo wa shughuli</h3><div id="intelOperationsChart" class="intel-chart-list">Inasubiri data...</div></article></div>';
+    risk.after(charts);
+
     const style=document.createElement('style');
     style.textContent=`
       .admin-intel-filter{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#102c24}
@@ -126,6 +133,24 @@
       .risk-factor{padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#0d261f;color:var(--text);font-size:10px;line-height:1.5}
       .risk-factor b{display:block;margin-bottom:3px;color:var(--gold-2);font-size:9px;text-transform:uppercase}
       .risk-disclaimer{display:block;color:var(--muted);font-size:9px;line-height:1.5}
+
+      .admin-executive-charts{margin:0 0 18px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#0d261f}
+      .executive-charts-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:13px}
+      .executive-charts-heading strong{font:800 14px Manrope;color:var(--gold-2)}
+      .executive-charts-heading p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+      .executive-charts-heading small{color:var(--muted);font-size:9px;text-align:right}
+      .executive-chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+      .executive-chart-card{min-width:0;padding:13px;border:1px solid var(--line);border-radius:11px;background:#102c24}
+      .executive-chart-card h3{margin:0 0 14px;font:700 12px Manrope;color:var(--text)}
+      .intel-chart-list{display:grid;gap:12px;color:var(--muted);font-size:10px}
+      .intel-chart-row{display:grid;gap:6px}
+      .intel-chart-label{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+      .intel-chart-label a{color:#c8d8ce;text-decoration:none;font-size:10px;line-height:1.4}
+      .intel-chart-label a:hover,.intel-chart-label a:focus{color:var(--gold-2);text-decoration:underline}
+      .intel-chart-label strong{flex:none;color:var(--text);font-size:10px;font-variant-numeric:tabular-nums}
+      .intel-chart-track{height:7px;border-radius:20px;background:#ffffff12;overflow:hidden}
+      .intel-chart-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#27845f,#75cda1);transition:width .25s ease}
+      .executive-chart-note{display:block;margin-top:12px;color:var(--muted);font-size:9px;line-height:1.6}
       @media(max-width:900px){.finding-columns{grid-template-columns:1fr}}
       @media(max-width:560px){.risk-factors{grid-template-columns:1fr}.risk-head{align-items:flex-start}}
       @media(max-width:900px){.admin-intel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -143,6 +168,69 @@
 
   function set(id,value){C().setText(id,value??'—');}
   function label(selector,text){const el=document.querySelector(selector);if(el)el.textContent=text;}
+
+  function renderExecutiveCharts(data){
+    const specs=[
+      {
+        id:'intelTrendChart',title:'Ukuaji na matokeo ya kipindi',unit:'rekodi',
+        rows:[
+          {label:'Oda zote',value:data.orders_period,href:'#orders'},
+          {label:'Oda zilizokamilika',value:data.orders_completed_period,href:'#orders'},
+          {label:'Oda zilizofutwa',value:data.orders_cancelled_period,href:'#orders'},
+          {label:'Watumiaji wapya',value:data.users_new_period,href:'#users'},
+          {label:'Seller wapya',value:data.sellers_new_period,href:'#sellers'}
+        ],format:value=>number(value)
+      },
+      {
+        id:'intelFinanceChart',title:'Muhtasari wa fedha (TSh)',unit:'TSh',
+        rows:[
+          {label:'Thamani ya oda zilizokamilika',value:data.gross_completed_orders_period_tzs,href:'#orders'},
+          {label:'Commission iliyoandikwa',value:data.commission_completed_orders_period_tzs,href:'#reports'},
+          {label:'Malipo yaliyorekodiwa kuwa paid',value:data.payments_paid_period_tzs,href:'#payments'},
+          {label:'Wallet liabilities',value:data.wallet_liabilities_tzs,href:'#wallet'},
+          {label:'Withdrawals zinazosubiri',value:data.withdrawals_pending_tzs,href:'#withdrawals'}
+        ],format:value=>money(value)
+      },
+      {
+        id:'intelOperationsChart',title:'Mzigo wa shughuli zinazosubiri',unit:'rekodi',
+        rows:[
+          {label:'Oda zinazosubiri',value:data.orders_pending,href:'#orders'},
+          {label:'Disputes zilizo wazi',value:data.disputes_open,href:'#disputes'},
+          {label:'Support tickets zilizo wazi',value:data.support_open,href:'#support-tickets'},
+          {label:'Deliveries zinazosafirishwa',value:data.deliveries_in_transit,href:'#delivery-operations'},
+          {label:'Delivery payouts zilizo hold',value:data.deliveries_payout_on_hold,href:'#delivery-operations'}
+        ],format:value=>number(value)
+      }
+    ];
+    specs.forEach(spec=>{
+      const host=$(spec.id);if(!host)return;
+      host.replaceChildren();
+      const max=Math.max(0,...spec.rows.map(row=>Number(row.value)||0));
+      spec.rows.forEach(item=>{
+        const row=document.createElement('div');row.className='intel-chart-row';
+        const top=document.createElement('div');top.className='intel-chart-label';
+        const link=document.createElement('a');link.href=item.href;link.textContent=item.label;
+        const value=document.createElement('strong');value.textContent=spec.format(item.value);
+        top.append(link,value);
+        const track=document.createElement('div');track.className='intel-chart-track';track.setAttribute('role','img');
+        track.setAttribute('aria-label',item.label+': '+spec.format(item.value));
+        const fill=document.createElement('span');
+        const amount=Math.max(0,Number(item.value)||0);
+        fill.style.width=(max>0?Math.min(100,(amount/max)*100):0)+'%';
+        track.appendChild(fill);row.append(top,track);host.appendChild(row);
+      });
+    });
+    const generated=$('intelChartUpdated');
+    if(generated)generated.textContent='Chanzo: admin_intelligence_overview · '+new Date(data.generated_at||Date.now()).toLocaleString('sw-TZ');
+  }
+
+  function clearExecutiveCharts(message){
+    ['intelTrendChart','intelFinanceChart','intelOperationsChart'].forEach(id=>{
+      const host=$(id);if(host)host.textContent=message;
+    });
+    const generated=$('intelChartUpdated');if(generated)generated.textContent='Data haijathibitishwa kwa sasa.';
+  }
+
   function render(data,security,from,to){
     set('totalUsers',number(data.users_total));set('totalSellers',number(data.sellers_total));
     set('totalOrders',number(data.orders_total));set('totalProducts',number(data.products_total));
@@ -194,6 +282,7 @@
     const backup=data.latest_backup||{};
     set('intelBackupStatus',backup.status||'Haijulikani');
     set('intelBackupDetail',backup.operation?(backup.operation+' · '+new Date(backup.created_at).toLocaleString('sw-TZ')+(backup.reference?' · '+backup.reference:'')):'Hakuna backup log iliyorekodiwa');
+    renderExecutiveCharts(data);
     const rangeName=state.range==='today'?'Leo':state.range==='yesterday'?'Jana':state.range==='7d'?'Siku 7 zilizopita':state.range==='90d'?'Siku 90 zilizopita':state.range==='month'?'Mwezi huu':state.range==='lastMonth'?'Mwezi uliopita':state.range==='all'?'Tangu mwanzo':state.range==='custom'?'Kipindi maalum':'Siku 30 zilizopita';
     set('adminIntelPeriod',rangeName+' · '+new Date(from).toLocaleDateString('sw-TZ')+' – '+new Date(to).toLocaleDateString('sw-TZ'));
     set('adminIntelFootnote','Thamani ya oda zilizokamilika: '+money(data.gross_completed_orders_period_tzs)+'. Commission iliyoandikwa kwenye oda zilizokamilika: '+money(data.commission_completed_orders_period_tzs)+'. Hizi si uthibitisho wa fedha zilizopokelewa kwenye Admin Wallet.');
@@ -235,6 +324,7 @@
       C().notice('dashboard','Takwimu zimepakiwa kupitia admin_intelligence_overview; thamani ya oda zilizokamilika, malipo yaliyorekodiwa na wallet liabilities vinaonyeshwa tofauti.');
     }catch(e){
       ['totalUsers','totalSellers','totalOrders','totalProducts','totalRevenue','totalCommission','pendingApplications','pendingOrders','openDisputes','openTickets','intelPaidPayments','intelVerificationRevenue','intelWalletLiabilities','intelWithdrawals','intelDeliveries','intelPayoutHolds','intelSecurityAlerts','intelAiErrors','intelRlsDisabled','intelPublicRpc','intelAuthenticatedDefiner','intelAuditEvents','intelAdminCount','intelNewUsers','intelNewSellers','intelPendingVerification','intelPeriodOrders','intelDriverPayouts','intelHealthStatus','intelBackupStatus','intelRiskScore','intelRiskLevel'].forEach(id=>set(id,'—'));
+      clearExecutiveCharts('Takwimu hazipatikani: '+(e.message||e));
       C().notice('dashboard','Admin Intelligence haikuweza kupakia takwimu: '+(e.message||e)+'. Hakuna makadirio ya fallback yatakayoonyeshwa.');
       console.error('Admin Intelligence load failed',e);
     }finally{
