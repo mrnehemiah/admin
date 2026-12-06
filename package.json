@@ -3,6 +3,6 @@
   "version": "3.0.0",
   "private": true,
   "scripts": {
-    "check": "node tests/static-check.js && node tests/admin-mfa-policy.test.mjs && node tests/admin-enterprise-modules.test.mjs"
+    "check": "node tests/static-check.js && node tests/admin-mfa-policy.test.mjs && node tests/admin-enterprise-modules.test.mjs && node tests/finance-rpc.test.mjs"
   }
 }
