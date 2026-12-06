@@ -63,6 +63,10 @@ const sourceSpecs = [
   {
     path: 'supabase/migrations/20261206160000_enterprise_payment_operations.sql',
     required: ['zune_cash_collection_confirmations', 'zune_admin_confirm_cod_collection', 'net_collected_tzs', 'zune_admin_review_dispute', 'zune_admin_payment_audit_feed']
+  },
+  {
+    path: 'supabase/functions/zune-supabase-management/index.ts',
+    required: ['authClient.auth.getUser(bearer)', 'profile.role !== "admin"', 'ZUNE_SUPABASE_MANAGEMENT_TOKEN', 'database/query/read-only', 'adminClient.auth.admin.listUsers', 'adminClient.storage.listBuckets']
   }
 ];
 const forbiddenMfaMarkers = ['getAuthenticatorAssuranceLevel', 'MFA_REQUIRED', 'ensureAal2', 'auth.mfa', 'aal2'];
