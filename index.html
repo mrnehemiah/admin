@@ -198,7 +198,7 @@
           <article class="metric-card"><div class="metric-top"><span>Sellers</span><b class="metric-icon">▣</b></div><strong id="totalSellers">—</strong><small>Wauzaji kwenye mfumo</small></article>
           <article class="metric-card"><div class="metric-top"><span>Orders zote</span><b class="metric-icon">▤</b></div><strong id="totalOrders">—</strong><small>Maagizo ya wateja</small></article>
           <article class="metric-card"><div class="metric-top"><span>Mapato ya mauzo</span><b class="metric-icon">◈</b></div><strong id="totalRevenue">TZS —</strong><small>Jumla ya mauzo</small></article>
-          <article class="metric-card"><div class="metric-top"><span>Commission ya ZUNE</span><b class="metric-icon">％</b></div><strong id="totalCommission">TZS —</strong><small>Commission ya 3%</small></article>
+          <article class="metric-card"><div class="metric-top"><span>Commission ya ZUNE</span><b class="metric-icon">％</b></div><strong id="totalCommission">TZS —</strong><small>Seller rate: <strong id="zcmDashboardSellerRate">—</strong></small></article>
           <article class="metric-card"><div class="metric-top"><span>Maombi yanayosubiri</span><b class="metric-icon">◷</b></div><strong id="pendingApplications">—</strong><small>Yanahitaji hatua</small></article>
         </div>
         <div class="dashboard-grid">
@@ -536,12 +536,12 @@
 <div id="zdpNotice" class="notice-box" hidden></div><p class="zdp-muted" id="zdpUpdated">Data itasasishwa baada ya kufungua sehemu hii.</p>
 <div class="table-wrap"><table><thead><tr><th>Delivery</th><th>Dereva</th><th>Ada ya delivery</th><th>Mapato ghafi ya dereva</th><th>Makato ya Admin</th><th>Net payout</th><th>Njia</th><th>Status</th><th>Transaction ID</th><th>Kitendo</th></tr></thead><tbody id="zdpDeliveryRows"><tr><td colspan="10" class="empty-state">Inasubiri taarifa...</td></tr></tbody></table></div>
 <h3 style="margin:22px 0 10px">Historia ya malipo ya madereva</h3><div class="table-wrap"><table><thead><tr><th>Delivery</th><th>Dereva</th><th>Kiasi</th><th>Makato</th><th>Net</th><th>Njia</th><th>Status</th><th>Transaction ID</th><th>Tarehe</th></tr></thead><tbody id="zdpHistoryRows"><tr><td colspan="9" class="empty-state">Inasubiri taarifa...</td></tr></tbody></table></div>
-<p class="zdp-muted">Kuweka status ya “Imelipwa” ni uthibitisho wa Admin kuwa fedha zimetumwa tayari. Makato ya delivery ni 3% ya moja kwa moja na huingia Admin Wallet baada ya malipo kuthibitishwa. Delivery yenye mgogoro wazi husimamisha malipo mpaka mgogoro utatuliwe. Mfumo huu hauanzi kutuma pesa moja kwa moja; malipo ya simu yanahitaji API ya mtoa huduma.</p>
+<p class="zdp-muted">Kuweka status ya “Imelipwa” ni uthibitisho wa Admin kuwa fedha zimetumwa tayari. Makato ya delivery hukokotolewa kwa kiwango cha Driver Commission kinachoonyeshwa kutoka Supabase na huingia Admin Wallet baada ya malipo kuthibitishwa. Delivery yenye mgogoro wazi husimamisha malipo mpaka mgogoro utatuliwe. Mfumo huu hauanzi kutuma pesa moja kwa moja; malipo ya simu yanahitaji API ya mtoa huduma.</p>
 </section>
 <div class="zdp-modal" id="zdpModal" hidden><div class="zdp-card" role="dialog" aria-modal="true" aria-labelledby="zdpModalTitle"><div class="panel-heading"><div><h3 id="zdpModalTitle">Rekodi malipo ya dereva</h3><p id="zdpModalDelivery"></p></div><button class="secondary-btn" id="zdpClose" type="button">✕</button></div>
 <form id="zdpForm"><div class="zdp-grid">
 <div class="zdp-field"><label for="zdpAmount">Kiasi cha dereva (TZS)</label><input id="zdpAmount" type="number" min="1" step="0.01" required></div>
-<div class="zdp-field"><label for="zdpDeduction">Commission ya delivery fee · TZS</label><input id="zdpDeduction" type="number" min="0" step="0.01" value="0" readonly required><small class="zdp-muted">Kiwango kinachotumika: <strong id="zdpDriverRate">3%</strong>. Hukokotolewa kwa delivery fee na kuingizwa Admin Wallet baada ya payout kuthibitishwa.</small></div>
+<div class="zdp-field"><label for="zdpDeduction">Commission ya delivery fee · TZS</label><input id="zdpDeduction" type="number" min="0" step="0.01" value="0" readonly required><small class="zdp-muted">Kiwango kinachotumika: <strong id="zdpDriverRate">—</strong>. Hukokotolewa kwa delivery fee na kuingizwa Admin Wallet baada ya payout kuthibitishwa.</small></div>
 <div class="zdp-field"><label for="zdpMethod">Njia ya malipo</label><select id="zdpMethod" required><option value="manual">Manual / Cash</option><option value="mpesa">M-Pesa</option><option value="airtel_money">Airtel Money</option><option value="mixx_by_yas">Mixx by Yas</option><option value="halopesa">HaloPesa</option><option value="bank">Benki</option><option value="cash">Cash</option></select></div>
 <div class="zdp-field"><label for="zdpPhone">Namba ya malipo</label><input id="zdpPhone" type="tel" maxlength="30" placeholder="07..."></div>
 <div class="zdp-field"><label for="zdpReference">Transaction ID / Reference</label><input id="zdpReference" maxlength="120" placeholder="Namba ya muamala"></div>
@@ -570,8 +570,8 @@
         <div class="panel commission-rules-panel">
           <div class="panel-heading"><div><p class="eyebrow">ADMIN RATE CONTROL</p><h3>Badilisha commission rates</h3><p class="muted">Seller commission na Driver commission vina viwango tofauti. Mabadiliko mapya yanatumika kwa oda na payout zitakazoshughulikiwa baada ya muda wa kuanza; rekodi za zamani hazibadilishwi.</p></div></div>
           <div class="commission-editor-grid">
-            <label class="commission-editor-field" for="zcmSellerRateInput"><span>Seller Commission (%)</span><input id="zcmSellerRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="3"><small>Hukokotolewa kwenye thamani ya bidhaa/mauzo ya oda.</small></label>
-            <label class="commission-editor-field" for="zcmDriverRateInput"><span>Driver Commission (%)</span><input id="zcmDriverRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="3"><small>Hukokotolewa kwenye delivery fee, si thamani ya bidhaa.</small></label>
+            <label class="commission-editor-field" for="zcmSellerRateInput"><span>Seller Commission (%)</span><input id="zcmSellerRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value=""><small>Hukokotolewa kwenye thamani ya bidhaa/mauzo ya oda.</small></label>
+            <label class="commission-editor-field" for="zcmDriverRateInput"><span>Driver Commission (%)</span><input id="zcmDriverRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value=""><small>Hukokotolewa kwenye delivery fee, si thamani ya bidhaa.</small></label>
           </div>
           <div class="commission-editor-actions"><span class="muted">Kila mabadiliko huhifadhiwa kwenye Admin Settings Audit.</span><button class="primary-btn" id="saveCommissionRatesBtn" type="button">Hifadhi viwango</button></div>
         </div>
@@ -634,7 +634,7 @@
         <label><input type="checkbox" data-audit-item="orders"><span><strong>Orders na delivery</strong><small>Oda, cancellations, status transitions na delivery proof</small></span></label>
         <label><input type="checkbox" data-audit-item="payments"><span><strong>Payments</strong><small>References, manual payments, COD na provider reconciliation</small></span></label>
         <label><input type="checkbox" data-audit-item="wallet"><span><strong>Wallet na ledger</strong><small>Salio, miamala, refunds na withdrawals</small></span></label>
-        <label><input type="checkbox" data-audit-item="commission"><span><strong>Commission</strong><small>Hesabu za commission ya 3% na settlement</small></span></label>
+        <label><input type="checkbox" data-audit-item="commission"><span><strong>Commission</strong><small>Hesabu za commission kulingana na viwango vinavyotumika na settlement</small></span></label>
         <label><input type="checkbox" data-audit-item="disputes"><span><strong>Disputes na refunds</strong><small>Malalamiko, maamuzi, ushahidi na marejesho</small></span></label>
         <label><input type="checkbox" data-audit-item="security"><span><strong>Usalama na access</strong><small>RLS, admin roles, RPC permissions na sessions</small></span></label>
         <label><input type="checkbox" data-audit-item="logs"><span><strong>Audit trail</strong><small>Vitendo vya Admin, matukio hatarishi na ufuatiliaji</small></span></label>
