@@ -59,30 +59,30 @@
     panel.id='adminIntelligenceMetrics';
     panel.className='admin-intel-grid';
     panel.innerHTML=`
-      <article><span>Malipo yaliyorekodiwa kuwa yamelipwa</span><strong id="intelPaidPayments">—</strong><small>Chanzo: payments table</small></article>
-      <article><span>Verification fees zilizolipwa</span><strong id="intelVerificationRevenue">—</strong><small>Chanzo: payment transactions</small></article>
-      <article><span>Wallet liabilities</span><strong id="intelWalletLiabilities">—</strong><small>Salio la wallets za watumiaji</small></article>
+      <article><span>Malipo yaliyorekodiwa kuwa yamelipwa</span><strong id="intelPaidPayments">—</strong><small>payments.created_at · kipindi kilichochaguliwa</small></article>
+      <article><span>Verification fees zilizolipwa</span><strong id="intelVerificationRevenue">—</strong><small>verified_at au created_at · kipindi</small></article>
+      <article><span>Wallet liabilities</span><strong id="intelWalletLiabilities">—</strong><small>Salio la sasa · si kipimo cha kipindi</small></article>
       <article><span>Withdrawals zinazosubiri</span><strong id="intelWithdrawals">—</strong><small id="intelWithdrawalsAmount">—</small></article>
-      <article><span>Deliveries zinazosafirishwa</span><strong id="intelDeliveries">—</strong><small>Oda zilizo in_transit</small></article>
-      <article><span>Delivery payouts zimesimamishwa</span><strong id="intelPayoutHolds">—</strong><small>Mgogoro wa oda</small></article>
-      <article><span>Security alerts (siku 7)</span><strong id="intelSecurityAlerts">—</strong><small>Severity: high / critical</small></article>
+      <article><span>Deliveries zinazosafirishwa</span><strong id="intelDeliveries">—</strong><small>Hali ya sasa · si kipimo cha kipindi</small></article>
+      <article><span>Delivery payouts zimesimamishwa</span><strong id="intelPayoutHolds">—</strong><small>Hali ya sasa · payout on hold</small></article>
+      <article><span>Security alerts (siku 7)</span><strong id="intelSecurityAlerts">—</strong><small>Matukio ya siku 7 zilizopita</small></article>
       <article><span>AI errors (siku 30)</span><strong id="intelAiErrors">—</strong><small id="intelAiUsage">—</small></article>
       <article><span>Public tables bila RLS</span><strong id="intelRlsDisabled">—</strong><small id="intelRlsCoverage">—</small></article>
       <article><span>Public SECURITY DEFINER RPCs</span><strong id="intelPublicRpc">—</strong><small>Functions zinazoweza kuitwa na anon</small></article>
       <article><span>Authenticated SECURITY DEFINER RPCs</span><strong id="intelAuthenticatedDefiner">—</strong><small>Review internal Admin/owner guards</small></article>
       <article><span>Admin audit events (siku 7)</span><strong id="intelAuditEvents">—</strong><small>Matukio yaliyorekodiwa</small></article>
       <article><span>Admin Mkuu accounts</span><strong id="intelAdminCount">—</strong><small id="intelAdminInvariant">—</small></article>
-      <article><span>Watumiaji wapya</span><strong id="intelNewUsers">—</strong><small>Waliojisajili ndani ya kipindi</small></article>
-      <article><span>Seller wapya</span><strong id="intelNewSellers">—</strong><small>Maombi ya seller ndani ya kipindi</small></article>
-      <article><span>Maombi ya verification</span><strong id="intelPendingVerification">—</strong><small>Yanayosubiri ukaguzi</small></article>
+      <article><span>Watumiaji wapya</span><strong id="intelNewUsers">—</strong><small>created_at ndani ya kipindi</small></article>
+      <article><span>Seller wapya</span><strong id="intelNewSellers">—</strong><small>Akaunti za vendor · created_at ndani ya kipindi</small></article>
+      <article><span>Maombi ya verification</span><strong id="intelPendingVerification">—</strong><small>Hali ya sasa · si kipimo cha kipindi</small></article>
       <article><span>Oda za kipindi</span><strong id="intelPeriodOrders">—</strong><small id="intelOrderOutcomes">—</small></article>
-      <article><span>Malipo ya dereva</span><strong id="intelDriverPayouts">—</strong><small>Net payouts zilizothibitishwa</small></article>
+      <article><span>Malipo ya dereva</span><strong id="intelDriverPayouts">—</strong><small>paid_at ndani ya kipindi</small></article>
       <article><span>System health</span><strong id="intelHealthStatus">—</strong><small id="intelHealthDetail">Hakuna health check iliyorekodiwa</small></article>
       <article><span>Backup status</span><strong id="intelBackupStatus">—</strong><small id="intelBackupDetail">Hakuna backup log iliyorekodiwa</small></article>`;
     filter.after(panel);
     const note=document.createElement('p');note.className='admin-intel-footnote';
     note.id='adminIntelFootnote';
-    note.textContent='Takwimu za fedha zimegawanywa: thamani ya oda zilizokamilika si sawa na malipo yaliyothibitishwa, na wallet liability si mapato ya ZUNE.';
+    note.textContent='Msingi wa tarehe: oda na commission hapa huchujwa kwa orders.created_at, kisha status=completed; si tarehe ya kukamilika. Payments hutumia payments.created_at; verification hutumia verified_at au created_at. Wallet, withdrawals, delivery na health ni hali/rekodi za sasa; Security ni siku 7 na AI ni siku 30.';
     panel.after(note);
     const findings=document.createElement('section');
     findings.id='adminSecurityFindings';
@@ -184,10 +184,10 @@
       {
         id:'intelFinanceChart',title:'Muhtasari wa fedha (TSh)',unit:'TSh',
         rows:[
-          {label:'Thamani ya oda zilizokamilika',value:data.gross_completed_orders_period_tzs,href:'#orders'},
-          {label:'Commission iliyoandikwa',value:data.commission_completed_orders_period_tzs,href:'#reports'},
+          {label:'Thamani ya oda zilizoundwa kipindi hiki na zenye status completed',value:data.gross_completed_orders_period_tzs,href:'#orders'},
+          {label:'Commission (created in period, completed status)',value:data.commission_completed_orders_period_tzs,href:'#reports'},
           {label:'Malipo yaliyorekodiwa kuwa paid',value:data.payments_paid_period_tzs,href:'#payments'},
-          {label:'Wallet liabilities',value:data.wallet_liabilities_tzs,href:'#wallet'},
+          {label:'Wallet liabilities (current balance)',value:data.wallet_liabilities_tzs,href:'#payments'},
           {label:'Withdrawals zinazosubiri',value:data.withdrawals_pending_tzs,href:'#withdrawals'}
         ],format:value=>money(value)
       },
@@ -283,7 +283,7 @@
     if(sellerPeriodNote)sellerPeriodNote.textContent='Akaunti za seller zilizoundwa ndani ya kipindi';
     set('intelPendingVerification',number(data.verifications_pending));
     set('intelPeriodOrders',number(data.orders_period));
-    set('intelOrderOutcomes',number(data.orders_completed_period)+' completed · '+number(data.orders_cancelled_period)+' cancelled');
+    set('intelOrderOutcomes',number(data.orders_completed_period)+' completed · '+number(data.orders_cancelled_period)+' cancelled (kati ya oda zilizoundwa kipindi hiki)');
     set('intelDriverPayouts',money(data.driver_payouts_paid_period_tzs));
     const latestHealth=data.latest_health_check||{};
     set('intelHealthStatus',latestHealth.status||'Haijulikani');
