@@ -152,7 +152,9 @@ async function load(){
   const activeRules=commissionRules.filter(r=>r.is_active&&new Date(r.effective_from).getTime()<=now&&(!r.effective_until||new Date(r.effective_until).getTime()>now));
   const globalRule=activeRules.filter(r=>r.scope==='global'&&!r.scope_id).sort((a,b)=>new Date(b.effective_from)-new Date(a.effective_from))[0];
   const driverRule=activeRules.filter(r=>r.scope==='driver'&&!r.scope_id).sort((a,b)=>new Date(b.effective_from)-new Date(a.effective_from))[0];
-  if($('zcmGlobalRate'))$('zcmGlobalRate').textContent=globalRule?(Number(globalRule.rate)*100).toFixed(2)+'%':'Haijawekwa';
+  const sellerRateLabel=globalRule?(Number(globalRule.rate)*100).toFixed(2)+'%':'Haijawekwa';
+  if($('zcmGlobalRate'))$('zcmGlobalRate').textContent=sellerRateLabel;
+  if($('zcmDashboardSellerRate'))$('zcmDashboardSellerRate').textContent=sellerRateLabel;
   if($('zcmSellerRateInput'))$('zcmSellerRateInput').value=globalRule?(Number(globalRule.rate)*100).toFixed(2):'';
   if($('zcmDriverRateInput'))$('zcmDriverRateInput').value=driverRule?(Number(driverRule.rate)*100).toFixed(2):'';
   const scopeRank={seller:0,driver:1,category:2,global:3};
