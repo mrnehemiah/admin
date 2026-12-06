@@ -33,8 +33,27 @@
   function renderControls(rows) {
     const host=$('dangerSystemControls'); if(!host)return;
     const map=new Map((Array.isArray(rows)?rows:[]).map(x=>[x.module,x]));
-    host.innerHTML=modules.map(m=>{const r=map.get(m.key),on=r?.enabled!==false;return `<article class="danger-control-card"><div class="danger-control-head"><div><h4>${esc(m.title)}</h4><p>${esc(m.description)}</p></div><span class="metric-icon">⚠</span></div><span class="danger-control-status ${on?'':'locked'}">${on?'OPEN · ACTIVE':'LOCKED'}</span><button class="${on?'danger-btn':'primary-btn'}" type="button" data-danger-module="${esc(m.key)}" data-enabled="${on}">${on?'Lock system':'Unlock system'}</button><p style="margin-top:8px">${r?.updated_at?'Imesasishwa: '+esc(new Date(r.updated_at).toLocaleString('sw-TZ')):'Hali ya awali'}</p></article>`;}).join('');
-    host.querySelectorAll('[data-danger-module]').forEach(b=>b.addEventListener('click',()=>toggleSystem(b.dataset.dangerModule,b.dataset.enabled==='true')));
+    const missing=modules.filter(m=>!map.has(m.key));
+    host.innerHTML=modules.map(m=>{
+      const r=map.get(m.key),known=typeof r?.enabled==='boolean',on=r?.enabled===true;
+      const status=known?(on?'OPEN · ACTIVE':'LOCKED'):'UNKNOWN · NOT VERIFIED';
+      const statusClass=known?(on?'':'locked'):'danger-status-unknown';
+      return `<article class="danger-control-card"><div class="danger-control-head"><div><h4>${esc(m.title)}</h4><p>${esc(m.description)}</p></div><span class="metric-icon">⚠</span></div><span class="danger-control-status ${statusClass}">${status}</span><button class="${known?(on?'danger-btn':'primary-btn'):'secondary-btn'}" type="button" data-danger-module="${esc(m.key)}" data-enabled="${on}" ${known?'':'disabled'}>${known?(on?'Lock system':'Unlock system'):'Status unavailable'}</button><p style="margin-top:8px">${r?.updated_at?'Imesasishwa: '+esc(new Date(r.updated_at).toLocaleString('sw-TZ')):'Hakuna uthibitisho wa hali'}</p><p style="margin-top:4px">${r?.reason?'Sababu: '+esc(r.reason):''}</p></article>`;
+    }).join('');
+    const stamp=$('dangerControlsUpdatedAt');
+    if(stamp)stamp.textContent=missing.length?'Onyo: '+missing.map(m=>m.title).join(', ')+' hazijathibitishwa; vitufe vimezimwa.':'Hali zote 4 zimethibitishwa na backend · '+new Date().toLocaleString('sw-TZ');
+    host.querySelectorAll('[data-danger-module]:not(:disabled)').forEach(b=>b.addEventListener('click',()=>toggleSystem(b.dataset.dangerModule,b.dataset.enabled==='true')));
+  }
+  function renderAuditHistory(rows){
+    const host=$('dangerAuditHistory');if(!host)return;
+    if(!Array.isArray(rows)||!rows.length){host.innerHTML='<div class="empty-state">Hakuna matukio ya Danger Zone yaliyopatikana.</div>';return;}
+    host.innerHTML='<table class="danger-audit-table"><thead><tr><th>Muda</th><th>Kitendo</th><th>Target</th><th>Sababu</th><th>Matokeo</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.created_at?new Date(r.created_at).toLocaleString('sw-TZ'):'—')+'</td><td>'+esc(String(r.action||'—').replaceAll('_',' '))+'</td><td>'+esc((r.target_type||'—')+' · '+(r.target_id||'—'))+'</td><td><div class="danger-audit-reason">'+esc(r.reason||'—')+'</div></td><td>'+esc(r.result||'—')+'</td></tr>').join('')+'</tbody></table>';
+  }
+  async function loadAuditHistory(){
+    const host=$('dangerAuditHistory');if(!host)return;
+    host.innerHTML='<div class="empty-state">Inapakia historia ya vitendo...</div>';
+    try{await ensureAdminSession();const result=await invokeDanger({action:'audit_history'});if(!result?.success)throw new Error('Audit history haikupatikana.');renderAuditHistory(result.entries||[]);}
+    catch(e){host.innerHTML='<div class="notice-box">Historia haikuweza kuthibitishwa: '+esc(e.message||'Request failed.')+'</div>';console.error('Danger Zone audit history:',e);}
   }
   async function toggleSystem(key,on){
     const m=modules.find(x=>x.key===key);if(!m)return;
@@ -59,7 +78,7 @@
     const pageToggle=$('dangerSelectPage');if(pageToggle)pageToggle.checked=searchResults.length>0&&searchResults.every(x=>selectedTargets.some(t=>t.id===x.id&&t.type===x.type));
     if(bulk)bulk.hidden=selectedTargets.length===0;
     syncLifecycleActions();
-    if(pager)pager.hidden=total<=50;
+    if(pager)pager.hidden=!currentListHasMore&&currentListPage===0&&total<=50;
     $('dangerPreviousPageBtn').disabled=currentListPage===0;
     $('dangerNextPageBtn').disabled=!currentListHasMore;
     $('dangerPreviewSelectedBtn').textContent='Kagua zilizochaguliwa ('+selectedTargets.length+')';
@@ -174,6 +193,7 @@
   }
   document.addEventListener('DOMContentLoaded',()=>{
     $('refreshDangerControlsBtn')?.addEventListener('click',loadControls);
+    $('refreshDangerAuditBtn')?.addEventListener('click',loadAuditHistory);
     $('dangerEntityType')?.addEventListener('change',()=>{selectedTargets=[];currentPreview=null;loadEntityList(0);});
     $('dangerRefreshListBtn')?.addEventListener('click',()=>loadEntityList(0));
     $('dangerEntitySearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadEntityList(0);}});
