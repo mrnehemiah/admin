@@ -26,8 +26,11 @@ for (const file of files) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (result.status !== 0) {
     failed += 1;
-    process.stderr.write('\nSyntax error: ' + path.relative(root, file) + '\n');
-    process.stderr.write(result.stderr || result.stdout || 'Node syntax check failed.\n');
+    process.stderr.write('
+Syntax error: ' + path.relative(root, file) + '
+');
+    process.stderr.write(result.stderr || result.stdout || 'Node syntax check failed.
+');
   }
 }
 
@@ -71,36 +74,56 @@ for (const spec of sourceSpecs) {
   const fullPath = path.join(root, spec.path);
   if (!fs.existsSync(fullPath)) {
     failed += 1;
-    process.stderr.write('\nRequired security source missing: ' + spec.path + '\n');
+    process.stderr.write('
+Required security source missing: ' + spec.path + '
+');
     continue;
   }
   const source = fs.readFileSync(fullPath, 'utf8');
   for (const marker of forbiddenMfaMarkers) {
     if (source.toLowerCase().includes(marker.toLowerCase())) {
       failed += 1;
-      process.stderr.write('\nUnexpected MFA gate marker "' + marker + '" remains in ' + spec.path + '.\n');
+      process.stderr.write('
+Unexpected MFA gate marker "' + marker + '" remains in ' + spec.path + '.
+');
     }
   }
   for (const marker of spec.required) {
     if (!source.includes(marker)) {
       failed += 1;
-      process.stderr.write('\nRequired Admin authorization marker "' + marker + '" missing from ' + spec.path + '.\n');
+      process.stderr.write('
+Required Admin authorization marker "' + marker + '" missing from ' + spec.path + '.
+');
     }
   }
 }
 
 const adminHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const emailTest = fs.readFileSync(path.join(root, 'js/email-test.js'), 'utf8');\nfor (const marker of ['zpmCodForm', 'zpmRefunds', 'zpmDisputes', 'zpmProviderRows', 'zpmManualRows']) {\n  if (!adminHtml.includes(marker)) {\n    failed += 1;\n    process.stderr.write('\\nPayment operations UI marker missing: ' + marker + '.\\n');\n  }\n}\n
+const emailTest = fs.readFileSync(path.join(root, 'js/email-test.js'), 'utf8');
+for (const marker of ['zpmCodForm', 'zpmRefunds', 'zpmDisputes', 'zpmProviderRows', 'zpmManualRows']) {
+  if (!adminHtml.includes(marker)) {
+    failed += 1;
+    process.stderr.write('\
+Payment operations UI marker missing: ' + marker + '.\
+');
+  }
+}
+
 for (const [name, source] of [['index.html', adminHtml], ['js/email-test.js', emailTest]]) {
   if (source.includes('AAL2')) {
     failed += 1;
-    process.stderr.write('\nStale AAL2 copy remains in ' + name + '.\n');
+    process.stderr.write('
+Stale AAL2 copy remains in ' + name + '.
+');
   }
 }
 
 if (failed) {
-  process.stderr.write('\nValidation failed: ' + failed + ' issue(s) across ' + files.length + ' JavaScript files.\n');
+  process.stderr.write('
+Validation failed: ' + failed + ' issue(s) across ' + files.length + ' JavaScript files.
+');
   process.exitCode = 1;
 } else {
-  process.stdout.write('Validated ' + files.length + ' JavaScript files and ZUNE no-2FA Admin authorization policy successfully.\n');
+  process.stdout.write('Validated ' + files.length + ' JavaScript files and ZUNE no-2FA Admin authorization policy successfully.
+');
 }
