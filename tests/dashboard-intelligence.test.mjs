@@ -14,3 +14,4 @@ assert.ok(html.includes("Admin Mkuu invariant"), "security summary must not labe
 assert.ok(html.includes("RLS coverage"), "security summary must use an accurate RLS label");
 
 console.log("ZUNE Dashboard Intelligence checks passed.");
+
