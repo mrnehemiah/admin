@@ -50,7 +50,7 @@ function openModal(id){
  const d=deliveries.find(x=>x.id===id);if(!d)return;if(d.payout_status==='on_hold_dispute'){toast('Malipo yamesimamishwa kwa mgogoro wa oda mpaka Admin autatue.','warning');return;}const p=payments.find(x=>x.delivery_id===id);if(p?.status==='paid'){toast('Malipo yaliyokamilika yamefungwa na hayawezi kuhaririwa. Tumia utaratibu rasmi wa marekebisho.','warning');return;}const dr=drivers.find(x=>x.user_id===d.assigned_driver_id)||{};active=d;
  $('zdpModalTitle').textContent=(p?'Hariri malipo':'Weka malipo')+' · '+(dr.full_name||'Dereva');
  $('zdpModalDelivery').textContent='Delivery '+id+' · Ada ya delivery: '+money(d.delivery_fee);
- $('zdpAmount').value=p?.amount??d.driver_payout_amount??'';$('zdpDeduction').value=(p?.deduction??driverCommission(d.delivery_fee)).toFixed(2);$('zdpDeduction').readOnly=true;$('zdpDriverRate').textContent=(driverRate*100).toFixed(2)+'%';
+ $('zdpAmount').value=p?.amount??d.driver_payout_amount??'';$('zdpDeduction').value=driverCommission(d.delivery_fee).toFixed(2);$('zdpDeduction').readOnly=true;$('zdpDriverRate').textContent=(driverRate*100).toFixed(2)+'%';
  $('zdpMethod').value=p?.payment_method||'manual';$('zdpPhone').value=p?.payment_phone||dr.phone_number||'';
  $('zdpReference').value=p?.transaction_reference||'';$('zdpStatus').value=p?.status||'pending';
  $('zdpReason').value='';$('zdpPaidConfirm').checked=false;$('zdpPaidConfirmWrap').hidden=$('zdpStatus').value!=='paid';
