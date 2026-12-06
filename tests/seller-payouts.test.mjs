@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261206173000_zune_seller_payout_workflow.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261206170300_zune_seller_payout_workflow.sql", import.meta.url), "utf8");
 const center = readFileSync(new URL("../js/zune-payment-center.js", import.meta.url), "utf8");
 const sidebar = readFileSync(new URL("../js/zune-finance-sidebar.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
