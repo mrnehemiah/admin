@@ -172,8 +172,8 @@ function exportCsv(){
  const rows=window.__zunePaymentRows||[];
  const columns=['orderId','orderLabels','buyerId','amount','provider','network','status','reference','date'];
  const quote=value=>'"'+String(Array.isArray(value)?value.join(' | '):value??'').replace(/"/g,'""')+'"';
- const csv=[columns.join(','),...rows.map(row=>columns.map(key=>quote(row[key])).join(','))].join('\\r\\n');
- const blob=new Blob(['\\ufeff',csv],{type:'text/csv;charset=utf-8;'});
+ const csv=[columns.join(','),...rows.map(row=>columns.map(key=>quote(row[key])).join(','))].join('\r\n');
+ const blob=new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download='zune-payment-reconciliation.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
 }
