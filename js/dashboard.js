@@ -249,27 +249,32 @@
     set('intelSecurityAlerts',number(data.security_events_critical_7d));
     set('intelAiErrors',number(data.ai_errors_30d));
     set('intelAiUsage',number(data.ai_requests_30d)+' requests · '+money(data.ai_estimated_cost_30d)+' estimated cost');
-    set('intelRlsDisabled',number(security.public_tables_rls_disabled));
-    set('intelRlsCoverage',number(security.public_tables_total)+' public tables · '+number(security.public_tables_rls_enabled_no_policy)+' RLS bila policy (hakiki grants na bypass)');
-    set('intelPublicRpc',number(security.public_security_definer_anon_count));
-    set('intelAuthenticatedDefiner',number(security.authenticated_security_definer_count));
-    const fillFindings=(id,items,format)=>{const list=$(id);if(!list)return;list.replaceChildren();const values=Array.isArray(items)?items:[];if(!values.length){const li=document.createElement('li');li.textContent='Hakuna rekodi';list.appendChild(li);return;}values.forEach(item=>{const li=document.createElement('li');li.textContent=format(item);list.appendChild(li);});};
-    fillFindings('intelRlsOffList',security.public_tables_rls_disabled_names,name=>String(name));
-    fillFindings('intelRlsNoPolicyList',security.public_tables_rls_no_policy_names,name=>String(name));
-    fillFindings('intelAnonRpcList',security.public_security_definer_anon_functions,item=>item.name+'('+item.arguments+')');
-    const score=Math.max(0,Math.min(100,Number(security.risk_score??0)));
-    set('intelRiskScore',score+'/100');
-    set('intelRiskLevel',String(security.risk_level||'unknown').toUpperCase());
-    const factors=$('intelRiskFactors');
-    if(factors){
-      factors.replaceChildren();
-      const entries=Array.isArray(security.risk_factors)?security.risk_factors:[];
-      if(!entries.length){const p=document.createElement('p');p.textContent='Hakuna risk factor iliyoripotiwa na vipimo vya sasa.';factors.appendChild(p);}
-      entries.forEach(item=>{const card=document.createElement('div');card.className='risk-factor';const b=document.createElement('b');b.textContent=String(item.severity||'info')+' · '+String(item.code||'signal');const body=document.createElement('span');body.textContent=String(item.message||'Signal imegunduliwa')+(item.count!=null?' · '+number(item.count):'');card.append(b,body);factors.appendChild(card);});
+    if(security){
+      set('intelRlsDisabled',number(security.public_tables_rls_disabled));
+      set('intelRlsCoverage',number(security.public_tables_total)+' public tables · '+number(security.public_tables_rls_enabled_no_policy)+' RLS bila policy (hakiki grants na bypass)');
+      set('intelPublicRpc',number(security.public_security_definer_anon_count));
+      set('intelAuthenticatedDefiner',number(security.authenticated_security_definer_count));
+      const fillFindings=(id,items,format)=>{const list=$(id);if(!list)return;list.replaceChildren();const values=Array.isArray(items)?items:[];if(!values.length){const li=document.createElement('li');li.textContent='Hakuna rekodi';list.appendChild(li);return;}values.forEach(item=>{const li=document.createElement('li');li.textContent=format(item);list.appendChild(li);});};
+      fillFindings('intelRlsOffList',security.public_tables_rls_disabled_names,name=>String(name));
+      fillFindings('intelRlsNoPolicyList',security.public_tables_rls_no_policy_names,name=>String(name));
+      fillFindings('intelAnonRpcList',security.public_security_definer_anon_functions,item=>item.name+'('+item.arguments+')');
+      const score=Math.max(0,Math.min(100,Number(security.risk_score??0)));
+      set('intelRiskScore',score+'/100');
+      set('intelRiskLevel',String(security.risk_level||'unknown').toUpperCase());
+      const factors=$('intelRiskFactors');
+      if(factors){
+        factors.replaceChildren();
+        const entries=Array.isArray(security.risk_factors)?security.risk_factors:[];
+        if(!entries.length){const p=document.createElement('p');p.textContent='Hakuna risk factor iliyoripotiwa na vipimo vya sasa.';factors.appendChild(p);}
+        entries.forEach(item=>{const card=document.createElement('div');card.className='risk-factor';const heading=document.createElement('b');heading.textContent=String(item.severity||'info')+' · '+String(item.code||'signal');const body=document.createElement('span');body.textContent=String(item.message||'Signal imegunduliwa')+(item.count!=null?' · '+number(item.count):'');card.append(heading,body);factors.appendChild(card);});
+      }
+      set('intelAuditEvents',number(security.admin_audit_events_7d));
+      set('intelAdminCount',number(security.admin_accounts_count));
+      set('intelAdminInvariant',security.single_admin_ok?'Single Admin Mkuu invariant: OK':'Single Admin Mkuu invariant: ATTENTION');
+    }else{
+      ['intelRlsDisabled','intelRlsCoverage','intelPublicRpc','intelAuthenticatedDefiner','intelRiskScore','intelRiskLevel','intelAuditEvents','intelAdminCount','intelAdminInvariant'].forEach(id=>set(id,'Haijapatikana'));
+      ['intelRlsOffList','intelRlsNoPolicyList','intelAnonRpcList','intelRiskFactors'].forEach(id=>{const host=$(id);if(host)host.textContent='Taarifa za usalama hazijapatikana.';});
     }
-    set('intelAuditEvents',number(security.admin_audit_events_7d));
-    set('intelAdminCount',number(security.admin_accounts_count));
-    set('intelAdminInvariant',security.single_admin_ok?'Single Admin Mkuu invariant: OK':'Single Admin Mkuu invariant: ATTENTION');
     set('intelNewUsers',number(data.users_new_period));
     set('intelNewSellers',number(data.sellers_new_period));\n    const sellerPeriodNote=$('intelNewSellers')?.parentElement?.querySelector('small');\n    if(sellerPeriodNote)sellerPeriodNote.textContent='Akaunti za seller zilizoundwa ndani ya kipindi';
     set('intelPendingVerification',number(data.verifications_pending));
@@ -310,14 +315,15 @@
       if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
       const db=C().db();if(!db)throw new Error('Supabase haijaunganishwa.');
       const windowRange=dateWindow();
-      const [overviewResult,securityResult]=await Promise.all([
+      const [overviewResult,securityResult]=await Promise.allSettled([
         db.rpc('admin_intelligence_overview',{p_from:windowRange.from,p_to:windowRange.to}),
         db.rpc('admin_security_posture_overview')
       ]);
-      if(overviewResult.error)throw overviewResult.error;
-      if(securityResult.error)throw securityResult.error;
-      const data=overviewResult.data,security=securityResult.data;
-      if(!data||typeof data!=='object'||!security||typeof security!=='object')throw new Error('Admin Intelligence au Security Posture RPC haikurudisha muhtasari sahihi.');
+      if(overviewResult.status!=='fulfilled')throw overviewResult.reason;
+      if(overviewResult.value.error)throw overviewResult.value.error;
+      const data=overviewResult.value.data;
+      if(!data||typeof data!=='object')throw new Error('Admin Intelligence haikurudisha muhtasari sahihi.');
+      const security=securityResult.status==='fulfilled'&&!securityResult.value.error?securityResult.value.data:null;
       render(data,security,windowRange.from,windowRange.to);
       try{const recent=await C().rows('orders',8);C().setRows('recentOrdersBody',recent,[{html:r=>'<strong>'+window.ZUNE_LAYOUT.esc(r.public_order_id||r.order_number||String(r.id||'').slice(0,8).toUpperCase())+'</strong>'},{key:'status',html:r=>window.ZUNE_LAYOUT.status(r.status)},{key:'created_at',html:r=>window.ZUNE_LAYOUT.date(r.created_at)}]);}catch(e){console.warn('Recent orders haijapakiwa:',e.message);}
       try{await window.ZUNE_ACTIVITY_LOGS?.load?.();}catch(e){console.warn('Admin activity feed haijapakiwa:',e.message);}
