@@ -234,7 +234,9 @@
   function render(data,security,from,to){
     set('totalUsers',number(data.users_total));set('totalSellers',number(data.sellers_total));
     set('totalOrders',number(data.orders_total));set('totalProducts',number(data.products_total));
-    set('pendingApplications',number(Number(data.seller_applications_pending||0)+Number(data.verifications_pending||0)));\n    const pendingBreakdown=$('pendingApplications')?.closest('.metric-card')?.querySelector('small');\n    if(pendingBreakdown)pendingBreakdown.textContent='Seller: '+number(data.seller_applications_pending)+' · Verification: '+number(data.verifications_pending);
+    set('pendingApplications',number(Number(data.seller_applications_pending||0)+Number(data.verifications_pending||0)));
+    const pendingBreakdown=$('pendingApplications')?.closest('.metric-card')?.querySelector('small');
+    if(pendingBreakdown)pendingBreakdown.textContent='Seller: '+number(data.seller_applications_pending)+' · Verification: '+number(data.verifications_pending);
     set('pendingOrders',number(data.orders_pending));set('openDisputes',number(data.disputes_open));
     set('openComplaints',number(data.disputes_period));set('openTickets',number(data.support_open));
     set('totalRevenue',money(data.gross_completed_orders_period_tzs));
@@ -276,7 +278,9 @@
       ['intelRlsOffList','intelRlsNoPolicyList','intelAnonRpcList','intelRiskFactors'].forEach(id=>{const host=$(id);if(host)host.textContent='Taarifa za usalama hazijapatikana.';});
     }
     set('intelNewUsers',number(data.users_new_period));
-    set('intelNewSellers',number(data.sellers_new_period));\n    const sellerPeriodNote=$('intelNewSellers')?.parentElement?.querySelector('small');\n    if(sellerPeriodNote)sellerPeriodNote.textContent='Akaunti za seller zilizoundwa ndani ya kipindi';
+    set('intelNewSellers',number(data.sellers_new_period));
+    const sellerPeriodNote=$('intelNewSellers')?.parentElement?.querySelector('small');
+    if(sellerPeriodNote)sellerPeriodNote.textContent='Akaunti za seller zilizoundwa ndani ya kipindi';
     set('intelPendingVerification',number(data.verifications_pending));
     set('intelPeriodOrders',number(data.orders_period));
     set('intelOrderOutcomes',number(data.orders_completed_period)+' completed · '+number(data.orders_cancelled_period)+' cancelled');
@@ -289,7 +293,8 @@
     set('intelBackupDetail',backup.operation?(backup.operation+' · '+new Date(backup.created_at).toLocaleString('sw-TZ')+(backup.reference?' · '+backup.reference:'')):'Hakuna backup log iliyorekodiwa');
     renderExecutiveCharts(data);
     const rangeName=state.range==='today'?'Leo':state.range==='yesterday'?'Jana':state.range==='7d'?'Siku 7 zilizopita':state.range==='90d'?'Siku 90 zilizopita':state.range==='month'?'Mwezi huu':state.range==='lastMonth'?'Mwezi uliopita':state.range==='all'?'Tangu mwanzo':state.range==='custom'?'Kipindi maalum':'Siku 30 zilizopita';
-    const inclusiveEnd=new Date(new Date(to).getTime()-1);\n    set('adminIntelPeriod',rangeName+' · '+new Date(from).toLocaleDateString('sw-TZ')+' – '+inclusiveEnd.toLocaleDateString('sw-TZ'));
+    const inclusiveEnd=new Date(new Date(to).getTime()-1);
+    set('adminIntelPeriod',rangeName+' · '+new Date(from).toLocaleDateString('sw-TZ')+' – '+inclusiveEnd.toLocaleDateString('sw-TZ'));
     set('adminIntelFootnote','Thamani ya oda zilizokamilika: '+money(data.gross_completed_orders_period_tzs)+'. Commission iliyoandikwa kwenye oda zilizokamilika: '+money(data.commission_completed_orders_period_tzs)+'. Hizi si uthibitisho wa fedha zilizopokelewa kwenye Admin Wallet.');
     const revenueCard=$('totalRevenue')?.closest('.metric-card');
     if(revenueCard){const spans=revenueCard.querySelectorAll('.metric-top span,small');if(spans[0])spans[0].textContent='Thamani ya oda zilizokamilika';if(spans[1])spans[1].textContent='Kipindi kilichochaguliwa · si cash received';}
