@@ -18,15 +18,16 @@ function render(){
  body.innerHTML=deliveries.length?deliveries.map(d=>{
   const dr=drivers.find(x=>x.user_id===d.assigned_driver_id)||{},p=payments.find(x=>x.delivery_id===d.id),held=d.payout_status==='on_hold_dispute';
   const state=held?'<span class="badge-pill danger">Mgogoro · imesimamishwa</span>':(p?pill(p.status):'<span class="badge-pill warning">Haijawekwa</span>');
-  const action=held?'<button class="secondary-btn" type="button" disabled>Imesimamishwa</button>':p?.status==='paid'?'<button class="secondary-btn" type="button" disabled>Imelipwa · imefungwa</button>':'<button class="secondary-btn" type="button" data-driver-payout="'+esc(d.id)+'">'+(p?'Hariri':'Weka malipo')+'</button>';
+  const action=held?'<button class="secondary-btn" type="button" disabled><i data-lucide="shield-alert" aria-hidden="true"></i><span>Imesimamishwa</span></button>':p?.status==='paid'?'<button class="secondary-btn" type="button" disabled><i data-lucide="lock-check" aria-hidden="true"></i><span>Imelipwa · imefungwa</span></button>':'<button class="secondary-btn" type="button" data-driver-payout="'+esc(d.id)+'"><i data-lucide="'+(p?'pencil':'wallet')+'" aria-hidden="true"></i><span>'+(p?'Hariri':'Weka malipo')+'</span></button>';
   return '<tr><td><b>'+esc(d.id.slice(0,8).toUpperCase())+'</b><small>'+esc(date(d.created_at))+'</small></td><td>'+esc(dr.full_name||'Dereva')+'<small>'+esc(dr.phone_number||'')+'</small></td><td>'+money(d.delivery_fee)+'</td><td>'+money(d.driver_payout_amount)+'</td><td>'+money(p?.deduction??0)+'</td><td>'+esc(p?money(p.net_amount):'Haijawekwa')+'</td><td>'+esc(p?(methods[p.payment_method]||p.payment_method):'—')+'</td><td>'+state+'</td><td>'+esc(p?.transaction_reference||'—')+'</td><td>'+action+'</td></tr>';
  }).join(''):'<tr><td colspan="10" class="empty-state">Hakuna delivery iliyokamilika na kuthibitishwa.</td></tr>';
  const hist=$('zdpHistoryRows');
  hist.innerHTML=payments.length?payments.map(p=>{const dr=drivers.find(x=>x.user_id===p.driver_id)||{};return '<tr><td>'+esc(p.delivery_id.slice(0,8).toUpperCase())+'</td><td>'+esc(dr.full_name||p.driver_id.slice(0,8))+'</td><td>'+money(p.amount)+'</td><td>'+money(p.deduction)+'</td><td><b>'+money(p.net_amount)+'</b></td><td>'+esc(methods[p.payment_method]||p.payment_method)+'</td><td>'+pill(p.status)+'</td><td>'+esc(p.transaction_reference||'—')+'</td><td>'+esc(date(p.paid_at||p.created_at))+'</td></tr>'}).join(''):'<tr><td colspan="9" class="empty-state">Hakuna malipo yaliyorekodiwa.</td></tr>';
  $('zdpUpdated').textContent='Imesasishwa '+date(new Date().toISOString());
+ if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}});
 }
 async function load(){
- if(busy)return;busy=true;const btn=$('refreshDriverPayments');if(btn){btn.disabled=true;btn.textContent='Inapakia...'}
+ if(busy)return;busy=true;const btn=$('refreshDriverPayments');if(btn){btn.disabled=true;btn.innerHTML='<i data-lucide="loader-circle" aria-hidden="true"></i><span>Inapakia...</span>'}
  try{
   if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
   const client=db();if(!client)throw new Error('Supabase haijaunganishwa.');
@@ -38,7 +39,7 @@ async function load(){
   if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;
   deliveries=a.data||[];payments=b.data||[];drivers=c.data||[];render();$('zdpNotice').hidden=true;
  }catch(e){console.error(e);$('zdpNotice').hidden=false;$('zdpNotice').textContent='Imeshindikana kupakia taarifa: '+(e.message||e);$('zdpDeliveryRows').innerHTML='<tr><td colspan="10">'+esc(e.message||e)+'</td></tr>'}
- finally{busy=false;if(btn){btn.disabled=false;btn.textContent='↻ Refresh'}}
+ finally{busy=false;if(btn){btn.disabled=false;btn.innerHTML='<i data-lucide="refresh-cw" aria-hidden="true"></i><span>Refresh</span>';if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}})}}
 }
 function openModal(id){
  const d=deliveries.find(x=>x.id===id);if(!d)return;if(d.payout_status==='on_hold_dispute'){toast('Malipo yamesimamishwa kwa mgogoro wa oda mpaka Admin autatue.','warning');return;}const p=payments.find(x=>x.delivery_id===id);if(p?.status==='paid'){toast('Malipo yaliyokamilika yamefungwa na hayawezi kuhaririwa. Tumia utaratibu rasmi wa marekebisho.','warning');return;}const dr=drivers.find(x=>x.user_id===d.assigned_driver_id)||{};active=d;
