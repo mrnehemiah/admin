@@ -64,10 +64,8 @@
   }
   function exportSnapshot(){
     if(!lastSnapshot)return;
-    const rows=metricsFor(lastSnapshot.data);
-    const csv=[['Metric','Value'],...rows.map(([k,v])=>[k,v??''])].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
-    const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
-    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zune-admin-intelligence-report.csv';a.click();URL.revokeObjectURL(url);
+    const rows=[['Metric','Value','Type'],...metricsFor(lastSnapshot.data).map(([k,v,type])=>[k,v??'',type])];
+    window.ZUNE_ACTIONS.downloadXlsx('zune-admin-intelligence-report-'+new Date().toISOString().slice(0,10),rows).catch(error=>core().toast?.(error.message||'Export imeshindikana.','error'));
   }
   async function load(){
     const c=core();if(!c)return;

@@ -100,13 +100,8 @@
     $('exportAuditBtn')?.addEventListener('click',()=>{
       const rows=filtered();
       const cols=['action','actor_name','actor_id','target_type','target_id','reason','details','result','created_at'];
-      const csv=[cols.join(','),...rows.map(r=>cols.map(k=>{
-        const v=k==='details'?JSON.stringify(r.details||{}):r[k]??'';
-        return '"'+String(v).replace(/"/g,'""')+'"';
-      }).join(','))].join('\r\n');
-      const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
-      const url=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=url;a.download='zune-admin-activity-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);
+      const exportRows=[cols,...rows.map(r=>cols.map(k=>k==='details'?JSON.stringify(r.details||{}):r[k]??''))];
+      window.ZUNE_ACTIONS.downloadXlsx('zune-admin-activity-'+new Date().toISOString().slice(0,10),exportRows).catch(error=>ui().toast(error.message||'Export imeshindikana.','error'));
     });
   }
   document.addEventListener('DOMContentLoaded',()=>{bind();load();});

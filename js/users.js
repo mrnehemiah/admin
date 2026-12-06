@@ -1311,8 +1311,8 @@
 
 
 
-      actions().downloadCsv(
-        'zune-users',
+      await actions().downloadXlsx(
+        'zune-users-'+new Date().toISOString().slice(0,10),
         rows
       );
 

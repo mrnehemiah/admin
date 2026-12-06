@@ -50,9 +50,16 @@ async function finishCount(){
  for(const input of inputs){const quantity=Number(input.value);if(!Number.isSafeInteger(quantity)||quantity<0)throw new Error('Enter valid counted quantities.');const {error}=await d.from('inventory_cycle_count_items').update({counted_quantity:quantity,counted_by:user.id,counted_at:new Date().toISOString(),reason:'Admin physical cycle count'}).eq('id',input.dataset.cycleItem);if(error)throw error}
  const {data,error}=await d.rpc('inventory_complete_cycle_count',{p_cycle_count_id:cycleId});if(error)throw error;cycleId=null;$('invCycleWorkspace').hidden=true;await load();notice('Cycle count completed. '+data.adjusted_items+' stock records reconciled.');
 }
-function exportReport(){
- const days=Number($('invReportPeriod').value),cutoff=new Date(Date.now()-days*86400000).toISOString();
- db().from('inventory_stock_ledger').select('created_at,movement_type,quantity_delta,quantity_before,quantity_after,reason,owner_id,product_id,warehouse_id').gte('created_at',cutoff).order('created_at',{ascending:false}).limit(30000).then(({data,error})=>{if(error)throw error;const rows=[['Date','Movement','Delta','Before','After','Reason','Seller ID','Product ID','Warehouse ID'],...(data||[]).map(x=>[x.created_at,x.movement_type,x.quantity_delta,x.quantity_before,x.quantity_after,x.reason,x.owner_id,x.product_id,x.warehouse_id])],csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zune-global-inventory-'+days+'-day-report.csv';document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url)}).catch(e=>notice(e.message,true));
+async function exportReport(){
+ const button=$('invReportExport');if(button){button.disabled=true;button.textContent='Preparing Excel…'}
+ try{
+  const days=Number($('invReportPeriod').value),cutoff=new Date(Date.now()-days*86400000).toISOString();
+  const {data,error}=await db().from('inventory_stock_ledger').select('created_at,movement_type,quantity_delta,quantity_before,quantity_after,reason,owner_id,product_id,warehouse_id').gte('created_at',cutoff).order('created_at',{ascending:false}).limit(30000);
+  if(error)throw error;
+  const rows=[['Date','Movement','Delta','Before','After','Reason','Seller ID','Product ID','Warehouse ID'],...(data||[]).map(x=>[x.created_at,x.movement_type,x.quantity_delta,x.quantity_before,x.quantity_after,x.reason,x.owner_id,x.product_id,x.warehouse_id])];
+  await window.ZUNE_ACTIONS.downloadXlsx('zune-global-inventory-'+days+'-day-report-'+new Date().toISOString().slice(0,10),rows);
+  notice('Inventory Excel report downloaded.');
+ }catch(e){notice(e.message,true)}finally{if(button){button.disabled=false;button.textContent='↓ Export Excel'}}
 }
 function init(){if(!$('invReorderAlerts'))return;$('invAutomationRefresh')?.addEventListener('click',()=>load());$('invReorderAlerts')?.addEventListener('click',e=>{const b=e.target.closest('[data-inv-ack-alert]');if(b)ack(b.dataset.invAckAlert).catch(x=>notice(x.message,true))});$('invStartCycle')?.addEventListener('click',()=>startCount().catch(e=>notice(e.message,true)));$('invReportPeriod')?.addEventListener('change',()=>load());$('invReportExport')?.addEventListener('click',exportReport);if(location.hash==='#inventory'||document.querySelector('#inventoryPage.active'))load()}
 document.addEventListener('DOMContentLoaded',init);document.addEventListener('zune:page-changed',e=>{if(e.detail?.page==='inventory')load()});document.addEventListener('zune:admin-refresh',()=>{if(window.ZUNE_ROUTER?.current==='inventory')load()});
