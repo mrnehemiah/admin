@@ -91,7 +91,7 @@ for (const spec of sourceSpecs) {
 
 const adminHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const emailTest = fs.readFileSync(path.join(root, 'js/email-test.js'), 'utf8');
-for (const marker of ['zpmCodForm', 'zpmRefunds', 'zpmDisputes', 'zpmProviderRows', 'zpmManualRows', 'zpmExport', 'zpmPagination', 'zpmFeeIndividual', 'zpmFeeStore']) {
+for (const marker of ['zpmCodForm', 'zpmCodPendingRows', 'zpmRefunds', 'zpmDisputes', 'zpmProviderRows', 'zpmManualRows', 'zpmExport', 'zpmPagination', 'zpmFeeIndividual', 'zpmFeeStore']) {
   if (!adminHtml.includes(marker)) {
     failed += 1;
     process.stderr.write('Payment operations UI marker missing: ' + marker + '.\\n');
