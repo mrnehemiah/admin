@@ -8,7 +8,7 @@ test('Admin notifications inbox has useful filters and readable event details', 
   for (const marker of [
     'adminNotifSearch','adminNotifFilter','adminNotifPriority','adminNotifCategory',
     'adminNotifTotal','adminNotifUnread','adminNotifHigh','adminNotifToday',
-    'notification-detail-grid','Maelezo ya ziada','Fungua sehemu husika',
+    'notification-detail-grid','maelezo ya ziada','Fungua sehemu husika',
     'zune-admin-inbox','ADMIN ONLY'
   ]) assert.ok(js.includes(marker), marker + ' missing');
 });
