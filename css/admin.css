@@ -283,3 +283,20 @@ table{max-width:100%}
   .bottom-nav a:focus-visible,.bottom-nav button:focus-visible{outline:2px solid var(--gold-2);outline-offset:2px;}
 }
 @media(min-width:761px){.bottom-nav{display:none!important;}}
+
+
+/* Keep Admin Global Search editable on mobile; the icon-only layout hid the input. */
+@media(max-width:760px){
+  .topbar-left{flex:1 1 auto;min-width:0;}
+  .topbar-actions{flex:0 1 auto;min-width:0;}
+  .global-search{
+    display:flex;width:clamp(124px,42vw,230px);min-width:124px;
+    height:38px;padding:5px 7px;gap:5px;justify-content:stretch;
+  }
+  .global-search input{
+    display:block!important;flex:1 1 auto;width:100%;min-width:0;
+    font-size:11px;opacity:1;visibility:visible;
+  }
+  .global-search input::placeholder{font-size:10px;}
+  .global-search-submit{width:28px;height:28px;flex:0 0 28px;}
+}
