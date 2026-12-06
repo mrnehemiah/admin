@@ -91,6 +91,10 @@ for (const spec of sourceSpecs) {
 
 const adminHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const emailTest = fs.readFileSync(path.join(root, 'js/email-test.js'), 'utf8');
+if (adminHtml.includes('\\n')) {
+  failed += 1;
+  process.stderr.write('Literal newline escape artifact found in index.html.\\n');
+}
 for (const marker of ['zpmCodForm', 'zpmCodPendingRows', 'zpmRefunds', 'zpmDisputes', 'zpmProviderRows', 'zpmManualRows', 'zpmExport', 'zpmPagination', 'zpmFeeIndividual', 'zpmFeeStore']) {
   if (!adminHtml.includes(marker)) {
     failed += 1;
