@@ -4,6 +4,9 @@ const c=()=>window.ZUNE_CORE,ui=()=>window.ZUNE_LAYOUT,db=()=>window.zuneSupabas
 let allOrders=[],busy=new Set();
 const esc=v=>ui().esc(v??'—');
 const statusLabel=s=>({pending:'Inasubiri',confirmed:'Imethibitishwa',completed:'Imekamilika',cancelled:'Imeghairiwa'})[String(s||'').toLowerCase()]||String(s||'—');
+const paymentMethodLabel=s=>({cash_on_delivery:'Malipo wakati wa kupokea',mpesa:'M-Pesa',airtel_money:'Airtel Money',mixx_by_yas:'Mixx by Yas',tigo_pesa:'Tigo Pesa',halopesa:'HaloPesa',bank:'Benki',bank_transfer:'Uhamisho wa benki',card:'Kadi',wallet:'Wallet',manual:'Malipo ya mkono'})[String(s||'').toLowerCase()]||String(s||'Haijatajwa');
+const deliveryMethodLabel=s=>({standard:'Standard',express:'Express',pickup:'Kujichukulia',seller:'Delivery ya seller',seller_delivery:'Delivery ya seller',same_day:'Siku hiyo hiyo'})[String(s||'').toLowerCase()]||String(s||'Haijatajwa');
+const deliveryStatusLabel=s=>({pending:'Inasubiri',assigned:'Dereva amechaguliwa',ready_for_pickup:'Tayari kuchukuliwa',picked_up:'Dereva amepokea',in_transit:'Iko njiani',delivered:'Imefikishwa',completed:'Imekamilika',disputed:'Ina uchunguzi',cancelled:'Imeghairiwa'})[String(s||'').toLowerCase()]||String(s||'Haijarekodiwa');
 const paymentLabel=s=>({pending:'Inasubiri malipo',paid:'Imelipwa',completed:'Imelipwa',failed:'Malipo yameshindwa',refunded:'Imerejeshwa',cancelled:'Imeghairiwa'})[String(s||'').toLowerCase()]||String(s||'Haijathibitishwa');
 const shortId=id=>String(id||'').replace(/-/g,'').slice(0,8).toUpperCase();
 const orderRef=x=>String(x?.public_order_id||x?.order_number||shortId(x?.id));
@@ -35,29 +38,34 @@ async function load(){
    productIds.length?db().from('products').select('id,title,vendor_id').in('id',productIds):Promise.resolve({data:[],error:null}),
    db().from('order_items').select('order_id,product_name,quantity,seller_id,variant_label,variant_sku').in('order_id',allOrders.map(x=>x.id)),
    checkoutIds.length?db().from('order_checkouts').select('id,subtotal,delivery_total,grand_total,discount_total,payment_method,recipient_name,recipient_phone,recipient_email,country,region,district,ward,delivery_address,latitude,longitude').in('id',checkoutIds):Promise.resolve({data:[],error:null}),
-   checkoutIds.length?db().from('order_deliveries').select('checkout_id,vendor_id,delivery_fee').in('checkout_id',checkoutIds):Promise.resolve({data:[],error:null})
+   checkoutIds.length?db().from('order_deliveries').select('id,checkout_id,vendor_id,delivery_fee,status,assigned_driver_id,created_at').in('checkout_id',checkoutIds):Promise.resolve({data:[],error:null})
   ]);
   for(const r of [profilesRes,productsRes,itemsRes,checkoutRes,deliveriesRes])if(r.error)console.warn('Order enrichment:',r.error.message);
   const profiles=new Map((profilesRes.data||[]).map(x=>[x.id,x]));
   const products=new Map((productsRes.data||[]).map(x=>[x.id,x]));
   const checkouts=new Map((checkoutRes.data||[]).map(x=>[x.id,x]));
+  const deliveryBySeller=new Map((deliveriesRes.data||[]).map(x=>[x.checkout_id+'|'+x.vendor_id,x]));
   const deliveryFees=new Map((deliveriesRes.data||[]).map(x=>[x.checkout_id+'|'+x.vendor_id,Number(x.delivery_fee||0)]));
   const sellerIds=[...new Set([...(productsRes.data||[]).map(x=>x.vendor_id),...(itemsRes.data||[]).map(x=>x.seller_id)].filter(Boolean))];
-  const [sellerProfiles,storesRes]=await Promise.all([
+  const driverIds=[...new Set((deliveriesRes.data||[]).map(x=>x.assigned_driver_id).filter(Boolean))];
+  const [sellerProfiles,storesRes,driverProfilesRes]=await Promise.all([
    sellerIds.length?db().from('profiles').select('id,full_name').in('id',sellerIds):Promise.resolve({data:[],error:null}),
-   sellerIds.length?db().from('stores').select('owner_id,store_name').in('owner_id',sellerIds):Promise.resolve({data:[],error:null})
+   sellerIds.length?db().from('stores').select('owner_id,store_name').in('owner_id',sellerIds):Promise.resolve({data:[],error:null}),
+   driverIds.length?db().from('delivery_driver_profiles').select('user_id,full_name,phone_number').in('user_id',driverIds):Promise.resolve({data:[],error:null})
   ]);
   if(sellerProfiles.error)console.warn('Seller names:',sellerProfiles.error.message);
   if(storesRes.error)console.warn('Store names:',storesRes.error.message);
   const sellerNames=new Map((sellerProfiles.data||[]).map(x=>[x.id,x.full_name]));
   const storeNames=new Map((storesRes.data||[]).map(x=>[x.owner_id,x.store_name]));
+  if(driverProfilesRes.error)console.warn('Driver names:',driverProfilesRes.error.message);
+  const driverProfiles=new Map((driverProfilesRes.data||[]).map(x=>[x.user_id,x]));
   const itemsByOrder=new Map(),sellerSubtotals=new Map();
   (itemsRes.data||[]).forEach(it=>{const list=itemsByOrder.get(it.order_id)||[];list.push(it);itemsByOrder.set(it.order_id,list);const k=it.order_id;});
   allOrders.forEach(o=>{const its=itemsByOrder.get(o.id)||[];const sid=its[0]?.seller_id||products.get(o.product_id)?.vendor_id;if(sid){const key=o.checkout_id+'|'+sid;sellerSubtotals.set(key,(sellerSubtotals.get(key)||0)+Number(o.total_price||0));}});
   allOrders=allOrders.map(o=>{
    const buyer=profiles.get(o.buyer_id)||{},checkout=checkouts.get(o.checkout_id)||{},items=itemsByOrder.get(o.id)||[];
    const product=products.get(o.product_id)||{},sellerId=items[0]?.seller_id||product.vendor_id;
-   const sellerKey=o.checkout_id+'|'+sellerId,sellerSubtotal=sellerSubtotals.get(sellerKey)||Number(o.total_price||0),sellerDelivery=deliveryFees.get(sellerKey)||0;
+   const sellerKey=o.checkout_id+'|'+sellerId,sellerSubtotal=sellerSubtotals.get(sellerKey)||Number(o.total_price||0),sellerDelivery=deliveryFees.get(sellerKey)||0,delivery=deliveryBySeller.get(sellerKey)||{},driver=driverProfiles.get(delivery.assigned_driver_id)||{};
    const orderValue=Number(o.total_price||0),checkoutSubtotal=Number(checkout.subtotal||0),discountShare=checkoutSubtotal>0?Number(checkout.discount_total||0)*(orderValue/checkoutSubtotal):0,deliveryShare=sellerSubtotal>0?sellerDelivery*(orderValue/sellerSubtotal):0;
    const productSummary=items.length?items.map(it=>(it.product_name||'Bidhaa')+(it.variant_label?' · '+it.variant_label:'')+' × '+(it.quantity||1)).join(', '):((product.title||'Bidhaa')+(o.variant_label?' · '+o.variant_label:'')+(o.quantity?' × '+o.quantity:''));
    return {...o,_items:items,_checkout:checkout,buyer_name:buyer.full_name,buyer_phone:buyer.phone_number,buyer_email:buyer.email,
@@ -69,7 +77,9 @@ async function load(){
     delivery_address:o.delivery_address||checkout.delivery_address,delivery_ward:o.delivery_ward||checkout.ward,
     delivery_district:o.delivery_district||checkout.district,delivery_region:o.delivery_region||checkout.region,
     delivery_country:o.delivery_country||checkout.country,delivery_latitude:o.delivery_latitude??checkout.latitude,
-    delivery_longitude:o.delivery_longitude??checkout.longitude};
+    delivery_longitude:o.delivery_longitude??checkout.longitude,
+    delivery_id:delivery.id,delivery_status:delivery.status,assigned_driver_id:delivery.assigned_driver_id,
+    driver_name:driver.full_name,driver_phone:driver.phone_number};
   });
   render();
  }catch(e){c().error('ordersTableBody',e);}
@@ -92,9 +102,9 @@ function openDetails(id){
  detailSection('TAARIFA ZA MTEJA',[['Jina la mnunuzi',o.buyer_name],['Jina la mpokeaji',o.recipient_name],['Simu ya mpokeaji',o.recipient_phone||o.buyer_phone],['Barua pepe',o.buyer_email],['Buyer ID',o.buyer_id]])+
  detailSection('SELLER NA DUKA',[['Jina la duka',o.store_name],['Jina la seller',o.seller_name],['Seller ID',items[0]?.seller_id||'—'],['Product ID',o.product_id]])+
  detailSection('MALIPO NA GHARAMA',[['Hali ya malipo',paymentLabel(o.payment_status)],['Njia ya malipo',paymentMethodLabel(o.payment_method)],['Payment reference',o.payment_reference],['Thamani ya bidhaa',money(o.total_price)],['Punguzo lililogawiwa',money(o.discount_total)],['Delivery fee iliyogawiwa',money(o.order_delivery_share)],['Jumla ya oda ya duka',money(o.store_order_total)],['Jumla ya checkout',money(o.checkout_total)]])+
- detailSection('ANWANI NA USAFIRISHAJI',[['Njia ya delivery',deliveryMethodLabel(o.delivery_method)],['Muda wa delivery',o.delivery_time],['Anwani kamili',address],['Latitude',o.delivery_latitude],['Longitude',o.delivery_longitude]])+
+ detailSection('ANWANI NA USAFIRISHAJI',[['Njia ya delivery',deliveryMethodLabel(o.delivery_method)],['Hali ya delivery',deliveryStatusLabel(o.delivery_status)],['Delivery ID',o.delivery_id],['Dereva aliyepangiwa',o.driver_name||'Bado hajapangiwa'],['Simu ya dereva',o.driver_phone],['Driver ID',o.assigned_driver_id],['Muda wa delivery',o.delivery_time],['Anwani kamili',address],['Latitude',o.delivery_latitude],['Longitude',o.delivery_longitude]])+
  map+
- '<div class="notice-box">Usalama: kubadilisha hali ya oda bado kumesitishwa hadi RPC ya server-side ithibitishe ruhusa ya Admin, hatua inayoruhusiwa, marejesho ya stock na audit log ndani ya transaction. Maelezo haya ni ya kusoma tu.</div>';
+ '<div class="notice-box">Mabadiliko ya hali ya oda yanapitia RPC ya server-side inayokagua session na mamlaka ya Admin, inafunga rekodi ya oda wakati wa mabadiliko na kuandika audit log. Kukamilisha delivery kunathibitishwa kupitia mchakato wa mnunuzi; taarifa za dereva hapa ni za kusoma tu.</div>';
  modal.hidden=false;modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
  document.getElementById('closeOrderDetails')?.focus();
 }
@@ -122,6 +132,7 @@ async function updateStatus(id){
    p_order_id:id,p_new_status:nextStatus,p_reason:reason.trim()
   });
   if(error)throw error;
+  if(!data||data.success!==true)throw new Error(data?.message||'Server haikuthibitisha mabadiliko ya hali ya oda.');
   ui().toast('Hali ya oda imebadilishwa kikamilifu.','success');
   await load();
  }catch(error){
