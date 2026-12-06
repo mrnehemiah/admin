@@ -1,6 +1,6 @@
--- Align Admin system-control authorization with ZUNE's current no-2FA policy.
--- Keep the active Admin and revoked-session checks; this migration is only a proposal
--- until separately approved and applied to the production Supabase project.
+-- Applied to production on 2026-12-06 as migration version 20261206172912.
+-- Removes the second-factor requirement for Danger Zone system control while preserving
+-- active-session validation, Admin-role authorization, and audit logging.
 
 CREATE OR REPLACE FUNCTION private.zune_admin_set_system_control_impl(
   p_module text,
