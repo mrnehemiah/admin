@@ -232,11 +232,11 @@ async function loadBackup(){
     if(error)throw error;
     if(!data?.ok)throw new Error(data?.error||'Backup history haikupatikana.');
     const items=data.backups||[];
-    const rows=items.map(x=>`<tr><td>${esc(fmt(x.created_at))}</td><td>${pill(x.status)}</td><td>${esc(x.operation)}</td><td>${esc(x.reference||'—')}</td><td>${esc(fmt(x.details?.table_counts||{}))}</td><td><button class="btn secondary" data-verify="${esc(x.reference||'')}" ${x.operation!=='manual_backup'||x.status!=='completed'?'disabled':''}>Thibitisha</button></td></tr>`).join('');
-    $('pageContent').innerHTML=head('ZUNE Supabase Backup Center','Logical backups zilizosimbwa na kuhifadhiwa kwenye private Supabase Storage.')+`
+    const rows=items.map(x=>`<tr><td>${esc(fmt(x.created_at))}</td><td>${pill(x.status)}</td><td>${esc(x.operation)}</td><td>${esc(x.reference||'—')}</td><td>${esc(fmt(x.details?.table_counts||{}))}</td><td><button class="btn secondary" data-verify="${esc(x.reference||'')}" ${!['manual_backup','scheduled_backup'].includes(x.operation)||x.status!=='completed'?'disabled':''}>Thibitisha</button></td></tr>`).join('');
+    $('pageContent').innerHTML=head('ZUNE Supabase Backup Center','Logical backups zilizosimbwa; manual na automatic kila siku saa 03:00 EAT.')+`
       <div class="metrics">
         ${metric('Backup records',items.length,'Historia ya Supabase')}
-        ${metric('Automatic backup','Haijawashwa','Ratiba itahitaji secret configuration')}
+        ${metric('Automatic backup','Imewezeshwa','Kila siku saa 03:00 EAT')}
         ${metric('Encryption','AES-256-GCM','Key inabaki server-side')}
         ${metric('Restore','Imelindwa','Restore ya production imefungwa')}
       </div>
