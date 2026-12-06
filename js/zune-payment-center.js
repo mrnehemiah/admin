@@ -88,7 +88,7 @@ async function load(){
   $('zpmPending').textContent=scoped.filter(x=>x.status==='pending').length+' / '+scoped.length;
   $('zpmFailed').textContent=scoped.filter(x=>x.status==='failed').length+' / '+scoped.length;
   $('zpmSellerNet').textContent=money(finance?.seller_net_tzs);
-  $('zpmCommission').textContent=money(finance?.commission_tzs);
+  $('zpmCommission').textContent=money(finance?.commission_tzs);\n  if($('zpmRefunded'))$('zpmRefunded').textContent=money(finance?.refunded_tzs);\n  if($('zpmNetCollected'))$('zpmNetCollected').textContent=money(finance?.net_collected_tzs);
   if($('zpmPeriodLabel'))$('zpmPeriodLabel').textContent='Kipindi: '+date(from)+' — '+date(to);
   renderTransactions(scoped);
   $('zpmAllocations').innerHTML=allocations.length?allocations.slice(0,200).map(x=>'<tr>'+cell(orders.find(o=>o.id===x.order_id)?.public_order_id||orders.find(o=>o.id===x.order_id)?.order_number||String(x.order_id).slice(0,8))+cell(String(x.seller_id).slice(0,8)+'…')+cell(money(x.gross_amount))+cell((Number(x.commission_rate||0)*100).toFixed(2)+'%')+cell(money(x.commission_amount))+cell(money(x.net_amount))+cell(x.status)+'</tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna seller earnings.</td></tr>';
@@ -118,8 +118,21 @@ async function loadProviderSettings(){
   if(error)throw error;
   const result=data?.result??data;
   const networks=result?.networks||result?.payment_networks||[];
-  host.textContent='Admin payment API: inapatikana · '+(Array.isArray(networks)?networks.length:0)+' payment network records. Secrets hazionyeshwi kwenye dashboard.';
- }catch(e){host.textContent='Provider settings hazijapatikana: '+(e.message||'API error');}
+  host.textContent='Admin payment API: inapatikana · '+(Array.isArray(networks)?networks.length:0)+' payment networks. API secrets hazionyeshwi wala kuhifadhiwa kwenye browser.';
+  $('zpmProviderRows').innerHTML=networks.length?networks.map(n=>'<tr data-network-row="'+safe(n.code)+'">'+cell(n.display_name||n.code)+'<td><input class="field-input" data-net-field="pay_to_number" value="'+safe(n.pay_to_number||'')+'" maxlength="80"></td><td><input class="field-input" data-net-field="pay_to_name" value="'+safe(n.pay_to_name||'')+'" maxlength="120"></td><td><select class="field-input" data-net-field="merchant_status"><option value="active" '+(n.merchant_status==='active'?'selected':'')+'>Active</option><option value="pending" '+(n.merchant_status==='pending'?'selected':'')+'>Pending</option><option value="suspended" '+(n.merchant_status==='suspended'?'selected':'')+'>Suspended</option></select></td><td><input type="checkbox" data-net-field="is_enabled" '+(n.is_enabled?'checked':'')+'></td><td><input class="field-input" data-net-field="instructions" value="'+safe(n.instructions||'')+'" maxlength="500"></td><td><button type="button" class="primary-btn" data-save-network="'+safe(n.code)+'">Hifadhi</button></td></tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna payment networks zilizosanidiwa.</td></tr>';
+  document.querySelectorAll('[data-save-network]').forEach(button=>button.onclick=async()=>{
+   const row=button.closest('[data-network-row]'),code=button.dataset.saveNetwork;
+   const value=key=>row.querySelector('[data-net-field="'+key+'"]');
+   const reason=ask('Sababu ya kubadilisha payment network '+code+' (angalau herufi 5):');if(!reason||reason.length<5)return;
+   const body={action:'update_network',code,pay_to_number:value('pay_to_number').value,pay_to_name:value('pay_to_name').value,
+    number_status:'active',merchant_status:value('merchant_status').value,is_enabled:value('is_enabled').checked,
+    instructions:value('instructions').value,admin_note:'Updated from Admin Payment Center',reason};
+   button.disabled=true;
+   try{const {data,error}=await window.zuneSupabase.functions.invoke('zune-payment-admin',{body});if(error)throw error;if(data?.success===false)throw new Error(data.error||'Network update failed');toast('Payment network '+code+' imesasishwa.');await loadProviderSettings();}
+   catch(e){toast(e.message||'Imeshindikana kusasisha network',true);}
+   finally{button.disabled=false;}
+  });
+ }catch(e){host.textContent='Provider settings hazijapatikana: '+(e.message||'API error');empty('zpmProviderRows',7,'Imeshindikana kusoma payment networks.');}
 }
 function bindActions(){
  document.querySelectorAll('[data-refund]').forEach(b=>b.onclick=async()=>{
