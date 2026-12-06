@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const source=readFileSync(new URL("../js/zune-payment-center.js",import.meta.url),"utf8");
+assert.ok(source.includes("async function readAllRefunds"),"Refund history must be paginated using the RPC offset.");
+assert.ok(source.includes("p_limit:size,p_offset:offset"),"Refund pagination must advance its offset.");
+assert.ok(source.includes("p_limit:250"),"Bounded Admin RPC feeds must request their documented maximum page size.");
+assert.ok(!source.includes("allocations.slice(0,200)"),"Seller allocations must not silently hide rows after 200.");
+assert.ok(!source.includes("events.slice(0,200)"),"Provider events must not silently hide rows after 200.");
+assert.ok(!source.includes("disputes.slice(0,200)"),"Disputes must not silently hide rows after 200.");
+assert.ok(!source.includes("pendingManual.slice(0,100)"),"Manual payment review must not silently hide rows after 100.");
+console.log("ZUNE payment feed display and refund pagination checks passed.");
