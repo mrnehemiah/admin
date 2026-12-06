@@ -77,8 +77,8 @@
     if(!buyers.length)throw new Error('Hakuna akaunti ya Buyer iliyopatikana kwa utafutaji huo. Hakikisha mtumiaji amesajiliwa kama Buyer.');
     let selected=buyers[0];
     if(buyers.length>1){
-     const options=buyers.map((u,i)=>`${i+1}. ${u.full_name||'Bila jina'} — ${u.email||u.phone_number||u.zune_id||u.id}`).join('\\n');
-     const choice=window.prompt(`Akaunti zaidi ya moja zimepatikana. Chagua namba ya Buyer:\\n\\n${options}`,'1');
+     const options=buyers.map((u,i)=>`${i+1}. ${u.full_name||'Bila jina'} — ${u.email||u.phone_number||u.zune_id||u.id}`).join('\n');
+     const choice=window.prompt(`Akaunti zaidi ya moja zimepatikana. Chagua namba ya Buyer:\n\n${options}`,'1');
      if(choice===null)return;const index=Number(choice)-1;if(!Number.isInteger(index)||index<0||index>=buyers.length)throw new Error('Namba ya chaguo si sahihi.');selected=buyers[index];
     }
     const reason=window.prompt(`Unaongeza ${selected.full_name||selected.email||'Buyer huyu'} kuwa Seller. Andika sababu (angalau herufi 5):`);
