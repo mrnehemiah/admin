@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const PROJECT='rpkogiieegqgxqbzwxwo', $=(r,s)=>r.querySelector(s);
+const PROJECT='rpkogiieegqgxqbzwxwo', $=(r,s)=>s?r.querySelector(s):document.querySelector(r);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const state={active:'overview',cache:{},busy:false};
 const menus=[['overview','◈','Project Overview'],['database','▦','Database & Tables'],['auth','♙','Authentication'],['storage','▧','Storage'],['functions','⌘','Edge Functions'],['security','⬡','Security & RLS'],['logs','◷','Logs & Audit'],['api','⌁','API & Settings']];
