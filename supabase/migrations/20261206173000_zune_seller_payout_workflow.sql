@@ -45,13 +45,14 @@ using (exists(select 1 from public.zune_seller_payout_requests r where r.id=payo
 create or replace function private.zune_guard_seller_payout_method_verification()
 returns trigger language plpgsql security invoker set search_path=''
 as $function$
+declare v_seller_owner uuid := public.zune_seller_owner_id();
 begin
- if (select auth.uid()) is not null then
-  if tg_op='INSERT' and new.seller_id=(select auth.uid()) then
+ if v_seller_owner is not null then
+  if tg_op='INSERT' and new.seller_id=v_seller_owner then
    if new.verification_status not in ('unverified','pending') or new.verified_at is not null then
     raise exception 'Seller payout destinations must be verified by Admin' using errcode='42501';
    end if;
-  elsif tg_op='UPDATE' and old.seller_id=(select auth.uid()) then
+  elsif tg_op='UPDATE' and old.seller_id=v_seller_owner then
    if new.seller_id is distinct from old.seller_id or new.verification_status is distinct from old.verification_status or new.verified_at is distinct from old.verified_at then
     raise exception 'Seller cannot change payout ownership or verification status' using errcode='42501';
    end if;
