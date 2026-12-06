@@ -211,7 +211,7 @@ begin
   end if;
   select count(*) into v_admin_count from public.profiles where role::text='admin';
   if v_admin_count<>1 then raise exception 'Single Admin Mkuu invariant is not satisfied' using errcode='42501'; end if;
-  if p_decision not in ('under_review','resolved','rejected')
+  if p_decision not in ('under_review','waiting_for_buyer','waiting_for_seller','escalated','resolved','rejected')
      or length(btrim(coalesce(p_reason,'')))<5 then
     raise exception 'Decision and reason (at least 5 characters) are required' using errcode='22023';
   end if;
@@ -220,7 +220,7 @@ begin
   end if;
   select * into v_row from public.transaction_disputes where id=p_dispute_id for update;
   if not found then raise exception 'Dispute not found'; end if;
-  if v_row.status not in ('open','under_review') then raise exception 'This dispute is already closed'; end if;
+  if v_row.status not in ('open','under_review','waiting_for_buyer','waiting_for_seller','escalated') then raise exception 'This dispute is already closed'; end if;
   v_final := p_decision in ('resolved','rejected');
   update public.transaction_disputes
   set status=p_decision,
