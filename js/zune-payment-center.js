@@ -25,7 +25,7 @@ const isPaid=s=>['paid','succeeded','success'].includes(norm(s));
 const isFailed=s=>['failed','rejected','cancelled','canceled','expired'].includes(norm(s));
 const period=()=>{
  const from=$('zpmDateFrom')?.value,to=$('zpmDateTo')?.value;
- return {from:from?new Date(from+'T00:00:00').toISOString():new Date(Date.now()-30*86400000).toISOString(),
+ return {from:from?new Date(from+'T00:00:00').toISOString():new Date('2000-01-01T00:00:00Z').toISOString(),
   to:to?new Date(new Date(to+'T00:00:00').getTime()+86400000).toISOString():new Date().toISOString()};
 };
 const ask=label=>{const v=window.prompt(label);return v===null?null:v.trim();};
@@ -301,7 +301,7 @@ function exportCsv(){
 }
 function init(){
  const from=$('zpmDateFrom'),to=$('zpmDateTo');
- if(from&&!from.value)from.value=new Date(Date.now()-30*86400000).toISOString().slice(0,10);
+ if(from&&!from.value)from.value='2000-01-01';
  if(to&&!to.value)to.value=new Date().toISOString().slice(0,10);
  $('refreshZunePayments')?.addEventListener('click',load);
  $('refreshCommissionsBtn')?.addEventListener('click',load);
