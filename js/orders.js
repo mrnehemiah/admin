@@ -25,7 +25,7 @@ function render(){
   {html:x=>'<strong>'+esc(x.delivery_method||'Delivery')+'</strong><small>'+esc(x.delivery_time||'')+'</small><small>'+esc([x.delivery_address,x.delivery_ward,x.delivery_district,x.delivery_region,x.delivery_country].filter(Boolean).join(', ')||'Anwani haipo')+'</small>'},
   {html:x=>ui().date(x.created_at)},
   {html:x=>x.delivery_latitude!=null&&x.delivery_longitude!=null?'<a class="secondary-btn" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(x.delivery_latitude)+'&mlon='+encodeURIComponent(x.delivery_longitude)+'#map=17/'+encodeURIComponent(x.delivery_latitude)+'/'+encodeURIComponent(x.delivery_longitude)+'">Ramani ↗</a>':'—'},
-  {html:x=>'<div class="action-row"><select class="field-input" disabled aria-label="Order status update disabled"><option>'+esc(statusLabel(x.status))+'</option></select><button class="secondary-btn" type="button" disabled title="Inahitaji audited server-side RPC">RPC inahitajika</button></div>'}
+  {html:x=>{const options=allowedTransitions(x).map(s=>'<option value="'+s+'">'+esc(statusLabel(s))+'</option>').join('');return options?'<div class="action-row"><select class="field-input" data-order-status="'+esc(x.id)+'" aria-label="Hali mpya ya oda">'+options+'</select><button class="secondary-btn" type="button" data-order-save="'+esc(x.id)+'" '+(busy.has(x.id)?'disabled':'')+'>'+(busy.has(x.id)?'Inahifadhi…':'Hifadhi')+'</button></div>':'<span class="data-muted">Hakuna hatua zaidi</span>';}}
  ],'Hakuna oda zinazolingana na vichujio.');
  c().setText('totalOrders',allOrders.length.toLocaleString());
 }
@@ -106,13 +106,37 @@ function openDetails(id){
 }
 function closeDetails(){const m=document.getElementById('orderDetailModal');if(!m)return;m.hidden=true;m.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 
+function allowedTransitions(order){
+ const status=String(order?.status||'').toLowerCase();
+ const paid=['paid','completed','succeeded','settled'].includes(String(order?.payment_status||'').toLowerCase());
+ if(status==='pending')return paid?['confirmed']:['confirmed','cancelled'];
+ if(status==='confirmed')return paid?[]:['cancelled'];
+ return [];
+}
 async function updateStatus(id){
  const order=allOrders.find(x=>String(x.id)===String(id));
- if(!order)return;
- ui().toast('Kubadilisha hali ya oda kumesitishwa kwa muda. Backend inahitaji RPC salama inayothibitisha Admin, transition, kurejesha stock inapohitajika na kuandika audit log ndani ya transaction.','warning');
+ if(!order||busy.has(id))return;
+ const select=document.querySelector('[data-order-status="'+CSS.escape(String(id))+'"]');
+ const nextStatus=select?.value;
+ if(!nextStatus||!allowedTransitions(order).includes(nextStatus))return;
+ const reason=window.prompt('Andika sababu ya kubadilisha hali ya oda (angalau herufi 10):');
+ if(reason===null)return;
+ if(reason.trim().length<10){ui().toast('Sababu lazima iwe na angalau herufi 10.','warning');return;}
+ busy.add(id);render();
+ try{
+  const {data,error}=await db().rpc('zune_admin_update_order_status',{
+   p_order_id:id,p_new_status:nextStatus,p_reason:reason.trim()
+  });
+  if(error)throw error;
+  ui().toast('Hali ya oda imebadilishwa kikamilifu.','success');
+  await load();
+ }catch(error){
+  ui().toast(error?.message||'Imeshindikana kubadilisha hali ya oda.','error');
+  render();
+ }finally{busy.delete(id);render();}
 }
 document.addEventListener('DOMContentLoaded',()=>{document.getElementById('ordersSearch')?.addEventListener('input',render);document.getElementById('orderStatusFilter')?.addEventListener('change',render);document.getElementById('refreshOrdersBtn')?.addEventListener('click',load);document.getElementById('ordersTableBody')?.addEventListener('click',e=>{const d=e.target.closest('[data-order-details]');if(d){openDetails(d.dataset.orderDetails);return;}const b=e.target.closest('[data-order-save]');if(b)updateStatus(b.dataset.orderSave);});document.getElementById('closeOrderDetails')?.addEventListener('click',closeDetails);document.getElementById('closeOrderDetailsFooter')?.addEventListener('click',closeDetails);document.getElementById('orderDetailModal')?.addEventListener('click',e=>{if(e.target.id==='orderDetailModal')closeDetails();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetails();});load();});
 document.addEventListener('zune:page-changed',e=>{if(e.detail.page==='orders')load();});
 document.addEventListener('zune:admin-refresh',()=>{if(window.ZUNE_ROUTER?.current==='orders')load();});
-window.ZUNE_ORDERS={load,updateStatus};
+window.ZUNE_ORDERS={load,updateStatus,allowedTransitions};
 })();
