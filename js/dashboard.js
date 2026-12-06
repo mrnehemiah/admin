@@ -341,7 +341,7 @@
       C().notice('dashboard','Admin Intelligence haikuweza kupakia takwimu: '+(e.message||e)+'. Hakuna makadirio ya fallback yatakayoonyeshwa.');
       console.error('Admin Intelligence load failed',e);
     }finally{
-      state.loading=false;if(btn){btn.disabled=false;btn.textContent='Tumia';}
+      state.loading=false;if(btn){btn.disabled=false;btn.textContent='Tumia';}const refresh=$('adminIntelRefresh');if(refresh){refresh.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/></svg>';refresh.setAttribute('aria-label','Sasisha takwimu');}
     }
   }
 
