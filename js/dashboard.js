@@ -299,11 +299,13 @@
     set('adminIntelRefresh', '↻');
     const status=security;
     const health=document.querySelector('#dashboardPage .security-summary');
-    if(health){
+    if(health&&status){
       const line=health.querySelector('.security-line b');
-      if(line)line.textContent=status?.single_admin_ok?'Admin Mkuu mmoja: IMETHIBITISHWA':'Admin Mkuu count inahitaji ukaguzi';
+      if(line)line.textContent=status.single_admin_ok?'Admin Mkuu mmoja: IMETHIBITISHWA':'Admin Mkuu count inahitaji ukaguzi';
       const rls=health.querySelectorAll('.security-line b')[1];
-      if(rls)rls.textContent=number(status?.public_tables_rls_disabled||0)+' RLS OFF · '+number(status?.public_tables_rls_enabled_no_policy||0)+' bila policy';
+      if(rls)rls.textContent=number(status.public_tables_rls_disabled||0)+' RLS OFF · '+number(status.public_tables_rls_enabled_no_policy||0)+' bila policy';
+    }else if(health){
+      health.querySelectorAll('.security-line b').forEach(el=>el.textContent='Haijathibitishwa');
     }
   }
 
