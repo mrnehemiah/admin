@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Advanced Product Intelligence | ZUNE PREMIUM ADMIN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/main.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="../js/config.js"></script><script defer src="../js/supabase.js"></script><script defer src="../js/auth.js"></script><script defer src="../js/app.js"></script><script defer src="../js/modules/product-intelligence.js"></script>
+<style>
+.pi-toolbar,.pi-card,.pi-panel{border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+.pi-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;margin-bottom:15px}
+.pi-toolbar strong{display:block;font:800 13px Manrope;color:var(--text)}.pi-toolbar small{color:var(--muted);font-size:10px}
+.pi-controls{display:flex;gap:8px;flex-wrap:wrap}.pi-controls select{min-height:39px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);color:var(--text)}
+.pi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.pi-card{padding:15px;background:linear-gradient(145deg,var(--panel),var(--panel-2));min-width:0}
+.pi-card small{display:block;color:var(--muted);font-size:10px;min-height:29px;line-height:1.45}.pi-card strong{display:block;margin:9px 0 5px;color:var(--text);font:800 21px Manrope;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.pi-card span{color:var(--muted);font-size:9px}
+.pi-panel{padding:17px;margin-bottom:15px}.pi-panel h2{margin:0 0 5px;font:800 14px Manrope;color:var(--text)}.pi-panel p{margin:0 0 15px;color:var(--muted);font-size:10px;line-height:1.6}
+.pi-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.pi-chart{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2);min-width:0}.pi-chart h3{margin:0 0 13px;color:var(--text);font:700 11px Manrope}
+.pi-bars{display:grid;gap:13px}.pi-row{display:grid;gap:6px}.pi-row-top{display:flex;justify-content:space-between;gap:10px;font-size:10px}.pi-row-top span{color:var(--muted)}.pi-row-top b{color:var(--text);font-variant-numeric:tabular-nums}.pi-track{height:8px;border-radius:99px;background:#ffffff12;overflow:hidden}.pi-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#267a58,#70c99b)}
+.pi-note,.pi-state{padding:12px 14px;border-radius:10px;background:var(--panel-2);color:var(--muted);font-size:10px;line-height:1.7}.pi-note{border-left:3px solid var(--gold)}.pi-state.error{border:1px solid #e36e7066;color:#f0a6a6}
+.pi-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;color:var(--muted);font-size:9px}
+.pi-links{display:flex;gap:15px;flex-wrap:wrap;margin-top:13px}.pi-links a{color:var(--gold-2);font-size:10px;text-decoration:none}
+@media(max-width:900px){.pi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.pi-columns{grid-template-columns:1fr}.pi-card{padding:12px}.pi-card strong{font-size:18px}.pi-panel{padding:13px}}
+</style></head><body><div class="shell">
+<aside class="sidebar" id="sidebar"><div class="brand"><div class="brand-mark">Z</div><div><b>ZUNE</b><span>PREMIUM ADMIN <i>3.0</i></span></div></div><div class="workspace"><span class="online-dot"></span><span>Control Center</span><small id="connectionLabel">Inakagua...</small></div>
+<nav id="mainNav" class="main-nav">
+<div class="nav-caption">OVERVIEW</div><a class="nav-link" href="../index.html">◫ Dashboard</a>
+<div class="nav-caption">CORE ADMIN</div><a class="nav-link" href="users.html">Users</a><a class="nav-link" href="admins.html">Admin Accounts</a><a class="nav-link" href="roles.html">Roles & Permissions</a><a class="nav-link" href="security.html">Security Center</a><a class="nav-link" href="activity-logs.html">Activity Logs</a>
+<div class="nav-caption">MARKETPLACE</div><a class="nav-link" href="sellers.html">Sellers</a><a class="nav-link" href="verification.html">Verification</a><a class="nav-link" href="products.html">Products</a><a class="nav-link" href="categories.html">Categories</a><a class="nav-link" href="orders.html">Orders</a>
+<div class="nav-caption">FINANCIAL</div><a class="nav-link" href="payments.html">Payments</a><a class="nav-link" href="wallets.html">Wallets</a><a class="nav-link" href="withdrawals.html">Withdrawals</a><a class="nav-link" href="commissions.html">Commissions</a>
+<div class="nav-caption">OPERATIONS</div><a class="nav-link" href="notifications.html">Notifications</a><a class="nav-link" href="support.html">Support</a><a class="nav-link" href="disputes.html">Disputes</a><a class="nav-link" href="delivery.html">Delivery</a>
+<div class="nav-caption">INSIGHTS & SYSTEM</div><a class="nav-link" href="analytics.html">Analytics & Reports</a><a class="nav-link" href="marketplace-intelligence.html">Marketplace Intelligence</a><a class="nav-link" href="seller-store-intelligence.html">Seller & Store Intelligence</a><a class="nav-link active" href="product-intelligence.html">Product Intelligence</a><a class="nav-link" href="settings.html">Settings</a><a class="nav-link" href="system-health.html">System Health</a>
+</nav><div class="sidebar-bottom"><div class="avatar">ZA</div><div class="admin-mini"><b id="sidebarAdmin">ZUNE Admin</b><small>Administrator</small></div><button id="logoutBtn" class="icon-btn">↪</button></div></aside>
+<main class="main-area"><header class="topbar"><button class="icon-btn mobile-menu" id="menuBtn">☰</button><div class="crumb"><a href="../index.html">ZUNE</a> / <b>Product Intelligence</b></div><div class="top-actions"><span class="live-pill"><i></i> Admin session</span><button class="profile-chip"><span class="avatar small">ZA</span><span id="topAdmin">Administrator</span></button></div></header>
+<section class="page-wrap"><div class="page-heading"><div><p class="eyebrow">ZUNE CONTROL CENTER / MARKETPLACE</p><h1>Advanced Product Intelligence</h1><p class="muted">Ubora wa katalogi, bei, stock, category na mwenendo wa bidhaa.</p></div><div class="heading-actions"><button class="btn btn-ghost" id="piExport">↓ Export CSV</button></div></div>
+<div class="pi-toolbar"><div><strong>Kipindi cha uchambuzi</strong><small id="piPeriod">Siku 30 zilizopita</small></div><div class="pi-controls"><select id="piRange" aria-label="Kipindi"><option value="7d">Siku 7</option><option value="30d" selected>Siku 30</option><option value="90d">Siku 90</option><option value="month">Mwezi huu</option><option value="lastMonth">Mwezi uliopita</option><option value="all">Tangu mwanzo</option></select><button class="btn btn-primary" id="piApply">Tumia</button><button class="btn btn-ghost" id="piRefresh">↻</button></div></div>
+<div class="pi-meta"><span>Chanzo: public.products · product_variants · inventory_stock_balances</span><span id="piFreshness">Inasubiri data...</span></div><div id="piError" class="pi-state error" hidden></div>
+<div id="piContent" hidden>
+<div class="pi-grid">
+<article class="pi-card"><small>Bidhaa zote</small><strong id="piTotal">—</strong><span>Records kwenye products</span></article>
+<article class="pi-card"><small>Bidhaa zilizoidhinishwa</small><strong id="piPublished">—</strong><span>moderation_status = approved</span></article>
+<article class="pi-card"><small>Pending moderation</small><strong id="piPending">—</strong><span>Inahitaji ukaguzi</span></article>
+<article class="pi-card"><small>Bidhaa mpya kipindi hiki</small><strong id="piNew">—</strong><span>Kulingana na created_at</span></article>
+<article class="pi-card"><small>Bidhaa zenye stock sifuri</small><strong id="piOut">—</strong><span>stock_quantity = 0</span></article>
+<article class="pi-card"><small>Stock ya chini</small><strong id="piLow">—</strong><span>Stock 1 hadi 5</span></article>
+<article class="pi-card"><small>Featured products</small><strong id="piFeatured">—</strong><span>is_featured = true</span></article>
+<article class="pi-card"><small>Bidhaa za deal</small><strong id="piDeals">—</strong><span>is_deal = true</span></article>
+</div>
+<section class="pi-panel"><h2>Catalog quality & stock health</h2><p>Uchambuzi wa hali za bidhaa na upatikanaji wa stock kutoka product records.</p><div class="pi-columns">
+<div class="pi-chart"><h3>Moderation status</h3><div class="pi-bars" id="piModeration"></div></div>
+<div class="pi-chart"><h3>Stock health</h3><div class="pi-bars" id="piStock"></div></div>
+<div class="pi-chart"><h3>Price bands (TZS)</h3><div class="pi-bars" id="piPrices"></div></div>
+<div class="pi-chart"><h3>Bidhaa kwa category</h3><div class="pi-bars" id="piCategories"></div></div>
+</div><div class="pi-links"><a href="products.html">Fungua Products Management →</a><a href="categories.html">Fungua Categories →</a><a href="marketplace-intelligence.html">Marketplace Intelligence →</a></div></section>
+<section class="pi-panel"><h2>Variant & inventory coverage</h2><p>Idadi ya variants na stock balances zitasomwa pale ruhusa za Admin za Supabase zinaporuhusu.</p><div class="pi-grid" style="margin-bottom:0">
+<article class="pi-card"><small>Product variants</small><strong id="piVariants">—</strong><span>Rows in product_variants</span></article>
+<article class="pi-card"><small>Active variants</small><strong id="piActiveVariants">—</strong><span>is_active = true</span></article>
+<article class="pi-card"><small>Inventory balances</small><strong id="piBalances">—</strong><span>Rows in stock balances</span></article>
+<article class="pi-card"><small>Inventory reorder alerts</small><strong id="piReorder">—</strong><span>Available quantity at/below reorder level</span></article>
+</div><p class="pi-note" id="piCoverageNote">Takwimu za inventory ni tofauti na stock_quantity ya bidhaa; hazijumlishwi pamoja ili kuepuka kuhesabu stock mara mbili. Kipindi kinatumika kwa bidhaa mpya pekee; hali ya katalogi ni snapshot ya sasa.</p></section>
+</div><footer class="footer">© 2026 ZUNE PREMIUM ADMIN <span>Authorized administration only.</span></footer></section></main></div><div id="toastHost" class="toast-host"></div></body></html>
