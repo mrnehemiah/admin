@@ -9,14 +9,10 @@
    if(window.ZUNE_AUTH_READY) await window.ZUNE_AUTH_READY;
    const db=c().db();
    if(!db) throw new Error('Supabase client haipo. Hakiki config.js na login ya Admin.');
-   const [profileResult,storeResult]=await Promise.all([
-    db.from('profiles').select('*').limit(1000),
-    db.from('stores').select('*').limit(1000)
+   const [profiles,stores]=await Promise.all([
+    c().allRows('profiles',500),
+    c().allRows('stores',500)
    ]);
-   if(profileResult.error) throw new Error('profiles: '+profileResult.error.message);
-   if(storeResult.error) throw new Error('stores: '+storeResult.error.message);
-   const profiles=profileResult.data||[];
-   const stores=storeResult.data||[];
    const storeByOwner=new Map();
    stores.forEach(store=>{
     const owner=String(store.owner_id||'');
