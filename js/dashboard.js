@@ -234,7 +234,7 @@
   function render(data,security,from,to){
     set('totalUsers',number(data.users_total));set('totalSellers',number(data.sellers_total));
     set('totalOrders',number(data.orders_total));set('totalProducts',number(data.products_total));
-    set('pendingApplications',number(Number(data.seller_applications_pending||0)+Number(data.verifications_pending||0)));
+    set('pendingApplications',number(Number(data.seller_applications_pending||0)+Number(data.verifications_pending||0)));\n    const pendingBreakdown=$('pendingApplications')?.closest('.metric-card')?.querySelector('small');\n    if(pendingBreakdown)pendingBreakdown.textContent='Seller: '+number(data.seller_applications_pending)+' · Verification: '+number(data.verifications_pending);
     set('pendingOrders',number(data.orders_pending));set('openDisputes',number(data.disputes_open));
     set('openComplaints',number(data.disputes_period));set('openTickets',number(data.support_open));
     set('totalRevenue',money(data.gross_completed_orders_period_tzs));
@@ -250,7 +250,7 @@
     set('intelAiErrors',number(data.ai_errors_30d));
     set('intelAiUsage',number(data.ai_requests_30d)+' requests · '+money(data.ai_estimated_cost_30d)+' estimated cost');
     set('intelRlsDisabled',number(security.public_tables_rls_disabled));
-    set('intelRlsCoverage',number(security.public_tables_total)+' public tables · '+number(security.public_tables_rls_enabled_no_policy)+' RLS no-policy (deny by default)');
+    set('intelRlsCoverage',number(security.public_tables_total)+' public tables · '+number(security.public_tables_rls_enabled_no_policy)+' RLS bila policy (hakiki grants na bypass)');
     set('intelPublicRpc',number(security.public_security_definer_anon_count));
     set('intelAuthenticatedDefiner',number(security.authenticated_security_definer_count));
     const fillFindings=(id,items,format)=>{const list=$(id);if(!list)return;list.replaceChildren();const values=Array.isArray(items)?items:[];if(!values.length){const li=document.createElement('li');li.textContent='Hakuna rekodi';list.appendChild(li);return;}values.forEach(item=>{const li=document.createElement('li');li.textContent=format(item);list.appendChild(li);});};
@@ -271,7 +271,7 @@
     set('intelAdminCount',number(security.admin_accounts_count));
     set('intelAdminInvariant',security.single_admin_ok?'Single Admin Mkuu invariant: OK':'Single Admin Mkuu invariant: ATTENTION');
     set('intelNewUsers',number(data.users_new_period));
-    set('intelNewSellers',number(data.sellers_new_period));
+    set('intelNewSellers',number(data.sellers_new_period));\n    const sellerPeriodNote=$('intelNewSellers')?.parentElement?.querySelector('small');\n    if(sellerPeriodNote)sellerPeriodNote.textContent='Akaunti za seller zilizoundwa ndani ya kipindi';
     set('intelPendingVerification',number(data.verifications_pending));
     set('intelPeriodOrders',number(data.orders_period));
     set('intelOrderOutcomes',number(data.orders_completed_period)+' completed · '+number(data.orders_cancelled_period)+' cancelled');
@@ -280,11 +280,11 @@
     set('intelHealthStatus',latestHealth.status||'Haijulikani');
     set('intelHealthDetail',latestHealth.component?(latestHealth.component+' · '+(latestHealth.latency_ms??'—')+' ms · '+new Date(latestHealth.checked_at).toLocaleString('sw-TZ')):'Hakuna health check iliyorekodiwa');
     const backup=data.latest_backup||{};
-    set('intelBackupStatus',backup.status||'Haijulikani');
+    set('intelBackupStatus',backup.status||'HAIJULIKANI');
     set('intelBackupDetail',backup.operation?(backup.operation+' · '+new Date(backup.created_at).toLocaleString('sw-TZ')+(backup.reference?' · '+backup.reference:'')):'Hakuna backup log iliyorekodiwa');
     renderExecutiveCharts(data);
     const rangeName=state.range==='today'?'Leo':state.range==='yesterday'?'Jana':state.range==='7d'?'Siku 7 zilizopita':state.range==='90d'?'Siku 90 zilizopita':state.range==='month'?'Mwezi huu':state.range==='lastMonth'?'Mwezi uliopita':state.range==='all'?'Tangu mwanzo':state.range==='custom'?'Kipindi maalum':'Siku 30 zilizopita';
-    set('adminIntelPeriod',rangeName+' · '+new Date(from).toLocaleDateString('sw-TZ')+' – '+new Date(to).toLocaleDateString('sw-TZ'));
+    const inclusiveEnd=new Date(new Date(to).getTime()-1);\n    set('adminIntelPeriod',rangeName+' · '+new Date(from).toLocaleDateString('sw-TZ')+' – '+inclusiveEnd.toLocaleDateString('sw-TZ'));
     set('adminIntelFootnote','Thamani ya oda zilizokamilika: '+money(data.gross_completed_orders_period_tzs)+'. Commission iliyoandikwa kwenye oda zilizokamilika: '+money(data.commission_completed_orders_period_tzs)+'. Hizi si uthibitisho wa fedha zilizopokelewa kwenye Admin Wallet.');
     const revenueCard=$('totalRevenue')?.closest('.metric-card');
     if(revenueCard){const spans=revenueCard.querySelectorAll('.metric-top span,small');if(spans[0])spans[0].textContent='Thamani ya oda zilizokamilika';if(spans[1])spans[1].textContent='Kipindi kilichochaguliwa · si cash received';}
@@ -298,7 +298,7 @@
       const line=health.querySelector('.security-line b');
       if(line)line.textContent=status?.single_admin_ok?'Admin Mkuu mmoja: IMETHIBITISHWA':'Admin Mkuu count inahitaji ukaguzi';
       const rls=health.querySelectorAll('.security-line b')[1];
-      if(rls)rls.textContent=Number(status?.public_tables_rls_disabled||0)===0?'RLS imewashwa kwenye public tables':'RLS OFF: '+number(status.public_tables_rls_disabled)+' tables';
+      if(rls)rls.textContent=number(status?.public_tables_rls_disabled||0)+' RLS OFF · '+number(status?.public_tables_rls_enabled_no_policy||0)+' bila policy';
     }
   }
 
@@ -321,7 +321,7 @@
       render(data,security,windowRange.from,windowRange.to);
       try{const recent=await C().rows('orders',8);C().setRows('recentOrdersBody',recent,[{html:r=>'<strong>'+window.ZUNE_LAYOUT.esc(r.public_order_id||r.order_number||String(r.id||'').slice(0,8).toUpperCase())+'</strong>'},{key:'status',html:r=>window.ZUNE_LAYOUT.status(r.status)},{key:'created_at',html:r=>window.ZUNE_LAYOUT.date(r.created_at)}]);}catch(e){console.warn('Recent orders haijapakiwa:',e.message);}
       try{await window.ZUNE_ACTIVITY_LOGS?.load?.();}catch(e){console.warn('Admin activity feed haijapakiwa:',e.message);}
-      C().notice('dashboard','Takwimu zimepakiwa kupitia admin_intelligence_overview; thamani ya oda zilizokamilika, malipo yaliyorekodiwa na wallet liabilities vinaonyeshwa tofauti.');
+      C().notice('dashboard',security?'Takwimu za biashara na usalama zimepakiwa. Fedha za oda, malipo yaliyorekodiwa na wallet liabilities vinaendelea kuonyeshwa tofauti.':'Takwimu za biashara zimepakiwa; taarifa za Security Posture hazikupatikana na zimewekewa alama ya kutothibitishwa.');
     }catch(e){
       ['totalUsers','totalSellers','totalOrders','totalProducts','totalRevenue','totalCommission','pendingApplications','pendingOrders','openDisputes','openTickets','intelPaidPayments','intelVerificationRevenue','intelWalletLiabilities','intelWithdrawals','intelDeliveries','intelPayoutHolds','intelSecurityAlerts','intelAiErrors','intelRlsDisabled','intelPublicRpc','intelAuthenticatedDefiner','intelAuditEvents','intelAdminCount','intelNewUsers','intelNewSellers','intelPendingVerification','intelPeriodOrders','intelDriverPayouts','intelHealthStatus','intelBackupStatus','intelRiskScore','intelRiskLevel'].forEach(id=>set(id,'—'));
       clearExecutiveCharts('Takwimu hazipatikani: '+(e.message||e));
