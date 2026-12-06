@@ -108,7 +108,7 @@ as $function$
 $function$;
 
 grant usage on schema private to authenticated;
-grant execute on function private.zune_admin_confirm_cod_collection(uuid,numeric,text,text) to authenticated;
+revoke all on function private.zune_admin_confirm_cod_collection(uuid,numeric,text,text) from public,anon;\ngrant execute on function private.zune_admin_confirm_cod_collection(uuid,numeric,text,text) to authenticated;
 revoke all on function public.zune_admin_confirm_cod_collection(uuid,numeric,text,text) from public, anon;
 grant execute on function public.zune_admin_confirm_cod_collection(uuid,numeric,text,text) to authenticated;
 
@@ -130,7 +130,7 @@ declare
   v_seller_gross numeric(14,2) := 0;
   v_seller_net numeric(14,2) := 0;
   v_commission numeric(14,2) := 0;
-  v_earnings_count bigint := 0;
+  v_earnings_count bigint := 0;\n  v_refunded numeric(14,2) := 0;\n  v_refund_count bigint := 0;
 begin
   if auth.uid() is null or not public.zune_current_session_valid() or not public.zune_is_admin() then
     raise exception 'Active Admin Mkuu session required' using errcode = '42501';
@@ -174,10 +174,10 @@ begin
   from public.zune_seller_earnings_ledger
   where status in ('available','paid') and created_at>=v_from and created_at<v_to and currency='TZS';
 
-  return jsonb_build_object('currency','TZS','period_from',v_from,'period_to',v_to,
+  select coalesce(sum(amount),0),count(*) into v_refunded,v_refund_count\n  from public.wallet_refund_requests\n  where status='paid' and currency='TZS'\n    and coalesce(reviewed_at,updated_at)>=v_from and coalesce(reviewed_at,updated_at)<v_to;\n\n  return jsonb_build_object('currency','TZS','period_from',v_from,'period_to',v_to,
     'generated_at',now(),'paid_payments_tzs',v_paid_payments,'paid_payment_count',v_paid_payment_count,
     'seller_gross_tzs',v_seller_gross,'seller_net_tzs',v_seller_net,
-    'commission_tzs',v_commission,'seller_earnings_count',v_earnings_count);
+    'commission_tzs',v_commission,'seller_earnings_count',v_earnings_count,'refunded_tzs',v_refunded,\n    'refund_count',v_refund_count,'net_collected_tzs',greatest(v_paid_payments-v_refunded,0));
 end;
 $function$;
 
@@ -247,7 +247,7 @@ as $function$
   select private.zune_admin_review_dispute($1,$2,$3,$4);
 $function$;
 
-grant execute on function private.zune_admin_review_dispute(uuid,text,text,text) to authenticated;
+revoke all on function private.zune_admin_review_dispute(uuid,text,text,text) from public,anon;\ngrant execute on function private.zune_admin_review_dispute(uuid,text,text,text) to authenticated;
 revoke all on function public.zune_admin_review_dispute(uuid,text,text,text) from public,anon;
 grant execute on function public.zune_admin_review_dispute(uuid,text,text,text) to authenticated;
 
@@ -282,7 +282,7 @@ as $function$
   select private.zune_admin_payment_audit_feed($1);
 $function$;
 
-grant execute on function private.zune_admin_payment_audit_feed(integer) to authenticated;
+revoke all on function private.zune_admin_payment_audit_feed(integer) from public,anon;\ngrant execute on function private.zune_admin_payment_audit_feed(integer) to authenticated;
 revoke all on function public.zune_admin_payment_audit_feed(integer) from public,anon;
 grant execute on function public.zune_admin_payment_audit_feed(integer) to authenticated;
 
@@ -326,6 +326,6 @@ as $function$
   select private.zune_admin_payment_cod_collections($1);
 $function$;
 
-grant execute on function private.zune_admin_payment_cod_collections(integer) to authenticated;
+revoke all on function private.zune_admin_payment_cod_collections(integer) from public,anon;\ngrant execute on function private.zune_admin_payment_cod_collections(integer) to authenticated;
 revoke all on function public.zune_admin_payment_cod_collections(integer) from public,anon;
 grant execute on function public.zune_admin_payment_cod_collections(integer) to authenticated;
