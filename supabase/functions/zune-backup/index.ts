@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const ENCRYPTION_HEX = Deno.env.get("BACKUP_ENCRYPTION_KEY") || "";
 const BUCKET = "zune-encrypted-backups";
 const TABLES = [
@@ -19,7 +20,7 @@ const hexBytes = (hex:string) => { if(!/^[0-9a-f]{64}$/i.test(hex)) throw new Er
 const digest = async (data:Uint8Array) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data))).map(x=>x.toString(16).padStart(2,"0")).join("");
 async function encrypt(payload:Uint8Array){const key=await crypto.subtle.importKey("raw",hexBytes(ENCRYPTION_HEX),{name:"AES-GCM"},false,["encrypt"]);const iv=crypto.getRandomValues(new Uint8Array(12));const ciphertext=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,payload));const packed=new Uint8Array(iv.length+ciphertext.length);packed.set(iv);packed.set(ciphertext,iv.length);return packed;}
 async function decrypt(packed:Uint8Array){const key=await crypto.subtle.importKey("raw",hexBytes(ENCRYPTION_HEX),{name:"AES-GCM"},false,["decrypt"]);return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.slice(0,12)},key,packed.slice(12)));}
-async function isAdmin(req:Request){const auth=req.headers.get("Authorization")||"";if(!auth.startsWith("Bearer "))return null;const {data:{user},error}=await admin.auth.getUser(auth.slice(7));if(error||!user)return null;const {data:profile}=await admin.from("profiles").select("id,role,account_status").eq("id",user.id).maybeSingle();if(!profile||String(profile.role).toLowerCase()!=="admin"||/suspended|blocked|disabled|removed/i.test(String(profile.account_status||"")))return null;return user;}
+async function isAdmin(req:Request){const auth=req.headers.get("Authorization")||"";if(!auth.startsWith("Bearer "))return null;const token=auth.slice(7);const {data:{user},error}=await admin.auth.getUser(token);if(error||!user)return null;const scoped=createClient(URL,ANON_KEY,{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}});const [adminCheck,sessionCheck]=await Promise.all([scoped.rpc("zune_is_admin"),scoped.rpc("zune_current_session_valid")]);if(adminCheck.error||sessionCheck.error||adminCheck.data!==true||sessionCheck.data!==true)return null;return user;}
 async function log(operation:string,status:string,reference:string|null,details:Record<string,unknown>,userId:string|null){await admin.from("backup_recovery_logs").insert({operation,status,reference,details,performed_by:userId});}
 async function ensureBucket(){const {data}=await admin.storage.getBucket(BUCKET);if(!data){const {error}=await admin.storage.createBucket(BUCKET,{public:false,fileSizeLimit:52428800,allowedMimeTypes:["application/octet-stream"]});if(error&&!/already exists/i.test(error.message))throw error;}}
 Deno.serve(async(req)=>{
