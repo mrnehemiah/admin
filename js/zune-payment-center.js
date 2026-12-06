@@ -141,13 +141,16 @@ async function load(){
   const now=Date.now();
   const activeRules=commissionRules.filter(r=>r.is_active&&new Date(r.effective_from).getTime()<=now&&(!r.effective_until||new Date(r.effective_until).getTime()>now));
   const globalRule=activeRules.filter(r=>r.scope==='global'&&!r.scope_id).sort((a,b)=>new Date(b.effective_from)-new Date(a.effective_from))[0];
+  const driverRule=activeRules.filter(r=>r.scope==='driver'&&!r.scope_id).sort((a,b)=>new Date(b.effective_from)-new Date(a.effective_from))[0];
   if($('zcmGlobalRate'))$('zcmGlobalRate').textContent=globalRule?(Number(globalRule.rate)*100).toFixed(2)+'%':'Haijawekwa';
-  const scopeRank={seller:0,category:1,global:2};
+  if($('zcmSellerRateInput'))$('zcmSellerRateInput').value=globalRule?(Number(globalRule.rate)*100).toFixed(2):'';
+  if($('zcmDriverRateInput'))$('zcmDriverRateInput').value=driverRule?(Number(driverRule.rate)*100).toFixed(2):'';
+  const scopeRank={seller:0,driver:1,category:2,global:3};
   $('zcmRulesBody').innerHTML=commissionRules.length?[...commissionRules].sort((a,b)=>(scopeRank[a.scope]??9)-(scopeRank[b.scope]??9)||new Date(b.effective_from)-new Date(a.effective_from)).map(r=>{
    const starts=new Date(r.effective_from).getTime(),ends=r.effective_until?new Date(r.effective_until).getTime():null;
    const active=!!r.is_active&&starts<=now&&(!ends||ends>now);
    const status=active?'Active':!r.is_active?'Disabled':starts>now?'Scheduled':'Expired';
-   const scope=r.scope==='seller'?'Seller':r.scope==='category'?'Category':'Global';
+   const scope=r.scope==='seller'?'Seller':r.scope==='driver'?'Driver · Delivery fee':r.scope==='category'?'Category':'Global';
    return '<tr>'+cell(scope)+cell(r.name)+cell(r.scope_id||'—')+cell((Number(r.rate)*100).toFixed(2)+'%')+cell(date(r.effective_from))+cell(status)+'</tr>';
   }).join(''):'<tr><td colspan="6" class="empty-state">Hakuna commission rules.</td></tr>';
   $('zpmAllocations').innerHTML=allocations.length?allocations.slice(0,200).map(x=>{
@@ -265,6 +268,24 @@ async function loadProviderSettings(){
   });
  }catch(e){host.textContent='Provider settings hazijapatikana: '+(e.message||'API error');empty('zpmProviderRows',7,'Imeshindikana kusoma payment networks.');}
 }
+async function saveCommissionRates(){
+ const seller=Number($('zcmSellerRateInput')?.value),driver=Number($('zcmDriverRateInput')?.value);
+ if(!Number.isFinite(seller)||!Number.isFinite(driver)||seller<0||seller>100||driver<0||driver>100){
+  toast('Weka viwango sahihi kati ya 0 na 100.',true);return;
+ }
+ const reason=ask('Eleza sababu ya kubadilisha Seller na Driver Commission rates (angalau herufi 5):');
+ if(!reason||reason.length<5){toast('Sababu ya mabadiliko inahitajika (angalau herufi 5).',true);return;}
+ const button=$('saveCommissionRatesBtn');if(button){button.disabled=true;button.textContent='Inahifadhi...';}
+ try{
+  const result=await rpc('zune_admin_update_commission_rates',{
+   p_seller_rate:seller/100,p_driver_rate:driver/100,p_reason:reason
+  });
+  if(!result?.ok)throw new Error('Commission rates hazikuhifadhiwa.');
+  toast('Seller Commission '+(Number(result.seller_rate)*100).toFixed(2)+'% na Driver Commission '+(Number(result.driver_rate)*100).toFixed(2)+'% zimehifadhiwa.');
+  await load();
+ }catch(error){toast(error?.message||'Imeshindikana kuhifadhi commission rates.',true);}
+ finally{if(button){button.disabled=false;button.textContent='Hifadhi viwango';}}
+}
 function bindActions(){
  document.querySelectorAll('[data-refund]').forEach(b=>b.onclick=async()=>{
   const id=b.dataset.refund,decision=b.dataset.decision;
@@ -331,6 +352,7 @@ function init(){
  if(to&&!to.value)to.value=new Date().toISOString().slice(0,10);
  $('refreshZunePayments')?.addEventListener('click',load);
  $('refreshCommissionsBtn')?.addEventListener('click',load);
+ $('saveCommissionRatesBtn')?.addEventListener('click',saveCommissionRates);
  $('zpmApplyFilters')?.addEventListener('click',load);
  $('zpmSearch')?.addEventListener('input',()=>{transactionPage=0;renderTransactions(window.__zunePaymentRows||[]);});
  $('zpmStatusFilter')?.addEventListener('change',()=>{transactionPage=0;renderTransactions(window.__zunePaymentRows||[]);});
