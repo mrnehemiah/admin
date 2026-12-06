@@ -26,7 +26,7 @@ async function load(){
  const btn=$('refreshZunePayments');if(btn){btn.disabled=true;btn.textContent='Inapakia...';}
  try{
   const [orders,checkouts,paymentRows,gatewayPayments,allocations,events]=await Promise.all([
-   read('orders','id,checkout_id,buyer_id,total_price,payment_method,payment_status,payment_reference,public_order_id,order_number,created_at'),
+   read('orders','id,checkout_id,buyer_id,total_price,status,payment_method,payment_status,payment_reference,public_order_id,order_number,created_at'),
    read('order_checkouts','id,buyer_id,grand_total,payment_method,status,created_at'),
    read('payments','id,order_id,buyer_id,amount,payment_method,transaction_reference,payment_status,created_at,updated_at'),
    read('zune_order_payment_transactions','id,checkout_id,buyer_id,provider_code,provider_reference,amount,currency,network_code,status,created_at,paid_at'),
@@ -36,6 +36,8 @@ async function load(){
   const {data:financeSummary,error:financeError}=await window.zuneSupabase.rpc('zune_admin_payment_finance_summary',{p_from:null,p_to:null});
   if(financeError)throw financeError;
   const paymentByOrder=new Map(paymentRows.map(p=>[p.order_id,p]));
+  const earningsByOrder=new Map();
+  allocations.forEach(a=>{if(!earningsByOrder.has(a.order_id))earningsByOrder.set(a.order_id,[]);earningsByOrder.get(a.order_id).push(a);});
   const orderById=new Map(orders.map(o=>[o.id,o]));
   const checkoutById=new Map(checkouts.map(c=>[c.id,c]));
   const gatewayByCheckout=new Map();
@@ -52,14 +54,19 @@ async function load(){
    const g=group.checkoutId?gatewayByCheckout.get(group.checkoutId):null;
    const p=related.find(x=>['paid','succeeded','success'].includes(String(x.payment_status||'').toLowerCase()))||related[0];
    const order=group.orders[0];
-   const status=stateOf(g?.status||p?.payment_status);
    const method=g?.provider_code||p?.payment_method||c?.payment_method||order.payment_method||'—';
+   let status=stateOf(g?.status||p?.payment_status);
+   // COD is considered collected only after order completion AND an available/paid seller-earnings ledger entry exists for every split order.
+   const codCompleted=String(method).toLowerCase()==='cash_on_delivery' && group.orders.every(o=>String(o.status||'').toLowerCase()==='completed' && (earningsByOrder.get(o.id)||[]).some(a=>['available','paid'].includes(String(a.status||'').toLowerCase())));
+   if(status==='pending' && codCompleted)status='paid';
    const paidAmount=related.reduce((n,x)=>n+Number(x.amount||0),0);
    const amount=g?.amount??(related.length?paidAmount:(c?.grand_total??group.orders.reduce((n,x)=>n+Number(x.total_price||0),0)));
-   return {orderId:group.checkoutId||order.id,orderLabels:[...new Set(group.orders.map(o=>o.public_order_id||o.order_number||String(o.id).slice(0,8)).filter(Boolean))],orderCount:group.orders.length,buyerId:c?.buyer_id||order.buyer_id,amount,provider:method,network:g?.network_code||'—',status,reference:g?.provider_reference||p?.transaction_reference||order.payment_reference||g?.id||p?.id||group.checkoutId||order.id,date:g?.paid_at||p?.updated_at||p?.created_at||c?.created_at||group.createdAt};
+   return {codCompleted,orderId:group.checkoutId||order.id,orderLabels:[...new Set(group.orders.map(o=>o.public_order_id||o.order_number||String(o.id).slice(0,8)).filter(Boolean))],orderCount:group.orders.length,buyerId:c?.buyer_id||order.buyer_id,amount,provider:method,network:g?.network_code||'—',status,reference:g?.provider_reference||p?.transaction_reference||order.payment_reference||g?.id||p?.id||group.checkoutId||order.id,date:g?.paid_at||p?.updated_at||p?.created_at||c?.created_at||group.createdAt};
   }).sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
   const pending=rows.filter(x=>x.status==='pending'),failed=rows.filter(x=>x.status==='failed');
-  $('zpmPaid').textContent=money(financeSummary?.paid_payments_tzs);
+  const verifiedCodTotal=rows.filter(x=>x.codCompleted).reduce((sum,x)=>sum+Number(x.amount||0),0);
+  const paidTotal=Number(financeSummary?.paid_payments_tzs||0)+verifiedCodTotal;
+  $('zpmPaid').textContent=money(paidTotal);
   $('zpmPending').textContent=pending.length+' / '+rows.length+' za karibuni';
   $('zpmFailed').textContent=failed.length+' / '+rows.length+' za karibuni';
   $('zpmSellerNet').textContent=money(financeSummary?.seller_net_tzs);
@@ -67,7 +74,7 @@ async function load(){
   const paymentSection=$('zpmTransactions')?.closest('section');
   if(paymentSection&&!paymentSection.querySelector('.zpm-finance-warning')){
    const note=document.createElement('p');note.className='zpm-finance-warning';
-   note.textContent='Jumla za fedha zinatoka kwenye finance RPC iliyolindwa: malipo yaliyothibitishwa, seller earnings ledger na commission. Jedwali hapa chini linaonyesha rekodi za karibuni tu (hadi 200); hali ya oda “completed/confirmed” peke yake si uthibitisho wa malipo.';
+   note.textContent='Jumla inajumuisha malipo yaliyothibitishwa na COD zilizokamilika zenye seller earnings ledger (available/paid) kwa kila oda. COD iliyokamilika bila ledger haijahesabiwa kuwa imelipwa. Rekodi za jedwali ni za karibuni tu (hadi 200).';
    note.style.cssText='padding:10px 12px;margin:10px 0;border-left:3px solid #d9b66c;background:#d9b66c12;color:var(--muted);font-size:12px;line-height:1.5';
    paymentSection.querySelector('.metrics-grid')?.after(note);
   }
