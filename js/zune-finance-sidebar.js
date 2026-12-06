@@ -6,8 +6,6 @@ const menu=[
 {id:'methods',label:'Payment Methods',icon:'wallet-cards'},
 {id:'manual',label:'Manual Verification',icon:'file-check'},
 {id:'cod',label:'COD Management',icon:'banknote'},
-{id:'wallet',label:'Wallet Management',icon:'wallet'},
-{id:'seller',label:'Seller Earnings',icon:'store'},
 {id:'sellerPayouts',label:'Seller Payouts',icon:'wallet-cards'},
 {id:'drivers',label:'Driver Payments',icon:'truck'},
 {id:'refunds',label:'Refunds',icon:'receipt'},
@@ -32,10 +30,6 @@ function build(){
  const manual=panel('zuneFinanceManual','Manual Verification');
  const cod=panel('zuneFinanceCod','COD Management');
  const codHistory=document.getElementById('zuneFinanceCodHistory');if(codHistory)cod.appendChild(codHistory);
- const walletSection=document.getElementById('walletPage');
- const wallet=view('wallet','Wallet Management');
- if(walletSection){walletSection.classList.remove('page-section','active');walletSection.removeAttribute('data-section');walletSection.id='zuneFinanceWalletPanel';wallet.appendChild(walletSection);}
- const seller=panel('zuneFinanceSellerEarnings','Seller Earnings');
  const sellerPayouts=panel('zuneFinanceSellerPayouts','Seller Payouts');
  const drivers=panel('driverPaymentsAdmin','Driver Payments');
  const refunds=panel('zuneFinanceRefunds','Refunds');
@@ -49,13 +43,13 @@ function build(){
  const nav=$('.zune-finance-nav',sidebar);
  menu.forEach(item=>{const b=document.createElement('button');b.type='button';b.dataset.financeView=item.id;b.setAttribute('aria-controls','zune-finance-view-'+item.id);b.setAttribute('aria-label',item.label+'. '+descriptions[item.id]);b.title=descriptions[item.id];b.innerHTML='<span class="zfn-icon" aria-hidden="true"><i data-lucide="'+item.icon+'"></i></span><span>'+item.label+'</span>';b.addEventListener('click',()=>activate(item.id));nav.appendChild(b);});
  const content=document.createElement('div');content.className='zune-finance-content';
- [overview,transactions,methods,manual,cod,wallet,seller,sellerPayouts,drivers,refunds,disputes,reconciliation,gateway,audit].forEach(v=>{v.id='zune-finance-view-'+v.dataset.financeView;const intro=document.createElement('div');intro.className='zune-finance-view-intro';const copy=document.createElement('p');copy.textContent=descriptions[v.dataset.financeView]||'Taarifa na vitendo vya sehemu hii.';const refresh=document.createElement('button');refresh.type='button';refresh.className='secondary-btn';refresh.dataset.financeRefresh=v.dataset.financeView;refresh.innerHTML='<i data-lucide="refresh-cw" aria-hidden="true"></i><span>Sasisha taarifa</span>';refresh.setAttribute('aria-label','Sasisha taarifa za '+v.getAttribute('aria-label'));refresh.addEventListener('click',()=>refreshView(v.dataset.financeView,refresh));intro.append(copy,refresh);v.prepend(intro);content.appendChild(v);});
+ [overview,transactions,methods,manual,cod,sellerPayouts,drivers,refunds,disputes,reconciliation,gateway,audit].forEach(v=>{v.id='zune-finance-view-'+v.dataset.financeView;const intro=document.createElement('div');intro.className='zune-finance-view-intro';const copy=document.createElement('p');copy.textContent=descriptions[v.dataset.financeView]||'Taarifa na vitendo vya sehemu hii.';const refresh=document.createElement('button');refresh.type='button';refresh.className='secondary-btn';refresh.dataset.financeRefresh=v.dataset.financeView;refresh.innerHTML='<i data-lucide="refresh-cw" aria-hidden="true"></i><span>Sasisha taarifa</span>';refresh.setAttribute('aria-label','Sasisha taarifa za '+v.getAttribute('aria-label'));refresh.addEventListener('click',()=>refreshView(v.dataset.financeView,refresh));intro.append(copy,refresh);v.prepend(intro);content.appendChild(v);});
  workspace.append(sidebar,content);
  const intro=$('.section-intro',page);if(intro)intro.insertAdjacentElement('afterend',workspace);else page.appendChild(workspace);
  if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}});
  initialized=true;activate('overview');
 }
-async function refreshView(id,button){if(button){button.disabled=true;button.innerHTML='<i data-lucide="loader-circle" aria-hidden="true"></i><span>Inasasisha...</span>';if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}});}try{if(id==='wallet')await window.ZUNE_WALLET?.load?.();else if(id==='drivers')await window.ZUNE_DRIVER_PAYMENTS_ADMIN?.load?.();else await window.ZUNE_PAYMENT_CENTER?.load?.();}finally{if(button){button.disabled=false;button.innerHTML='<i data-lucide="refresh-cw" aria-hidden="true"></i><span>Sasisha taarifa</span>';if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}});}}}
+async function refreshView(id,button){if(button){button.disabled=true;button.innerHTML='<i data-lucide="loader-circle" aria-hidden="true"></i><span>Inasasisha...</span>';if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}});}try{if(id==='wallet')await window.ZUNE_WALLET?.load?.();else if(id==='commissions')await window.ZUNE_PAYMENT_CENTER?.load?.();else if(id==='drivers')await window.ZUNE_DRIVER_PAYMENTS_ADMIN?.load?.();else await window.ZUNE_PAYMENT_CENTER?.load?.();}finally{if(button){button.disabled=false;button.innerHTML='<i data-lucide="refresh-cw" aria-hidden="true"></i><span>Sasisha taarifa</span>';if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}});}}}
 function activate(id){
  const page=$('[data-section="payments"]');if(!page)return;
  page.querySelectorAll('.zune-finance-view').forEach(v=>v.classList.toggle('active',v.dataset.financeView===id));
