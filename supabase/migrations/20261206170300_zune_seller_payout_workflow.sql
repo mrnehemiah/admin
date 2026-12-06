@@ -56,6 +56,12 @@ begin
    if new.seller_id is distinct from old.seller_id or new.verification_status is distinct from old.verification_status or new.verified_at is distinct from old.verified_at then
     raise exception 'Seller cannot change payout ownership or verification status' using errcode='42501';
    end if;
+   if old.verification_status='verified'
+      and (new.network_code is distinct from old.network_code
+        or new.account_name is distinct from old.account_name
+        or new.phone_number is distinct from old.phone_number) then
+    raise exception 'Verified payout details cannot be edited; submit a new payout destination for Admin verification' using errcode='42501';
+   end if;
   end if;
  end if;
  return new;
