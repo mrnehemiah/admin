@@ -39,7 +39,8 @@ function renderTransactions(rows){
 function groupTransactions(orders,checkouts,payments,gateway,codCollections){
  const checkoutMap=new Map(checkouts.map(c=>[c.id,c]));
  const byOrder=new Map();payments.forEach(p=>{if(!byOrder.has(p.order_id))byOrder.set(p.order_id,[]);byOrder.get(p.order_id).push(p);});
- const byCheckout=new Map();gateway.forEach(p=>{if(!byCheckout.has(p.checkout_id))byCheckout.set(p.checkout_id,[]);byCheckout.get(p.checkout_id).push(p);});\n const codByCheckout=new Map((codCollections||[]).map(c=>[c.checkout_id,c]));
+ const byCheckout=new Map();gateway.forEach(p=>{if(!byCheckout.has(p.checkout_id))byCheckout.set(p.checkout_id,[]);byCheckout.get(p.checkout_id).push(p);});
+ const codByCheckout=new Map((codCollections||[]).map(c=>[c.checkout_id,c]));
  const groups=new Map();
  orders.forEach(o=>{const k=o.checkout_id||o.id;if(!groups.has(k))groups.set(k,{checkoutId:o.checkout_id,orders:[],createdAt:o.created_at});groups.get(k).orders.push(o);});
  return [...groups.values()].map(g=>{
@@ -82,13 +83,16 @@ async function load(){
    rpc('zune_admin_payment_cod_collections',{p_limit:100}),
    rpc('zune_admin_payment_audit_feed',{p_limit:100})
   ]);
-  const codRows=Array.isArray(codResult)?codResult:[];\n  const rows=groupTransactions(orders,checkouts,payments,gateway,codRows);
+  const codRows=Array.isArray(codResult)?codResult:[];
+  const rows=groupTransactions(orders,checkouts,payments,gateway,codRows);
   const scoped=rows.filter(x=>{const t=new Date(x.date||0).getTime();return t>=new Date(from).getTime()&&t<new Date(to).getTime();});
   $('zpmPaid').textContent=money(finance?.paid_payments_tzs);
   $('zpmPending').textContent=scoped.filter(x=>x.status==='pending').length+' / '+scoped.length;
   $('zpmFailed').textContent=scoped.filter(x=>x.status==='failed').length+' / '+scoped.length;
   $('zpmSellerNet').textContent=money(finance?.seller_net_tzs);
-  $('zpmCommission').textContent=money(finance?.commission_tzs);\n  if($('zpmRefunded'))$('zpmRefunded').textContent=money(finance?.refunded_tzs);\n  if($('zpmNetCollected'))$('zpmNetCollected').textContent=money(finance?.net_collected_tzs);
+  $('zpmCommission').textContent=money(finance?.commission_tzs);
+  if($('zpmRefunded'))$('zpmRefunded').textContent=money(finance?.refunded_tzs);
+  if($('zpmNetCollected'))$('zpmNetCollected').textContent=money(finance?.net_collected_tzs);
   if($('zpmPeriodLabel'))$('zpmPeriodLabel').textContent='Kipindi: '+date(from)+' — '+date(to);
   renderTransactions(scoped);
   $('zpmAllocations').innerHTML=allocations.length?allocations.slice(0,200).map(x=>'<tr>'+cell(orders.find(o=>o.id===x.order_id)?.public_order_id||orders.find(o=>o.id===x.order_id)?.order_number||String(x.order_id).slice(0,8))+cell(String(x.seller_id).slice(0,8)+'…')+cell(money(x.gross_amount))+cell((Number(x.commission_rate||0)*100).toFixed(2)+'%')+cell(money(x.commission_amount))+cell(money(x.net_amount))+cell(x.status)+'</tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna seller earnings.</td></tr>';
