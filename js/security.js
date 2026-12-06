@@ -25,13 +25,8 @@
       throw new Error('Akaunti ya msimamizi imesimamishwa.');
     }
 
-    const { data: aal, error: aalError } = await db().auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aalError) throw aalError;
-    if (aal?.currentLevel !== 'aal2') {
-      const back = encodeURIComponent(location.pathname + location.hash);
-      location.replace(`login.html?redirect=${back}`);
-      return null;
-    }
+    // Admin authorization is based on the authenticated session and active Admin profile.
+    // Two-factor authentication is disabled by current ZUNE policy.
 
     window.ZUNE_CURRENT_USER = session.user;
     window.ZUNE_ADMIN_PROFILE = profile;
