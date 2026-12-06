@@ -10,6 +10,7 @@
    document.dispatchEvent(new Event('zune:admin-refresh'));
    const health=$('#systemStatusText');if(health)health.textContent='Admin amethibitishwa';
    await runSystemHealthChecks();
+   try{await loadDatabaseMonitoring(false);}catch(e){console.warn('Database monitoring haijapakiwa:',e.message);c().notice('database','Database monitoring haijapakiwa: '+e.message);}
    try{await loadSecurityEvents();}catch(e){console.warn('Security events hazijapakiwa:',e.message);c().notice('security','Security events hazijapakiwa: '+e.message);}
   }catch(e){console.error(e);const msg=$('#globalMessage');if(msg){msg.hidden=false;msg.textContent=e.message||'Imeshindikana kuthibitisha Admin.';}ui().toast(e.message||'Admin access denied','error');}
  }
@@ -19,7 +20,7 @@
    'badge-management':'Verified badge status ya profiles.is_verified inasomwa. Mabadiliko ya badge yatahitaji RPC salama ya backend.',
    categories:'Categories na subcategories husimamiwa kupitia Admin RPC zenye uthibitishaji wa Admin na audit log.',
    security:'Security events na risk posture vinaonekana hapa. Security Advisor bado inaripoti leaked-password protection haijawashwa; project iko kwenye Free plan, hivyo kipengele hicho kinahitaji upgrade ya Pro. MFA ya Supabase account lazima iwashwe na mmiliki kwenye Account Security.',
-   'system-health':'Health checks za Data API, Authentication, Admin authorization na Marketplace Data API huhifadhiwa kwenye system_health_logs. Cloud uptime na backup restore bado huthibitishwa Supabase Dashboard/CLI.',database:'Database monitoring: tumia Supabase Dashboard kwa metrics za ndani; browser key haiwezi kusoma database internals.',backup:'Project iko kwenye Free plan: hakuna daily managed database backups. Fanya logical exports za mara kwa mara na off-site storage; restore drill lazima ifanyike kwenye project tofauti. Usifanye restore kwenye production bila idhini na mpango wa downtime.'
+   'system-health':'Health checks za Data API, Authentication, Admin authorization na Marketplace Data API huhifadhiwa kwenye system_health_logs. Cloud uptime na backup restore bado huthibitishwa Supabase Dashboard/CLI.',database:'Vipimo vinavyoonekana hapa vinatoka kwenye Admin-only database RPC na health logs. Database size, CPU, connections na Storage usage hazitolewi na endpoint hii; fungua Supabase Dashboard kwa metrics hizo.',backup:'Project iko kwenye Free plan: hakuna daily managed database backups. Fanya logical exports za mara kwa mara na off-site storage; restore drill lazima ifanyike kwenye project tofauti. Usifanye restore kwenye production bila idhini na mpango wa downtime.'
   };
   Object.entries(pending).forEach(([id,msg])=>c().notice(id,msg));
  }
@@ -35,6 +36,68 @@
    body.appendChild(tr);
   });
  }
+
+ async function loadDatabaseMonitoring(runProbe=false){
+  const db=c().db(),body=document.getElementById('databaseHealthBody');
+  if(!db||!body)return;
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=String(value??'—');};
+  const note=document.getElementById('databaseMonitoringNotice');
+  if(note)note.textContent=runProbe?'Inaendesha kipimo cha Data API na kusoma taarifa za database kupitia RPC salama ya Admin…':'Taarifa zinaombwa kutoka kwenye Admin-only RPC na health logs.';
+  if(runProbe){
+   const started=performance.now();let status='healthy',details={probe:'profiles_head_count',source:'authenticated_admin'};
+   const probe=await db.from('profiles').select('id',{head:true,count:'exact'});
+   const latency=Math.max(0,Math.round(performance.now()-started));
+   if(probe.error){status='degraded';details.message=String(probe.error.message||probe.error).slice(0,180);}
+   const saved=await db.rpc('admin_record_system_health_check',{p_component:'database',p_status:status,p_latency_ms:latency,p_details:details});
+   if(saved.error&&note)note.textContent='Kipimo kimefanyika, lakini health log haikuhifadhiwa: '+saved.error.message;
+  }
+  const [postureResult,historyResult]=await Promise.all([
+   db.rpc('admin_security_posture_overview'),
+   db.from('system_health_logs').select('component,status,latency_ms,details,checked_at').order('checked_at',{ascending:false}).limit(25)
+  ]);
+  if(postureResult.error)throw postureResult.error;
+  const posture=postureResult.data||{};
+  const history=historyResult.error?[]:(historyResult.data||[]);
+  const dbCheck=history.find(x=>x.component==='database');
+  const latestBackup=posture.latest_backup||{};
+  const count=(v)=>Number.isFinite(Number(v))?Number(v).toLocaleString('en-US'):'—';
+  const statusLabel=(v)=>({healthy:'Healthy',degraded:'Degraded',down:'Down',unknown:'Unknown',failed:'Failed',started:'In progress',completed:'Completed',success:'Success'}[String(v||'').toLowerCase()]||String(v||'Haijulikani'));
+  set('dbMonitorConnectionStatus',statusLabel(dbCheck?.status||'unknown'));
+  set('dbMonitorLatency',dbCheck?.latency_ms==null?'—':count(dbCheck.latency_ms)+' ms');
+  set('dbMonitorRlsDisabled',count(posture.public_tables_rls_disabled));
+  set('dbMonitorRlsNoPolicy',count(posture.public_tables_rls_enabled_no_policy));
+  set('dbMonitorTablesTotal',count(posture.public_tables_total));
+  set('dbMonitorAnonDefiner',count(posture.public_security_definer_anon_unreviewed_count));
+  set('dbMonitorAuthDefiner',count(posture.authenticated_security_definer_count));
+  set('dbMonitorRisk',String(posture.risk_level||'—').toUpperCase()+(posture.risk_score==null?'':' · '+count(posture.risk_score)+'/100'));
+  set('dbMonitorBackup',statusLabel(latestBackup.status||'unknown'));
+  set('dbMonitorSize','Haipatikani');
+  set('dbMonitorConnections','Haipatikani');
+  set('dbMonitorStorage','Haipatikani');
+  set('databaseLastUpdated',posture.generated_at?new Date(posture.generated_at).toLocaleString('sw-TZ'):'—');
+  if(note){
+   const warnings=[];
+   if(Number(posture.public_tables_rls_disabled||0)>0)warnings.push('Kuna public tables zisizo na RLS.');
+   if(Number(posture.public_tables_rls_enabled_no_policy||0)>0)warnings.push('Kuna public tables zenye RLS lakini hazina policies.');
+   if(Number(posture.public_security_definer_anon_unreviewed_count||0)>0)warnings.push('Kuna SECURITY DEFINER RPC zinazoweza kuitwa na anon ambazo hazijaidhinishwa kwenye orodha ya review.');
+   if(historyResult.error)warnings.push('Health history haijasomeka: '+historyResult.error.message);
+   note.textContent=(warnings.length?warnings.join(' '):'Hakuna hitilafu za RLS/RPC zilizoripotiwa na ukaguzi huu. ')+' Vipimo vya ukubwa wa database, CPU, active connections na Storage havipatikani kupitia RPC iliyopo; havijawekewa makadirio.';
+  }
+  body.replaceChildren();
+  if(!history.length){
+   const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.className='empty-state';td.textContent=historyResult.error?'Health history haipatikani kwa sasa.':'Hakuna health checks zilizorekodiwa bado.';tr.appendChild(td);body.appendChild(tr);
+  }else{
+   history.forEach(item=>{
+    const tr=document.createElement('tr');
+    const details=item.details&&typeof item.details==='object'?(item.details.message||item.details.probe||JSON.stringify(item.details)):'—';
+    const values=[item.component,statusLabel(item.status),item.latency_ms==null?'—':count(item.latency_ms)+' ms',item.checked_at?new Date(item.checked_at).toLocaleString('sw-TZ'):'—',String(details||'—').slice(0,180)];
+    values.forEach(value=>{const td=document.createElement('td');td.textContent=String(value??'—');tr.appendChild(td);});
+    body.appendChild(tr);
+   });
+  }
+  document.dispatchEvent(new Event('zune:admin-refresh'));
+ }
+
  async function runSystemHealthChecks(){
   const db=c().db();if(!db)return;
   const checks=[
@@ -62,6 +125,7 @@
  }
  function bindActions(){
   document.getElementById('refreshHealthChecksBtn')?.addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Inapima…';try{await runSystemHealthChecks();ui().toast('Health checks zimekamilika.','success');}catch(err){ui().toast('Health checks zimeshindwa: '+err.message,'error');}finally{b.disabled=false;b.textContent='Run Health Checks';}});
+  document.getElementById('refreshDatabaseMonitoringBtn')?.addEventListener('click',async e=>{const b=e.currentTarget,old=b.textContent;b.disabled=true;b.textContent='Inakagua…';try{await loadDatabaseMonitoring(true);ui().toast('Database monitoring imesasishwa.','success');}catch(err){const n=document.getElementById('databaseMonitoringNotice');if(n)n.textContent='Imeshindikana kupakia database monitoring: '+err.message;ui().toast('Database monitoring imeshindwa: '+err.message,'error');}finally{b.disabled=false;b.textContent=old;}});
   document.getElementById('addSellerBtn')?.addEventListener('click',async()=>{
    const btn=document.getElementById('addSellerBtn');if(btn?.disabled)return;
    const original=btn?.textContent;if(btn){btn.disabled=true;btn.textContent='Inatafuta Buyer...';}
