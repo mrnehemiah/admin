@@ -16,6 +16,10 @@ for (const marker of [
   "db.from('system_health_logs')",
   "p_component:'database'",
   'loadDatabaseMonitoring(true)',
+  "db.functions.invoke('zune-provider-metrics'",
+  'database_size_bytes',
+  'active_connections',
+  'storage_usage_bytes',
   'Haipatikani'
 ]) assert.ok(js.includes(marker), 'Database Monitoring integration missing ' + marker);
 
