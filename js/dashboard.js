@@ -301,7 +301,7 @@
     const commissionCard=$('totalCommission')?.closest('.metric-card');
     if(commissionCard){const spans=commissionCard.querySelectorAll('.metric-top span,small');if(spans[0])spans[0].textContent='Commission · completed status';if(spans[1])spans[1].textContent='Oda zilizoundwa ndani ya kipindi · si uthibitisho wa cash';}
     const generated=new Date(data.generated_at||Date.now());
-    set('adminIntelRefresh', '↻');
+    const refreshButton=$('adminIntelRefresh');if(refreshButton){refreshButton.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/></svg>';refreshButton.setAttribute('aria-label','Sasisha takwimu');refreshButton.title='Sasisha takwimu';}
     const status=security;
     const health=document.querySelector('#dashboardPage .security-summary');
     if(health&&status){
@@ -317,7 +317,7 @@
   async function load(){
     if(state.loading)return;
     state.loading=true;ensurePanel();
-    const btn=$('adminIntelApply');if(btn){btn.disabled=true;btn.textContent='Inapakia…';}
+    const btn=$('adminIntelApply');if(btn){btn.disabled=true;btn.textContent='Inapakia…';}const refreshButton=$('adminIntelRefresh');if(refreshButton)refreshButton.disabled=true;
     try{
       if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
       const db=C().db();if(!db)throw new Error('Supabase haijaunganishwa.');
@@ -341,7 +341,7 @@
       C().notice('dashboard','Admin Intelligence haikuweza kupakia takwimu: '+(e.message||e)+'. Hakuna makadirio ya fallback yatakayoonyeshwa.');
       console.error('Admin Intelligence load failed',e);
     }finally{
-      state.loading=false;if(btn){btn.disabled=false;btn.textContent='Tumia';}
+      state.loading=false;if(btn){btn.disabled=false;btn.textContent='Tumia';}const refreshButton=$('adminIntelRefresh');if(refreshButton){refreshButton.disabled=false;refreshButton.innerHTML='${svg}';refreshButton.setAttribute('aria-label','Sasisha takwimu');}
     }
   }
 
