@@ -57,6 +57,7 @@ async function save(e){
  if(!Number.isFinite(amount)||amount<=0){toast('Kiasi cha dereva si sahihi.','error');return}$('zdpDeduction').value=deduction.toFixed(2);
  if(reason.length<5){toast('Sababu ya Admin iwe na angalau herufi 5.','warning');return}
  if(status==='paid'&&!$('zdpPaidConfirm').checked){toast('Thibitisha kuwa fedha zimetumwa kabla ya kuweka Imelipwa.','warning');return}
+ if(status==='paid'&&$('zdpReference').value.trim().length<3){toast('Weka transaction/reference ya uthibitisho wa malipo kabla ya kuweka Imelipwa.','warning');return}
  if(!window.confirm(status==='paid'?'Unathibitisha kuwa fedha zimetumwa kwa dereva tayari?':'Unathibitisha kuhifadhi rekodi hii ya malipo?'))return;
  const button=$('zdpSave');button.disabled=true;button.textContent='Inahifadhi...';
  try{
