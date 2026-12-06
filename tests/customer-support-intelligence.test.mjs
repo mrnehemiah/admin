@@ -6,7 +6,7 @@ const js=readFileSync(new URL('../js/modules/customer-support-intelligence.js',i
 test('Customer and Support Intelligence exposes verified aggregate measures',()=>{
  for(const id of ['csiUsers','csiActive','csiVerified','csiRestricted','csiTickets','csiOpen','csiClosed','csiStale','csiMessages','csiExport'])assert.ok(html.includes('id="'+id+'"'),id);
  for(const table of ['profiles','support_tickets','support_ticket_messages'])assert.ok(js.includes("'"+table+"'"),table);
- assert.ok(html.includes('hakuna majina')||html.includes('hakuna majina')||html.includes('hakuna majina')||html.includes('hakuna majina')||html.includes('hakuna majina'));
+ assert.ok(html.includes('hakuna majina, email, simu'));
 });
 test('Customer and Support Intelligence avoids private fields and writes',()=>{
  for(const field of ['email','phone_number','message,admin_reply'])assert.ok(!js.includes(field));
