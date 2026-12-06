@@ -18,6 +18,8 @@ async function readAll(table,cols,orderBy='created_at',cap=5000){
  }
  return out;
 }
+async function safeLoad(label,loader,fallback,errors){try{return await loader();}catch(error){errors.push(label+': '+(error?.message||String(error)));return fallback;}}
+function showLoadWarnings(errors){let host=$('zpmLoadWarnings');if(!host){host=document.createElement('div');host.id='zpmLoadWarnings';host.className='notice-box';const page=document.querySelector('[data-section="payments"]');const intro=page?.querySelector('.section-intro');if(intro)intro.insertAdjacentElement('afterend',host);else page?.prepend(host);}if(!host)return;host.hidden=!errors.length;host.textContent=errors.length?'Baadhi ya taarifa hazikupatikana; sehemu nyingine zimeendelea kupakiwa. '+errors.join(' | '):'';}
 const norm=s=>String(s||'').toLowerCase();
 const isPaid=s=>['paid','succeeded','success'].includes(norm(s));
 const isFailed=s=>['failed','rejected','cancelled','canceled','expired'].includes(norm(s));
@@ -77,20 +79,22 @@ async function load(){
  const btn=$('refreshZunePayments');if(btn){btn.disabled=true;btn.textContent='Inapakia...';}
  try{
   const {from,to}=period();
+  const loadErrors=[];
   const [orders,checkouts,payments,gateway,allocations,events,manual,disputes,refundResult,finance,codResult,auditResult]=await Promise.all([
-   readAll('orders','id,checkout_id,buyer_id,total_price,status,payment_method,payment_status,payment_reference,public_order_id,order_number,created_at'),
-   readAll('order_checkouts','id,buyer_id,grand_total,payment_method,status,created_at'),
-   readAll('payments','id,order_id,buyer_id,amount,payment_method,transaction_reference,payment_status,created_at,updated_at'),
-   readAll('zune_order_payment_transactions','id,checkout_id,buyer_id,provider_code,provider_reference,amount,currency,network_code,status,created_at,paid_at'),
-   readAll('zune_seller_earnings_ledger','id,order_id,seller_id,gross_amount,commission_rate,commission_amount,net_amount,status,created_at'),
-   readAll('zune_payment_provider_events','id,provider_code,provider_event_id,payment_reference,processing_status,received_at,error_message', 'received_at',5000),
-   readAll('payment_transactions','id,user_id,purpose,network_code,amount,currency,reference_code,provider_transaction_id,payer_phone,status,verification_source,submitted_at,created_at,updated_at','created_at',5000),
-   readAll('transaction_disputes','id,case_number,order_id,payment_id,buyer_id,seller_id,issue_type,description,amount,currency,status,resolution,admin_notes,created_at,updated_at','created_at',2000),
-   rpc('admin_list_wallet_refunds',{p_status:'all',p_limit:100,p_offset:0}),
-   rpc('zune_admin_payment_finance_summary',{p_from:from,p_to:to}),
-   rpc('zune_admin_payment_cod_collections',{p_limit:100}),
-   rpc('zune_admin_payment_audit_feed',{p_limit:100})
+   safeLoad('Oda',()=>readAll('orders','id,checkout_id,buyer_id,total_price,status,payment_method,payment_status,payment_reference,public_order_id,order_number,created_at'),[],loadErrors),
+   safeLoad('Checkouts',()=>readAll('order_checkouts','id,buyer_id,grand_total,payment_method,status,created_at'),[],loadErrors),
+   safeLoad('Payments',()=>readAll('payments','id,order_id,buyer_id,amount,payment_method,transaction_reference,payment_status,created_at,updated_at'),[],loadErrors),
+   safeLoad('Gateway transactions',()=>readAll('zune_order_payment_transactions','id,checkout_id,buyer_id,provider_code,provider_reference,amount,currency,network_code,status,created_at,paid_at'),[],loadErrors),
+   safeLoad('Seller earnings',()=>readAll('zune_seller_earnings_ledger','id,order_id,seller_id,gross_amount,commission_rate,commission_amount,net_amount,status,created_at'),[],loadErrors),
+   safeLoad('Gateway events',()=>readAll('zune_payment_provider_events','id,provider_code,provider_event_id,payment_reference,processing_status,received_at,error_message','received_at',5000),[],loadErrors),
+   safeLoad('Manual payments',()=>readAll('payment_transactions','id,user_id,purpose,network_code,amount,currency,reference_code,provider_transaction_id,payer_phone,status,verification_source,submitted_at,created_at,updated_at','created_at',5000),[],loadErrors),
+   safeLoad('Disputes',()=>readAll('transaction_disputes','id,case_number,order_id,payment_id,buyer_id,seller_id,issue_type,description,amount,currency,status,resolution,admin_notes,created_at,updated_at','created_at',2000),[],loadErrors),
+   safeLoad('Refunds',()=>rpc('admin_list_wallet_refunds',{p_status:'all',p_limit:100,p_offset:0}),[],loadErrors),
+   safeLoad('Finance summary',()=>rpc('zune_admin_payment_finance_summary',{p_from:from,p_to:to}),null,loadErrors),
+   safeLoad('COD register',()=>rpc('zune_admin_payment_cod_collections',{p_limit:100}),[],loadErrors),
+   safeLoad('Audit feed',()=>rpc('zune_admin_payment_audit_feed',{p_limit:100}),[],loadErrors)
   ]);
+  showLoadWarnings(loadErrors);
   const codRows=Array.isArray(codResult)?codResult:[];
   const codConfirmed=new Set(codRows.map(c=>c.checkout_id));
   const gatewayPaid=new Set(gateway.filter(x=>isPaid(x.status)).map(x=>x.checkout_id));
@@ -181,18 +185,18 @@ function bindActions(){
   const reason=ask('Eleza sababu ya '+decision+' refund (angalau herufi 5):');if(!reason||reason.length<5)return;
   let reference=null;
   if(decision==='paid'&&b.dataset.destination==='original_method'){reference=ask('Weka provider refund reference / uthibitisho wa kurejesha fedha:');if(!reference||reference.length<3)return;}
-  try{await rpc('admin_review_wallet_refund',{p_refund_id:id,p_decision:decision,p_reason:reason,p_provider_refund_reference:reference});toast('Refund imesasishwa: '+decision);await load();}catch(e){toast(e.message||'Refund review imeshindikana',true);}
+  b.disabled=true;const oldText=b.textContent;b.textContent='Inachakata...';try{await rpc('admin_review_wallet_refund',{p_refund_id:id,p_decision:decision,p_reason:reason,p_provider_refund_reference:reference});toast('Refund imesasishwa: '+decision);await load();}catch(e){toast(e.message||'Refund review imeshindikana',true);}finally{b.disabled=false;b.textContent=oldText;}
  });
  document.querySelectorAll('[data-dispute]').forEach(b=>b.onclick=async()=>{
   const decision=b.dataset.decision,id=b.dataset.dispute;
   const reason=ask('Sababu ya uamuzi wa dispute (angalau herufi 5):');if(!reason||reason.length<5)return;
   const resolution=['resolved','rejected'].includes(decision)?ask('Andika uamuzi/maelezo ya mwisho (angalau herufi 5):'):null;
   if(['resolved','rejected'].includes(decision)&&(!resolution||resolution.length<5))return;
-  try{await rpc('zune_admin_review_dispute',{p_dispute_id:id,p_decision:decision,p_reason:reason,p_resolution:resolution});toast('Dispute imesasishwa: '+decision);await load();}catch(e){toast(e.message||'Dispute review imeshindikana',true);}
+  b.disabled=true;const oldText=b.textContent;b.textContent='Inachakata...';try{await rpc('zune_admin_review_dispute',{p_dispute_id:id,p_decision:decision,p_reason:reason,p_resolution:resolution});toast('Dispute imesasishwa: '+decision);await load();}catch(e){toast(e.message||'Dispute review imeshindikana',true);}finally{b.disabled=false;b.textContent=oldText;}
  });
  document.querySelectorAll('[data-manual]').forEach(b=>b.onclick=async()=>{
   const reason=ask('Sababu ya payment review (angalau herufi 5):');if(!reason||reason.length<5)return;
-  try{await rpc('zune_admin_review_payment',{p_payment_id:b.dataset.manual,p_decision:b.dataset.decision,p_reason:reason});toast('Manual payment review imekamilika.');await load();}catch(e){toast(e.message||'Payment review imeshindikana',true);}
+  b.disabled=true;const oldText=b.textContent;b.textContent='Inachakata...';try{await rpc('zune_admin_review_payment',{p_payment_id:b.dataset.manual,p_decision:b.dataset.decision,p_reason:reason});toast('Manual payment review imekamilika.');await load();}catch(e){toast(e.message||'Payment review imeshindikana',true);}finally{b.disabled=false;b.textContent=oldText;}
  });
 }
 async function confirmCod(e){
