@@ -52,7 +52,7 @@ function build(){
  if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}});
  initialized=true;activate('overview');
 }
-async function refreshView(id,button){if(button){button.disabled=true;button.textContent='Inasasisha...';}try{if(id==='wallet')await window.ZUNE_WALLET?.load?.();else if(id==='drivers')await window.ZUNE_DRIVER_PAYMENTS_ADMIN?.load?.();else await window.ZUNE_PAYMENT_CENTER?.load?.();}finally{if(button){button.disabled=false;button.textContent='↻ Sasisha taarifa';}}}
+async function refreshView(id,button){if(button){button.disabled=true;button.innerHTML='<i data-lucide="loader-circle" aria-hidden="true"></i><span>Inasasisha...</span>';if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}});}try{if(id==='wallet')await window.ZUNE_WALLET?.load?.();else if(id==='drivers')await window.ZUNE_DRIVER_PAYMENTS_ADMIN?.load?.();else await window.ZUNE_PAYMENT_CENTER?.load?.();}finally{if(button){button.disabled=false;button.innerHTML='<i data-lucide="refresh-cw" aria-hidden="true"></i><span>Sasisha taarifa</span>';if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}});}}}
 function activate(id){
  const page=$('[data-section="payments"]');if(!page)return;
  page.querySelectorAll('.zune-finance-view').forEach(v=>v.classList.toggle('active',v.dataset.financeView===id));
