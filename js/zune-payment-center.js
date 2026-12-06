@@ -6,15 +6,15 @@ const date=v=>v?new Date(v).toLocaleString('sw-TZ'):'—';
 const cell=v=>'<td>'+safe(v)+'</td>';
 const empty=(id,n,msg)=>{const el=$(id);if(el)el.innerHTML='<tr><td colspan="'+n+'" class="empty-state">'+safe(msg)+'</td></tr>';};
 const toast=(msg,bad=false)=>{const host=$('adminToastRegion');if(!host){alert(msg);return;}const node=document.createElement('div');node.className='toast '+(bad?'error':'success');node.textContent=msg;host.appendChild(node);setTimeout(()=>node.remove(),5000);};
-async function readAll(table,cols,orderBy='created_at',cap=5000){
+async function readAll(table,cols,orderBy='created_at'){
  const out=[],size=500;
- for(let offset=0;offset<cap;offset+=size){
+ for(let offset=0;;offset+=size){
   let q=window.zuneSupabase.from(table).select(cols);
   if(orderBy)q=q.order(orderBy,{ascending:false});
-  const {data,error}=await q.range(offset,Math.min(offset+size-1,cap-1));
+  const {data,error}=await q.range(offset,offset+size-1);
   if(error)throw error;
-  out.push(...(data||[]));
-  if(!data||data.length<size)break;
+  const page=data||[];out.push(...page);
+  if(page.length<size)break;
  }
  return out;
 }
@@ -87,9 +87,9 @@ async function load(){
    safeLoad('Gateway transactions',()=>readAll('zune_order_payment_transactions','id,checkout_id,buyer_id,provider_code,provider_reference,amount,currency,network_code,status,created_at,paid_at'),[],loadErrors),
    safeLoad('Seller earnings',()=>readAll('zune_seller_earnings_ledger','id,order_id,seller_id,gross_amount,commission_rate,commission_amount,net_amount,status,created_at'),[],loadErrors),
    safeLoad('Commission rules',()=>readAll('commission_rules','id,name,scope,scope_id,rate,is_active,effective_from,effective_until,created_at'),[],loadErrors),
-   safeLoad('Gateway events',()=>readAll('zune_payment_provider_events','id,provider_code,provider_event_id,payment_reference,processing_status,received_at,error_message','received_at',5000),[],loadErrors),
-   safeLoad('Manual payments',()=>readAll('payment_transactions','id,user_id,purpose,network_code,amount,currency,reference_code,provider_transaction_id,payer_phone,status,verification_source,submitted_at,created_at,updated_at','created_at',5000),[],loadErrors),
-   safeLoad('Disputes',()=>readAll('transaction_disputes','id,case_number,order_id,payment_id,buyer_id,seller_id,issue_type,description,amount,currency,status,resolution,admin_notes,created_at,updated_at','created_at',2000),[],loadErrors),
+   safeLoad('Gateway events',()=>readAll('zune_payment_provider_events','id,provider_code,provider_event_id,payment_reference,processing_status,received_at,error_message','received_at'),[],loadErrors),
+   safeLoad('Manual payments',()=>readAll('payment_transactions','id,user_id,purpose,network_code,amount,currency,reference_code,provider_transaction_id,payer_phone,status,verification_source,submitted_at,created_at,updated_at','created_at'),[],loadErrors),
+   safeLoad('Disputes',()=>readAll('transaction_disputes','id,case_number,order_id,payment_id,buyer_id,seller_id,issue_type,description,amount,currency,status,resolution,admin_notes,created_at,updated_at','created_at'),[],loadErrors),
    safeLoad('Refunds',()=>rpc('admin_list_wallet_refunds',{p_status:'all',p_limit:100,p_offset:0}),[],loadErrors),
    safeLoad('Finance summary',()=>rpc('zune_admin_payment_finance_summary',{p_from:from,p_to:to}),null,loadErrors),
    safeLoad('COD register',()=>rpc('zune_admin_payment_cod_collections',{p_limit:100}),[],loadErrors),
