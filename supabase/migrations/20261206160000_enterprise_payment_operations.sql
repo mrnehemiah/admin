@@ -286,3 +286,44 @@ grant execute on function public.zune_admin_payment_audit_feed(integer) to authe
 
 comment on table public.zune_cash_collection_confirmations is
   'Admin-verified Cash on Delivery collections. A completed order or seller ledger alone is not proof of cash receipt.';
+
+
+create or replace function private.zune_admin_payment_cod_collections(p_limit integer default 100)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare v_rows jsonb;
+begin
+  if auth.uid() is null or not public.zune_current_session_valid() or not public.zune_is_admin() then
+    raise exception 'Active Admin Mkuu session required' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(to_jsonb(x) order by x.confirmed_at desc),'[]'::jsonb) into v_rows
+  from (
+    select c.id,c.checkout_id,c.buyer_id,c.amount,c.currency,c.collection_reference,
+      c.reason,c.confirmed_by,c.confirmed_at,coalesce(o.order_count,0) as order_count
+    from public.zune_cash_collection_confirmations c
+    left join lateral (
+      select count(*)::integer as order_count from public.orders z where z.checkout_id=c.checkout_id
+    ) o on true
+    order by c.confirmed_at desc
+    limit greatest(1,least(coalesce(p_limit,100),250))
+  ) x;
+  return v_rows;
+end;
+$function$;
+
+create or replace function public.zune_admin_payment_cod_collections(p_limit integer default 100)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $function$
+  select private.zune_admin_payment_cod_collections($1);
+$function$;
+
+grant execute on function private.zune_admin_payment_cod_collections(integer) to authenticated;
+revoke all on function public.zune_admin_payment_cod_collections(integer) from public,anon;
+grant execute on function public.zune_admin_payment_cod_collections(integer) to authenticated;
