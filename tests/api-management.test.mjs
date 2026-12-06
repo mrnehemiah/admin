@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const app = readFileSync(new URL('../js/app-v3.js', import.meta.url), 'utf8');
+const page = readFileSync(new URL('../pages/api-management.html', import.meta.url), 'utf8');
+assert.match(app, /\['api-management','API Management'/);
+assert.match(app, /async function loadApiManagement\(/);
+assert.match(app, /invoke\('\/v1\/health'\)/);
+assert.match(app, /invoke\('\/v1\/services'\)/);
+assert.match(app, /\/v1\/checkout\/quote/);
+assert.match(app, /\/v1\/delivery\/buyer\/tracking/);
+assert.match(app, /disabled title="Inahitaji admin-only server endpoint"/);
+assert.match(page, /api-management/);
+assert.match(page, /security\.js/);
+console.log('API Management static checks passed.');
