@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const paymentCenter=readFileSync(new URL("../js/zune-payment-center.js",import.meta.url),"utf8");
+assert.ok(html.includes('id="zcmDashboardSellerRate"'),"Dashboard seller commission rate must have a live Supabase-bound label.");
+assert.ok(paymentCenter.includes("if($('zcmDashboardSellerRate'))$('zcmDashboardSellerRate').textContent=sellerRateLabel;"),"Dashboard seller commission label must use the active Supabase commission rule.");
+assert.ok(html.includes('id="zdpDriverRate">—</strong>'),"Driver rate must not display a stale hard-coded percentage before Supabase loads.");
+assert.ok(!html.includes("Commission ya 3%"),"Dashboard must not hard-code the seller commission percentage.");
+assert.ok(!html.includes("Makato ya delivery ni 3%"),"Driver payout guidance must not hard-code a stale commission percentage.");
+assert.ok(!html.includes('id="zcmSellerRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="3"'),"Seller rate editor must be populated from Supabase rather than a stale hard-coded default.");
+assert.ok(!html.includes('id="zcmDriverRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="3"'),"Driver rate editor must be populated from Supabase rather than a stale hard-coded default.");
+console.log("Admin dynamic commission labels checks passed.");
