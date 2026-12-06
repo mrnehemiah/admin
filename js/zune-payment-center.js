@@ -78,7 +78,7 @@ async function load(){
    readAll('zune_payment_provider_events','id,provider_code,provider_event_id,payment_reference,processing_status,received_at,error_message', 'received_at',5000),
    readAll('payment_transactions','id,user_id,purpose,network_code,amount,currency,reference_code,provider_transaction_id,payer_phone,status,verification_source,submitted_at,created_at,updated_at','created_at',5000),
    readAll('transaction_disputes','id,case_number,order_id,payment_id,buyer_id,seller_id,issue_type,description,amount,currency,status,resolution,admin_notes,created_at,updated_at','created_at',2000),
-   rpc('admin_list_wallet_refunds',{p_status:null,p_limit:100,p_offset:0}),
+   rpc('admin_list_wallet_refunds',{p_status:'all',p_limit:100,p_offset:0}),
    rpc('zune_admin_payment_finance_summary',{p_from:from,p_to:to}),
    rpc('zune_admin_payment_cod_collections',{p_limit:100}),
    rpc('zune_admin_payment_audit_feed',{p_limit:100})
