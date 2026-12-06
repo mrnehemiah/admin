@@ -8,8 +8,8 @@ test('Fraud & Risk Intelligence page includes core risk review controls',()=>{
  assert.ok(html.includes('Hazithibitishi fraud'));
 });
 test('Fraud & Risk Intelligence reads existing audit sources without write operations',()=>{
- assert.ok(js.includes("c.from('security_events'"));
- assert.ok(js.includes("c.from('admin_activity_logs'"));
+ assert.ok(js.includes("fetchAll(c,'security_events'"));
+ assert.ok(js.includes("fetchAll(c,'admin_activity_logs'"));
  assert.ok(js.includes('buildSignals'));
  assert.ok(js.includes('mask(s.actor)'));
  for(const method of ['.insert(','.update(','.delete(','.upsert(']) assert.ok(!js.includes(method),'Unexpected write operation: '+method);
