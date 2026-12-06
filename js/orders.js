@@ -66,7 +66,7 @@ async function load(){
    const sellerKey=o.checkout_id+'|'+sellerId,sellerSubtotal=sellerSubtotals.get(sellerKey)||Number(o.total_price||0),sellerDelivery=deliveryFees.get(sellerKey)||0;
    const orderValue=Number(o.total_price||0),checkoutSubtotal=Number(checkout.subtotal||0),discountShare=checkoutSubtotal>0?Number(checkout.discount_total||0)*(orderValue/checkoutSubtotal):0,deliveryShare=sellerSubtotal>0?sellerDelivery*(orderValue/sellerSubtotal):0;
    const productSummary=items.length?items.map(it=>(it.product_name||'Bidhaa')+(it.variant_label?' · '+it.variant_label:'')+' × '+(it.quantity||1)).join(', '):((product.title||'Bidhaa')+(o.variant_label?' · '+o.variant_label:'')+(o.quantity?' × '+o.quantity:''));
-   return {...o,buyer_name:buyer.full_name,buyer_phone:buyer.phone_number,buyer_email:buyer.email,
+   return {...o,_items:items,_checkout:checkout,buyer_name:buyer.full_name,buyer_phone:buyer.phone_number,buyer_email:buyer.email,
     recipient_name:o.recipient_name||checkout.recipient_name,recipient_phone:o.recipient_phone||checkout.recipient_phone,
     buyer_email:buyer.email||checkout.recipient_email,store_name:storeNames.get(sellerId),seller_name:sellerNames.get(sellerId),
     product_summary:productSummary,checkout_total:checkout.grand_total??o.total_price,
@@ -80,12 +80,38 @@ async function load(){
   render();
  }catch(e){c().error('ordersTableBody',e);}
 }
+
+function detailField(label,value){return '<div class="order-detail-field"><small>'+esc(label)+'</small><strong>'+esc(value??'—')+'</strong></div>';}
+function detailSection(title,fields){return '<section class="order-detail-section"><h3>'+esc(title)+'</h3><div class="order-detail-grid">'+fields.map(f=>detailField(f[0],f[1])).join('')+'</div></section>';}
+function openDetails(id){
+ const o=allOrders.find(x=>String(x.id)===String(id));if(!o)return;
+ const modal=document.getElementById('orderDetailModal'),content=document.getElementById('orderDetailContent');
+ const items=Array.isArray(o._items)?o._items:[];
+ const productRows=items.length?items.map(it=>'<div class="order-detail-item"><div><strong>'+esc(it.product_name||'Bidhaa')+'</strong><small>SKU: '+esc(it.variant_sku||'—')+' · Tofauti: '+esc(it.variant_label||'Hakuna')+'</small></div><strong>× '+esc(it.quantity||1)+'</strong></div>').join(''):'<p class="data-muted">Maelezo ya bidhaa hayakupatikana kwenye order_items.</p>';
+ const address=[o.delivery_address,o.delivery_ward,o.delivery_district,o.delivery_region,o.delivery_country].filter(Boolean).join(', ')||'Anwani haijawekwa';
+ const map=o.delivery_latitude!=null&&o.delivery_longitude!=null?'<a class="secondary-btn order-detail-map" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(o.delivery_latitude)+'&mlon='+encodeURIComponent(o.delivery_longitude)+'#map=17/'+encodeURIComponent(o.delivery_latitude)+'/'+encodeURIComponent(o.delivery_longitude)+'">Fungua eneo kwenye ramani ↗</a>':'';
+ document.getElementById('orderDetailTitle').textContent='Oda #'+orderRef(o);
+ document.getElementById('orderDetailSubtitle').textContent='Rejea ya mfumo: '+o.id;
+ content.innerHTML=
+ detailSection('MUHTASARI WA ODA',[['Namba ya oda',orderRef(o)],['Hali ya oda',statusLabel(o.status)],['Tarehe ya kuundwa',ui().date(o.created_at)],['Order ID (UUID)',o.id],['Checkout ID',o.checkout_id],['Idadi ya bidhaa',items.reduce((n,it)=>n+Number(it.quantity||1),0)||o.quantity||1]])+
+ '<section class="order-detail-section"><h3>BIDHAA ZILIZOAGIZWA</h3><div class="order-detail-items">'+productRows+'</div></section>'+
+ detailSection('TAARIFA ZA MTEJA',[['Jina la mnunuzi',o.buyer_name],['Jina la mpokeaji',o.recipient_name],['Simu ya mpokeaji',o.recipient_phone||o.buyer_phone],['Barua pepe',o.buyer_email],['Buyer ID',o.buyer_id]])+
+ detailSection('SELLER NA DUKA',[['Jina la duka',o.store_name],['Jina la seller',o.seller_name],['Seller ID',items[0]?.seller_id||'—'],['Product ID',o.product_id]])+
+ detailSection('MALIPO NA GHARAMA',[['Hali ya malipo',paymentLabel(o.payment_status)],['Njia ya malipo',o.payment_method],['Payment reference',o.payment_reference],['Thamani ya bidhaa',money(o.total_price)],['Punguzo lililogawiwa',money(o.discount_total)],['Delivery fee iliyogawiwa',money(o.order_delivery_share)],['Jumla ya oda ya duka',money(o.store_order_total)],['Jumla ya checkout',money(o.checkout_total)]])+
+ detailSection('ANWANI NA USAFIRISHAJI',[['Njia ya delivery',o.delivery_method],['Muda wa delivery',o.delivery_time],['Anwani kamili',address],['Latitude',o.delivery_latitude],['Longitude',o.delivery_longitude]])+
+ map+
+ '<div class="notice-box">Usalama: kubadilisha hali ya oda bado kumesitishwa hadi RPC ya server-side ithibitishe ruhusa ya Admin, hatua inayoruhusiwa, marejesho ya stock na audit log ndani ya transaction. Maelezo haya ni ya kusoma tu.</div>';
+ modal.hidden=false;modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+ document.getElementById('closeOrderDetails')?.focus();
+}
+function closeDetails(){const m=document.getElementById('orderDetailModal');if(!m)return;m.hidden=true;m.setAttribute('aria-hidden','true');document.body.style.overflow='';}
+
 async function updateStatus(id){
  const order=allOrders.find(x=>String(x.id)===String(id));
  if(!order)return;
  ui().toast('Kubadilisha hali ya oda kumesitishwa kwa muda. Backend inahitaji RPC salama inayothibitisha Admin, transition, kurejesha stock inapohitajika na kuandika audit log ndani ya transaction.','warning');
 }
-document.addEventListener('DOMContentLoaded',()=>{document.getElementById('ordersSearch')?.addEventListener('input',render);document.getElementById('orderStatusFilter')?.addEventListener('change',render);document.getElementById('refreshOrdersBtn')?.addEventListener('click',load);document.getElementById('ordersTableBody')?.addEventListener('click',e=>{const b=e.target.closest('[data-order-save]');if(b)updateStatus(b.dataset.orderSave);});load();});
+document.addEventListener('DOMContentLoaded',()=>{document.getElementById('ordersSearch')?.addEventListener('input',render);document.getElementById('orderStatusFilter')?.addEventListener('change',render);document.getElementById('refreshOrdersBtn')?.addEventListener('click',load);document.getElementById('ordersTableBody')?.addEventListener('click',e=>{const d=e.target.closest('[data-order-details]');if(d){openDetails(d.dataset.orderDetails);return;}const b=e.target.closest('[data-order-save]');if(b)updateStatus(b.dataset.orderSave);});document.getElementById('closeOrderDetails')?.addEventListener('click',closeDetails);document.getElementById('closeOrderDetailsFooter')?.addEventListener('click',closeDetails);document.getElementById('orderDetailModal')?.addEventListener('click',e=>{if(e.target.id==='orderDetailModal')closeDetails();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetails();});load();});
 document.addEventListener('zune:page-changed',e=>{if(e.detail.page==='orders')load();});
 document.addEventListener('zune:admin-refresh',()=>{if(window.ZUNE_ROUTER?.current==='orders')load();});
 window.ZUNE_ORDERS={load,updateStatus};

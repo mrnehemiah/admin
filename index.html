@@ -74,6 +74,21 @@
     .danger-delete-confirm{margin-top:15px;padding:15px;border:1px solid #e36e7055;border-radius:13px;background:#e36e7009}
     @media(max-width:760px){.danger-zone-grid{grid-template-columns:1fr}}
     @media(max-width:760px){.section-intro{align-items:flex-start}.form-grid,.audit-checklist,.detail-grid{grid-template-columns:1fr}.table-toolbar{justify-content:stretch}.table-search{min-width:0;flex:1;width:100%}}
+
+    .order-detail-backdrop[hidden]{display:none!important}.order-detail-backdrop{position:fixed;inset:0;z-index:150;background:#000b;display:grid;place-items:center;padding:16px;backdrop-filter:blur(7px)}
+    .order-detail-dialog{width:min(900px,100%);max-height:92vh;overflow:auto;background:#102c24;border:1px solid var(--line);border-radius:20px;box-shadow:0 28px 90px #0009}
+    .order-detail-header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:20px;background:#102c24;border-bottom:1px solid var(--line)}
+    .order-detail-header h2{margin:0 0 5px;font:800 21px Manrope}.order-detail-header p:last-child{margin:0;color:var(--muted);font-size:10px}
+    .order-detail-close{width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:#ffffff08;color:var(--text);font-size:25px}
+    .order-detail-content{padding:18px;display:grid;gap:14px}.order-detail-section{padding:16px;border:1px solid var(--line);border-radius:14px;background:#ffffff04}
+    .order-detail-section h3{margin:0 0 13px;color:var(--gold-2);font:800 12px Manrope;letter-spacing:.3px}
+    .order-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+    .order-detail-field{min-width:0}.order-detail-field small{display:block;color:var(--muted);font-size:9px;margin-bottom:5px}.order-detail-field strong{display:block;color:var(--text);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+    .order-detail-items{display:grid;gap:8px}.order-detail-item{display:flex;justify-content:space-between;gap:12px;padding:11px;border:1px solid #ffffff0c;border-radius:10px;background:#ffffff04;font-size:11px}.order-detail-item strong{display:block}.order-detail-item small{display:block;color:var(--muted);margin-top:4px}
+    .order-detail-footer{position:sticky;bottom:0;display:flex;justify-content:flex-end;padding:13px 18px;background:#102c24;border-top:1px solid var(--line)}
+    .order-detail-open{white-space:nowrap}.order-detail-map{display:inline-flex;margin-top:10px}
+    @media(max-width:650px){.order-detail-backdrop{padding:7px;align-items:end}.order-detail-dialog{max-height:94dvh;border-radius:17px}.order-detail-header,.order-detail-content{padding:14px}.order-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.order-detail-section{padding:12px}.order-detail-header h2{font-size:18px}}
+    @media(max-width:390px){.order-detail-grid{grid-template-columns:1fr}.order-detail-item{display:block}}
   </style>
   <link rel="stylesheet" href="css/premium-v2.css">
   <link rel="stylesheet" href="css/product-management.css">
@@ -352,6 +367,13 @@
 
       </section>
 
+      <div class="order-detail-backdrop" id="orderDetailModal" hidden aria-hidden="true">
+        <section class="order-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="orderDetailTitle">
+          <header class="order-detail-header"><div><p class="eyebrow">ZUNE ORDER RECORD</p><h2 id="orderDetailTitle">Maelezo ya oda</h2><p id="orderDetailSubtitle"></p></div><button class="order-detail-close" id="closeOrderDetails" type="button" aria-label="Funga">×</button></header>
+          <div class="order-detail-content" id="orderDetailContent"></div>
+          <footer class="order-detail-footer"><button class="secondary-btn" id="closeOrderDetailsFooter" type="button">Funga maelezo</button></footer>
+        </section>
+      </div>
       <section class="page-section" id="delivery-pricingPage" data-section="delivery-pricing"><div class="section-intro"><div><h2>Delivery & Pricing</h2><p>Simamia maeneo, gharama na masharti ya delivery.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>Eneo</th><th>Aina ya delivery</th><th>Bei</th><th>Hali</th><th>Kitendo</th></tr></thead><tbody id="deliveryPricingBody"><tr><td colspan="5" class="empty-state">Inasubiri delivery pricing...</td></tr></tbody></table></div></div></section>
 <section class="page-section" id="driver-applicationsPage" data-section="driver-applications">
   <div class="section-intro"><div><h2>Maombi ya Dereva</h2><p>Maombi ya kujisajili na walioalikwa na Admin. Hali ya akaunti hubaki Buyer mpaka idhini ya mwisho.</p></div><button class="secondary-btn" id="refreshDriverApplications" type="button">↻ Refresh</button></div>
