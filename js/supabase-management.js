@@ -1,15 +1,18 @@
-/* ZUNE Admin — Supabase Management navigation helpers.
- * This page is a secure dashboard hub; privileged operations remain server-side.
- */
+/* Loads the Enterprise Supabase workspace after the existing Admin shell is ready. */
 (() => {
   'use strict';
-  document.addEventListener('DOMContentLoaded', () => {
-    const section = document.querySelector('[data-section="supabase-management"]');
-    if (!section) return;
-    section.querySelectorAll('a[target="_blank"]').forEach(link => {
-      link.addEventListener('click', () => {
-        // External dashboard navigation is intentional and opens in a new tab.
-      });
-    });
-  });
+  const load = () => {
+    if (document.querySelector('script[data-supabase-enterprise]')) return;
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = 'css/supabase-management-enterprise.css?v=20261206-1';
+    document.head.appendChild(style);
+    const script = document.createElement('script');
+    script.src = 'js/supabase-management-enterprise.js?v=20261206-1';
+    script.defer = true;
+    script.dataset.supabaseEnterprise = '1';
+    document.body.appendChild(script);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load, {once:true});
+  else load();
 })();
