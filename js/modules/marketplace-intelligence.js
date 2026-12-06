@@ -25,7 +25,9 @@
       from = new Date(start + 'T00:00:00');
       to = new Date(finish + 'T00:00:00');
       to.setDate(to.getDate() + 1);
-      if (Number.isNaN(+from) || Number.isNaN(+to) || from >= to || to > now) throw new Error('Tarehe ulizochagua si sahihi.');
+      const selectedEnd = new Date(finish + 'T00:00:00');
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (Number.isNaN(+from) || Number.isNaN(+to) || from >= to || from > now || selectedEnd > todayStart) throw new Error('Tarehe ulizochagua si sahihi.');
     } else {
       const days = state.range === '7d' ? 7 : state.range === '90d' ? 90 : 30;
       from = new Date(now); from.setDate(from.getDate() - days);
