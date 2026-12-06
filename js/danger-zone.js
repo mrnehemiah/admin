@@ -202,8 +202,9 @@
     $('dangerNextPageBtn')?.addEventListener('click',()=>loadEntityList(currentListPage+1));
     $('dangerPreviewSelectedBtn')?.addEventListener('click',previewSelected);
     $('dangerDeleteConfirmForm')?.addEventListener('submit',permanentlyDelete);
-    loadControls();
+    loadDangerZone();
   });
-  document.addEventListener('zune:page-changed',e=>{if(e.detail?.page==='danger-zone')loadControls();});
-  window.ZUNE_DANGER_ZONE={load:loadControls};
+  function loadDangerZone(){loadControls();loadAuditHistory();}
+  document.addEventListener('zune:page-changed',e=>{if(e.detail?.page==='danger-zone')loadDangerZone();});
+  window.ZUNE_DANGER_ZONE={load:loadDangerZone,loadControls,loadAuditHistory};
 })();
