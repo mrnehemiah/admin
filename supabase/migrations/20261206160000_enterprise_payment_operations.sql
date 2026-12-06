@@ -142,10 +142,12 @@ begin
   end if;
 
   with canonical_payments as (
-    select t.id::text as payment_key,t.amount,coalesce(t.paid_at,t.created_at) as paid_at
+    select distinct on (t.checkout_id) t.checkout_id::text as payment_key,t.amount,
+      coalesce(t.paid_at,t.created_at) as paid_at
     from public.zune_order_payment_transactions t
     where t.status='succeeded' and t.currency='TZS'
       and coalesce(t.paid_at,t.created_at)>=v_from and coalesce(t.paid_at,t.created_at)<v_to
+    order by t.checkout_id,coalesce(t.paid_at,t.created_at) desc
     union all
     select p.id::text,p.amount,coalesce(p.updated_at,p.created_at)
     from public.payments p
