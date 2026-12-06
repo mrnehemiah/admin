@@ -75,7 +75,7 @@ function groupTransactions(orders,checkouts,payments,gateway,codCollections){
  }).sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
 }
 async function load(){
- if(!window.zuneSupabase){['zpmTransactions','zpmAllocations','zpmEvents','zpmRefunds','zpmDisputes','zpmCodRows','zpmAuditRows','zpmManualRows','zpmSellerPayoutRequests','zpmSellerPayoutMethods'].forEach((id,i)=>empty(id,[7,7,6,7,7,6,6,7,8,8][i],'Supabase haijaunganishwa.'));return;}
+ if(!window.zuneSupabase){['zpmTransactions','zpmAllocations','zpmEvents','zpmRefunds','zpmDisputes','zpmCodRows','zpmAuditRows','zpmManualRows','zpmSellerPayoutRequests','zpmSellerPayoutMethods'].forEach((id,i)=>empty(id,[7,7,6,7,7,6,6,7,8,8][i],'Supabase haijaunganishwa.'));empty('zcmRulesBody',6,'Supabase haijaunganishwa.');['zcmGrossTotal','zcmCommissionTotal','zcmSellerNetTotal','zcmReservedTotal','zcmAvailableTotal','zcmLegacyReviewCount','zcmGlobalRate'].forEach(id=>{if($(id))$(id).textContent='—';});return;}
  const btn=$('refreshZunePayments')||$('refreshCommissionsBtn');if(btn){btn.disabled=true;btn.innerHTML='<i data-lucide="loader-circle" aria-hidden="true"></i><span>Inapakia...</span>';}
  try{
   const {from,to}=period();
@@ -182,7 +182,7 @@ async function load(){
   bindActions();
   await loadProviderSettings();
   if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}});
- }catch(e){console.error('ZUNE payment center',e);['zpmTransactions','zpmAllocations','zpmEvents','zpmRefunds','zpmDisputes','zpmCodRows','zpmAuditRows','zpmManualRows','zpmSellerPayoutRequests','zpmSellerPayoutMethods'].forEach((id,i)=>empty(id,[7,7,6,7,7,6,5,7,8,8][i],'Imeshindikana kupakia: '+(e.message||'Unknown error')));toast('Payment Center: '+(e.message||'Imeshindikana kupakia'),true);}
+ }catch(e){console.error('ZUNE payment center',e);['zpmTransactions','zpmAllocations','zpmEvents','zpmRefunds','zpmDisputes','zpmCodRows','zpmAuditRows','zpmManualRows','zpmSellerPayoutRequests','zpmSellerPayoutMethods'].forEach((id,i)=>empty(id,[7,7,6,7,7,6,5,7,8,8][i],'Imeshindikana kupakia: '+(e.message||'Unknown error')));empty('zcmRulesBody',6,'Imeshindikana kupakia commission rules.');toast('Payment Center: '+(e.message||'Imeshindikana kupakia'),true);}
  finally{if(btn){btn.disabled=false;btn.innerHTML='<i data-lucide="refresh-cw" aria-hidden="true"></i><span>Refresh</span>';if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}});}}
 }
 function renderMethodReadiness(networks){
