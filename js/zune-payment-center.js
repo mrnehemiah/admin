@@ -200,12 +200,23 @@ async function loadProviderSettings(){
   if($('zpmSaveStoreFee'))$('zpmSaveStoreFee').onclick=()=>saveFee('store','zpmFeeStore');
   host.textContent='Admin payment API: inapatikana · '+(Array.isArray(networks)?networks.length:0)+' payment networks. API secrets hazionyeshwi wala kuhifadhiwa kwenye browser.';
   $('zpmProviderRows').innerHTML=networks.length?networks.map(n=>'<tr data-network-row="'+safe(n.code)+'">'+cell(n.display_name||n.code)+'<td><input class="field-input" data-net-field="pay_to_number" value="'+safe(n.pay_to_number||'')+'" maxlength="80"></td><td><input class="field-input" data-net-field="pay_to_name" value="'+safe(n.pay_to_name||'')+'" maxlength="120"></td><td><select class="field-input" data-net-field="number_status"><option value="available" '+(n.number_status==='available'?'selected':'')+'>Available</option><option value="missing" '+(n.number_status==='missing'?'selected':'')+'>Missing</option></select><select class="field-input" data-net-field="merchant_status"><option value="not_started" '+(n.merchant_status==='not_started'?'selected':'')+'>Not started</option><option value="submitted" '+(n.merchant_status==='submitted'?'selected':'')+'>Submitted</option><option value="approved" '+(n.merchant_status==='approved'?'selected':'')+'>Approved</option><option value="rejected" '+(n.merchant_status==='rejected'?'selected':'')+'>Rejected</option></select></td><td><input type="checkbox" data-net-field="is_enabled" '+(n.is_enabled?'checked':'')+'></td><td><input class="field-input" data-net-field="instructions" value="'+safe(n.instructions||'')+'" maxlength="500"></td><td><button type="button" class="primary-btn" '+(n.code==='VISA_MASTERCARD'?'disabled title="Card gateway API integration is required"':'data-save-network="'+safe(n.code)+'"')+'>'+(n.code==='VISA_MASTERCARD'?'API integration required':'Hifadhi')+'</button></td></tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna payment networks zilizosanidiwa.</td></tr>';
+  // External collection rails remain locked until merchant credentials and live API adapters are verified.
+  document.querySelectorAll('[data-network-row]').forEach(row=>{
+   const code=row.dataset.networkRow;
+   if(!['COD','MANUAL'].includes(code)){
+    const toggle=row.querySelector('[data-net-field="is_enabled"]');
+    if(toggle){toggle.checked=false;toggle.disabled=true;toggle.title='Imefungwa hadi merchant approval, credentials na API test vikamilike.';}
+    const note=document.createElement('small');note.className='zpm-network-lock-note';
+    note.textContent='IMEZIMWA: inahitaji merchant account na API integration iliyojaribiwa.';
+    row.lastElementChild?.appendChild(note);
+   }
+  });
   document.querySelectorAll('[data-save-network]').forEach(button=>button.onclick=async()=>{
    const row=button.closest('[data-network-row]'),code=button.dataset.saveNetwork;
    const value=key=>row.querySelector('[data-net-field="'+key+'"]');
    const reason=ask('Sababu ya kubadilisha payment network '+code+' (angalau herufi 5):');if(!reason||reason.length<5)return;
    const body={action:'update_network',code,pay_to_number:value('pay_to_number').value,pay_to_name:value('pay_to_name').value,
-    number_status:value('number_status').value,merchant_status:value('merchant_status').value,is_enabled:value('is_enabled').checked,
+    number_status:value('number_status').value,merchant_status:value('merchant_status').value,is_enabled:['COD','MANUAL'].includes(code)?value('is_enabled').checked:false,
     instructions:value('instructions').value,admin_note:'Updated from Admin Payment Center',reason};
    button.disabled=true;
    try{const {data,error}=await window.zuneSupabase.functions.invoke('zune-payment-admin',{body});if(error)throw error;if(data?.success===false)throw new Error(data.error||'Network update failed');toast('Payment network '+code+' imesasishwa.');await loadProviderSettings();}
@@ -219,7 +230,7 @@ function bindActions(){
   const id=b.dataset.refund,decision=b.dataset.decision;
   const reason=ask('Eleza sababu ya '+decision+' refund (angalau herufi 5):');if(!reason||reason.length<5)return;
   let reference=null;
-  if(decision==='paid'&&b.dataset.destination==='original_method'){reference=ask('Weka provider refund reference / uthibitisho wa kurejesha fedha:');if(!reference||reference.length<3)return;}
+  if(decision==='paid'){reference=ask('Weka transaction/reference ya uthibitisho wa kurejesha fedha (angalau herufi 3):');if(!reference||reference.length<3){toast('Refund haiwezi kuwekwa Imelipwa bila uthibitisho/reference.',true);return;}}
   b.disabled=true;const oldText=b.textContent;b.textContent='Inachakata...';try{await rpc('admin_review_wallet_refund',{p_refund_id:id,p_decision:decision,p_reason:reason,p_provider_refund_reference:reference});toast('Refund imesasishwa: '+decision);await load();}catch(e){toast(e.message||'Refund review imeshindikana',true);}finally{b.disabled=false;b.textContent=oldText;}
  });
  document.querySelectorAll('[data-dispute]').forEach(b=>b.onclick=async()=>{
