@@ -16,6 +16,7 @@ for (const token of [
   "zune_admin_review_seller_payout",
   "zune_guard_seller_payout_method_verification",
   "public.zune_seller_owner_id()",
+  "Verified payout details cannot be edited",
   "status='reserved'",
   "status='paid'",
   "released_at is null",
