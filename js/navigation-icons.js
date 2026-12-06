@@ -1,11 +1,11 @@
-/* ZUNE Premium Admin — consistent feature-specific navigation icons. */
+/* ZUNE Premium Admin — one authoritative icon renderer for all navigation. */
 (function () {
   "use strict";
   var byPage = {
     dashboard:"layout-dashboard", users:"users", sellers:"store",
     "seller-applications":"user-round-plus", "badge-requests":"badge-check",
     "badge-management":"shield-check", verification:"file-check",
-    products:"package", reviews:"star", "product-questions":"messages-square",
+    products:"package", inventory:"boxes", reviews:"star", "product-questions":"messages-square",
     categories:"tags", orders:"shopping-bag", "delivery-pricing":"truck",
     "driver-applications":"user-round-check", "driver-list":"users-round",
     "delivery-operations":"map-pinned", coupons:"ticket-percent",
@@ -43,15 +43,15 @@
       node.setAttribute("aria-hidden", "true");
       holder.appendChild(node);
     });
-    var bottom = {dashboard:"house",users:"users",sellers:"store",orders:"shopping-bag",notifications:"bell"};
-    document.querySelectorAll(".bottom-nav a[data-page]").forEach(function (link) {
+    var bottom = {dashboard:"house",orders:"shopping-bag",sellers:"store",payments:"credit-card"};
+    document.querySelectorAll(".bottom-nav [data-page], .bottom-nav #bottomMoreBtn").forEach(function (link) {
       var holder = link.querySelector("span");
-      var name = bottom[link.getAttribute("data-page")] || "circle-help";
+      var name = link.id === "bottomMoreBtn" ? "menu" : (bottom[link.getAttribute("data-page")] || "circle-help");
       if (!holder) return;
       holder.replaceChildren();
       var node = document.createElement("i");
       node.setAttribute("data-lucide",name);
-      node.setAttribute("aria-hidden","true");
+      node.setAttribute("aria-hidden", "true");
       holder.appendChild(node);
     });
     if (window.lucide && typeof window.lucide.createIcons === "function") {
