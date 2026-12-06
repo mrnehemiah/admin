@@ -97,7 +97,7 @@
   <link rel="stylesheet" href="css/driver-payments-admin.css?v=1">\n  <link rel="stylesheet" href="css/zune-finance-menu.css?v=2">\n  <link rel="stylesheet" href="css/zune-finance-sidebar.css?v=2">
   <link rel="stylesheet" href="css/inventory-admin.css?v=20261206-enterprise-1">\n  <link rel="stylesheet" href="css/monthly-audit.css?v=20261206-1">
 
-</head>
+  <link rel="stylesheet" href="css/zune-settings-workspace.css?v=1">\n</head>
 <body>
 <div class="app-shell">
   <aside class="sidebar" id="adminSidebar">
@@ -685,30 +685,141 @@
 
       <section class="page-section" id="notificationsPage" data-section="notifications"><div class="section-intro"><div><h2>Notifications</h2><p>Angalia na simamia taarifa za mfumo.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>Taarifa</th><th>Walengwa</th><th>Aina</th><th>Tarehe</th><th>Status</th></tr></thead><tbody id="notificationsTableBody"><tr><td colspan="5" class="empty-state">Inasubiri notifications...</td></tr></tbody></table></div></div></section>
 
-      <section class="page-section" id="settingsPage" data-section="settings">
-        <div class="section-intro"><div><h2>System Settings</h2><p>Mipangilio ya jumla ya marketplace na sera za uendeshaji.</p></div><span class="badge-pill warning" id="settingsConnectionStatus">Inathibitisha RPC…</span></div>
-        <div class="panel settings-status-panel"><div><h3>Hali ya usalama wa mipangilio</h3><p class="muted" id="settingsStatusMessage">Inathibitisha session ya Admin Mkuu na ruhusa za settings RPC.</p></div><button class="secondary-btn" id="refreshSettingsBtn" type="button">↻ Thibitisha tena</button></div>
-        <div class="settings-grid settings-grid-premium">
-          <article class="panel settings-card"><div class="settings-card-head"><span class="settings-icon">⌂</span><div><h3>Marketplace</h3><p class="muted">Taarifa za utambulisho na mawasiliano.</p></div></div>
-            <form id="marketplaceSettingsForm"><label class="field-label" for="settingStoreName">Jina la marketplace</label><input class="field-input" id="settingStoreName" maxlength="80" placeholder="ZUNE Marketplace" required>
-              <label class="field-label" for="settingSupportEmail">Email ya msaada</label><input class="field-input" id="settingSupportEmail" type="email" maxlength="160" placeholder="support@example.com">
-              <label class="field-label" for="settingSupportPhone">Namba ya msaada</label><input class="field-input" id="settingSupportPhone" maxlength="30" placeholder="+255…">
-              <label class="field-label" for="settingCurrency">Currency ya kuonyesha</label><select class="field-input" id="settingCurrency"><option value="TZS">TZS — Tanzanian Shilling</option><option value="USD">USD — US Dollar</option></select>
-              <label class="field-label" for="settingReason">Sababu ya mabadiliko (inahitajika)</label><textarea class="field-input" id="settingReason" rows="3" minlength="5" maxlength="500" placeholder="Eleza kwa nini taarifa hizi zinabadilishwa…" required></textarea>
-              <button class="primary-btn" id="saveMarketplaceSettings" type="submit" disabled>Hifadhi mabadiliko</button><p class="settings-help">Taarifa hizi zinahifadhiwa kwenye admin settings registry. Hazibadilishi moja kwa moja maandishi ya storefront mpaka public app iunganishwe kuzisoma.</p>
-            </form>
-          </article>
-          <article class="panel settings-card"><div class="settings-card-head"><span class="settings-icon">⇄</span><div><h3>Delivery pricing</h3><p class="muted">Maeneo na gharama za usafirishaji.</p></div></div><p class="settings-readout">Bei za usafirishaji zinasomwa kutoka jedwali la <code>delivery_pricing</code>. Tumia ukurasa maalum ili kuona viwango vilivyopo bila kuunda mipangilio inayokinzana.</p><button class="secondary-btn" type="button" id="openDeliverySettings">Fungua Delivery & Pricing</button></article>
-          <article class="panel settings-card"><div class="settings-card-head"><span class="settings-icon">◇</span><div><h3>Account security</h3><p class="muted">Uthibitishaji wa mamlaka ya msimamizi.</p></div></div><div class="settings-facts"><div><span>Admin session</span><strong id="settingsAuthState">Inasubiri…</strong></div><div><span>Settings RPC</span><strong id="settingsRpcState">Inasubiri…</strong></div><div><span>Direct table access</span><strong>Imefungwa</strong></div><div><span>Audit trail</span><strong>Inawashwa na RPC</strong></div></div><p class="settings-help">2FA imezimwa kwa sasa kwa sera ya ZUNE. Project Auth leaked-password protection imezimwa kulingana na Security Advisor; kipengele hiki kinahitaji Pro au juu. Usalama wa session hautatangazwa umekamilika mpaka mipangilio hii ithibitishwe.</p></article>
-          <article class="panel settings-card" id="smtpTestCard"><div class="settings-card-head"><span class="settings-icon">✉</span><div><h3>Email / Gmail SMTP</h3><p class="muted">Jaribu muunganisho wa Gmail SMTP uliowekwa kwenye Supabase Edge Function Secrets.</p></div></div>
-            <div class="settings-facts"><div><span>Edge Function</span><strong>zune-send-email</strong></div><div><span>SMTP provider</span><strong>Gmail SMTP</strong></div><div><span>Usalama</span><strong>Admin + session halali</strong></div></div>
-            <button class="primary-btn" id="sendSmtpTestEmailBtn" type="button">Tuma Email ya Majaribio</button>
-            <p class="settings-help" id="smtpTestEmailStatus" role="status" aria-live="polite">Bonyeza kitufe kutuma email ya majaribio kwenye anwani ya akaunti yako ya Admin. Hakuna email ya mtu mwingine itakayolengwa.</p>
-          </article>
-          <article class="panel settings-card"><div class="settings-card-head"><span class="settings-icon">％</span><div><h3>Seller Commission</h3><p class="muted">Kamisheni ya sasa ya ZUNE.</p></div></div><div class="commission-value">3<span>%</span></div><p class="settings-readout">Kamisheni imeachwa read-only kwa sasa ili isibadilishwe bila kusasisha na kuthibitisha commission calculation ya backend.</p><span class="badge-pill success">Sera ya sasa</span></article>
+      <section class="page-section zune-settings-page" id="settingsPage" data-section="settings">
+  <div class="section-intro settings-page-intro">
+    <div><p class="eyebrow">ZUNE CONTROL CENTER</p><h2>System Settings</h2><p>Sehemu moja ya kusimamia sera na mipangilio ya mfumo mzima wa ZUNE.</p></div>
+    <span class="badge-pill warning" id="settingsConnectionStatus">Inathibitisha RPC…</span>
+  </div>
+  <div class="panel settings-status-panel"><div><h3>Hali ya usalama wa mipangilio</h3><p class="muted" id="settingsStatusMessage">Inathibitisha session ya Admin Mkuu na ruhusa za settings RPC.</p></div><button class="secondary-btn" id="refreshSettingsBtn" type="button">↻ Thibitisha tena</button></div>
+  <div class="settings-workspace">
+    <aside class="settings-local-sidebar" aria-label="Settings navigation">
+      <div class="settings-local-brand"><span class="settings-local-brand-icon">⚙</span><div><strong>SETTINGS</strong><small>ADMIN WORKSPACE</small></div></div>
+      <p class="settings-local-caption">SYSTEM CONFIGURATION</p>
+      <button class="settings-local-link active" type="button" data-settings-tab="overview"><span>⌂</span> Muhtasari</button>
+      <button class="settings-local-link" type="button" data-settings-tab="marketplace"><span>▣</span> Marketplace</button>
+      <button class="settings-local-link" type="button" data-settings-tab="accounts"><span>♙</span> Users & Roles</button>
+      <button class="settings-local-link" type="button" data-settings-tab="security"><span>◇</span> Security & Access</button>
+      <button class="settings-local-link" type="button" data-settings-tab="email"><span>✉</span> Email & SMTP</button>
+      <button class="settings-local-link" type="button" data-settings-tab="delivery"><span>⇢</span> Delivery Settings</button>
+      <button class="settings-local-link" type="button" data-settings-tab="payments"><span>▧</span> Payments & Wallet</button>
+      <button class="settings-local-link" type="button" data-settings-tab="commission"><span>％</span> Commission & Fees</button>
+      <button class="settings-local-link" type="button" data-settings-tab="notifications"><span>♧</span> Notifications</button>
+      <button class="settings-local-link" type="button" data-settings-tab="region"><span>◎</span> Language & Region</button>
+      <button class="settings-local-link" type="button" data-settings-tab="system"><span>⌘</span> System Preferences</button>
+      <button class="settings-local-link" type="button" data-settings-tab="data"><span>▦</span> Database & Backup</button>
+      <button class="settings-local-link" type="button" data-settings-tab="audit"><span>◷</span> Audit & History</button>
+      <button class="settings-local-link" type="button" data-settings-tab="templates"><span>▤</span> Templates</button>
+      <div class="settings-local-sidebar-foot"><span class="status-dot"></span> Protected Admin Workspace</div>
+    </aside>
+    <div class="settings-workspace-main">
+      <section class="settings-workspace-panel active" data-settings-panel="overview">
+        <div class="settings-panel-heading"><div><p class="eyebrow">SYSTEM OVERVIEW</p><h3>Usimamizi wa mfumo mzima</h3><p class="muted">Chagua eneo la mipangilio. Vitendo vya mabadiliko vinapatikana tu pale backend na ruhusa zake zimethibitishwa.</p></div></div>
+        <div class="settings-overview-grid">
+          <button class="settings-overview-card" type="button" data-settings-tab="marketplace"><span>▣</span><strong>Marketplace</strong><small>Utambulisho, mawasiliano na currency</small><b>Fungua mipangilio →</b></button>
+          <button class="settings-overview-card" type="button" data-settings-tab="security"><span>◇</span><strong>Security & Access</strong><small>Session, roles na ulinzi wa Admin</small><b>Kagua usalama →</b></button>
+          <button class="settings-overview-card" type="button" data-settings-tab="email"><span>✉</span><strong>Email & SMTP</strong><small>Gmail SMTP na email test</small><b>Fungua email →</b></button>
+          <button class="settings-overview-card" type="button" data-settings-tab="payments"><span>▧</span><strong>Payments & Wallet</strong><small>Njia za malipo na fedha</small><b>Fungua payments →</b></button>
+          <button class="settings-overview-card" type="button" data-settings-tab="delivery"><span>⇢</span><strong>Delivery</strong><small>Bei na maeneo ya usafirishaji</small><b>Fungua delivery →</b></button>
+          <button class="settings-overview-card" type="button" data-settings-tab="audit"><span>◷</span><strong>Audit & History</strong><small>Rekodi za mabadiliko ya Admin</small><b>Angalia historia →</b></button>
         </div>
-        <div class="panel settings-audit-note"><strong>Audit & accountability</strong><p class="muted">Kila mabadiliko yanayohifadhiwa kupitia RPC yataandika thamani ya zamani, thamani mpya, sababu, Admin Mkuu na muda kwenye <code>admin_settings_audit</code> na <code>admin_activity_logs</code>.</p></div>
+        <div class="panel settings-audit-note"><strong>Kanuni ya udhibiti</strong><p class="muted">Settings hii haitabadilisha data, RLS policies, Supabase project settings au secrets moja kwa moja. Mabadiliko ya hatari yatahitaji backend RPC/Edge Function yenye Admin authorization na audit trail.</p></div>
       </section>
+      <section class="settings-workspace-panel" data-settings-panel="marketplace">
+        <div class="settings-panel-heading"><div><p class="eyebrow">GENERAL CONFIGURATION</p><h3>Marketplace Settings</h3><p class="muted">Taarifa za utambulisho na mawasiliano ya marketplace.</p></div></div>
+        <article class="panel settings-card settings-card-wide">
+          <form id="marketplaceSettingsForm">
+            <div class="form-grid">
+              <div class="form-field"><label for="settingStoreName">Jina la marketplace</label><input class="field-input" id="settingStoreName" maxlength="80" placeholder="ZUNE Marketplace" required></div>
+              <div class="form-field"><label for="settingSupportEmail">Email ya msaada</label><input class="field-input" id="settingSupportEmail" type="email" maxlength="160" placeholder="support@example.com"></div>
+              <div class="form-field"><label for="settingSupportPhone">Namba ya msaada</label><input class="field-input" id="settingSupportPhone" maxlength="30" placeholder="+255…"></div>
+              <div class="form-field"><label for="settingCurrency">Currency ya kuonyesha</label><select class="field-input" id="settingCurrency"><option value="TZS">TZS — Tanzanian Shilling</option><option value="USD">USD — US Dollar</option></select></div>
+              <div class="form-field full-width"><label for="settingReason">Sababu ya mabadiliko (inahitajika)</label><textarea class="field-input" id="settingReason" rows="3" minlength="5" maxlength="500" placeholder="Eleza kwa nini taarifa hizi zinabadilishwa…" required></textarea></div>
+            </div>
+            <div class="settings-form-actions"><button class="primary-btn" id="saveMarketplaceSettings" type="submit" disabled>Hifadhi mabadiliko</button><span class="settings-help">Hifadhi kupitia Admin RPC iliyothibitishwa pekee.</span></div>
+          </form>
+        </article>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="accounts">
+        <div class="settings-panel-heading"><div><p class="eyebrow">IDENTITY & PERMISSIONS</p><h3>Users & Roles</h3><p class="muted">Usimamizi wa akaunti na majukumu ya ZUNE.</p></div></div>
+        <div class="settings-link-grid">
+          <a class="settings-module-link" href="#users" data-page="users"><strong>Watumiaji</strong><small>Angalia akaunti, hali na taarifa za watumiaji</small><b>Fungua Users →</b></a>
+          <a class="settings-module-link" href="#seller-applications" data-page="seller-applications"><strong>Seller Applications</strong><small>Kagua maombi na hatua za seller onboarding</small><b>Fungua Applications →</b></a>
+          <a class="settings-module-link" href="#driver-applications" data-page="driver-applications"><strong>Driver Applications</strong><small>Simamia maombi ya madereva</small><b>Fungua Drivers →</b></a>
+        </div>
+        <p class="notice-box">Role assignment na mabadiliko ya mamlaka hubaki chini ya sehemu maalum zenye uthibitishaji wa Admin; hakuna role inayobadilishwa na paneli hii ya muhtasari.</p>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="security">
+        <div class="settings-panel-heading"><div><p class="eyebrow">PROTECTION & ACCESS</p><h3>Security & Access</h3><p class="muted">Hali ya session ya Admin na ulinzi wa mipangilio.</p></div></div>
+        <div class="settings-facts settings-facts-large"><div><span>Admin session</span><strong id="settingsAuthState">Inasubiri…</strong></div><div><span>Settings RPC</span><strong id="settingsRpcState">Inasubiri…</strong></div><div><span>Direct table access</span><strong>Imefungwa</strong></div><div><span>Audit trail</span><strong>Inawashwa na RPC</strong></div><div><span>2FA</span><strong>Imezimwa kwa sasa</strong></div><div><span>Admin authorization</span><strong>Server-side</strong></div></div>
+        <p class="notice-box">2FA imezimwa kwa sasa kulingana na sera ya ZUNE. Mipangilio ya session, roles na security enforcement inasimamiwa na Security Center; ukurasa huu hauwezi kubadili sera za Auth bila backend iliyoidhinishwa.</p>
+        <a class="secondary-btn settings-inline-link" href="#security" data-page="security">Fungua Security Center →</a>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="email">
+        <div class="settings-panel-heading"><div><p class="eyebrow">OUTBOUND COMMUNICATION</p><h3>Email & SMTP</h3><p class="muted">Gmail SMTP iliyounganishwa kupitia Supabase Edge Function Secrets.</p></div></div>
+        <article class="panel settings-card settings-card-wide" id="smtpTestCard">
+          <div class="settings-facts"><div><span>Edge Function</span><strong>zune-send-email</strong></div><div><span>SMTP provider</span><strong>Gmail SMTP</strong></div><div><span>Usalama</span><strong>Admin + session halali</strong></div></div>
+          <button class="primary-btn" id="sendSmtpTestEmailBtn" type="button">Tuma Email ya Majaribio</button>
+          <p class="settings-help" id="smtpTestEmailStatus" role="status" aria-live="polite">Email ya majaribio itatumwa kwenye anwani ya akaunti yako ya Admin.</p>
+          <p class="notice-box">SMTP credentials hazionyeshwi kwenye browser. Zinaendelea kuhifadhiwa kama Supabase Edge Function Secrets.</p>
+        </article>
+        <a class="secondary-btn settings-inline-link" href="#template-manager" data-page="template-manager">Fungua Email & Template Manager →</a>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="delivery">
+        <div class="settings-panel-heading"><div><p class="eyebrow">FULFILMENT CONFIGURATION</p><h3>Delivery Settings</h3><p class="muted">Usimamizi wa delivery pricing na maeneo ya usafirishaji.</p></div></div>
+        <div class="panel settings-card"><p class="settings-readout">Viwango vya delivery vinasomwa na kusimamiwa kwenye moduli maalum ili kuepuka kuunda mipangilio inayokinzana.</p><a class="primary-btn settings-inline-link" href="#delivery-pricing" data-page="delivery-pricing">Fungua Delivery & Pricing →</a></div>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="payments">
+        <div class="settings-panel-heading"><div><p class="eyebrow">FINANCIAL CONFIGURATION</p><h3>Payments & Wallet</h3><p class="muted">Njia za malipo, transactions, COD na wallet operations.</p></div></div>
+        <div class="settings-link-grid">
+          <a class="settings-module-link" href="#payments" data-page="payments"><strong>Payments Center</strong><small>Transactions, payment methods, manual verification na COD</small><b>Fungua Payments →</b></a>
+          <a class="settings-module-link" href="#payments" data-page="payments"><strong>Wallet & Withdrawals</strong><small>Wallet balances, refunds na withdrawal reviews</small><b>Fungua Finance →</b></a>
+        </div>
+        <p class="notice-box">Payment provider credentials na gateway activation havibadilishwi hapa; vitendo hivyo vinahitaji provider-specific backend validation.</p>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="commission">
+        <div class="settings-panel-heading"><div><p class="eyebrow">BUSINESS RULES</p><h3>Commission & Fees</h3><p class="muted">Muhtasari wa sera ya commission na ada.</p></div></div>
+        <article class="panel settings-card"><div class="settings-facts"><div><span>Seller commission</span><strong class="settings-commission-current">3%</strong></div><div><span>Editing status</span><strong>Read-only</strong></div><div><span>Enforcement</span><strong>Backend calculation</strong></div></div><p class="notice-box">Commission inaendelea kuwa read-only. Hatutawezesha kubadilisha kiwango mpaka commission calculation ya backend na audit RPC viwe vimethibitishwa pamoja.</p><a class="secondary-btn settings-inline-link" href="#payments" data-page="payments">Fungua Finance Center →</a></article>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="notifications">
+        <div class="settings-panel-heading"><div><p class="eyebrow">COMMUNICATION PREFERENCES</p><h3>Notifications</h3><p class="muted">Usimamizi wa taarifa za mfumo na kampeni.</p></div></div>
+        <div class="panel settings-card"><p class="settings-readout">Notification channels na campaigns zinasimamiwa kwenye moduli ya Notifications yenye ruhusa zake.</p><a class="primary-btn settings-inline-link" href="#notifications" data-page="notifications">Fungua Notifications →</a></div>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="region">
+        <div class="settings-panel-heading"><div><p class="eyebrow">LOCALIZATION</p><h3>Language & Region</h3><p class="muted">Mipangilio ya eneo na lugha inayotumika na ZUNE.</p></div></div>
+        <div class="settings-facts settings-facts-large"><div><span>Default region</span><strong>Tanzania</strong></div><div><span>Default currency</span><strong>TZS</strong></div><div><span>Primary language</span><strong>Kiswahili</strong></div><div><span>Additional language</span><strong>English</strong></div><div><span>Time zone</span><strong>Africa/Dar_es_Salaam</strong></div></div>
+        <p class="notice-box">Thamani hizi zinaonyesha defaults za sasa. Selector za kubadilisha lugha, timezone na currency ya mfumo mzima hazitaonekana kama zinahifadhiwa mpaka registry na public apps ziwe zimeunganishwa.</p>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="system">
+        <div class="settings-panel-heading"><div><p class="eyebrow">PLATFORM OPERATIONS</p><h3>System Preferences</h3><p class="muted">Afya ya mfumo, API access na huduma za ZUNE.</p></div></div>
+        <div class="settings-link-grid">
+          <a class="settings-module-link" href="#system-health" data-page="system-health"><strong>System Health</strong><small>Hali ya services na health checks</small><b>Fungua System Health →</b></a>
+          <a class="settings-module-link" href="pages/api-management.html"><strong>API Management</strong><small>Gateway, permissions na rate limits</small><b>Fungua API Management →</b></a>
+          <a class="settings-module-link" href="#danger-zone" data-page="danger-zone"><strong>System Availability</strong><small>Udhibiti wa huduma na emergency actions</small><b>Fungua Danger Zone →</b></a>
+        </div>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="data">
+        <div class="settings-panel-heading"><div><p class="eyebrow">DATA OPERATIONS</p><h3>Database & Backup</h3><p class="muted">Ufuatiliaji wa database na mpango wa backup/recovery.</p></div></div>
+        <div class="settings-link-grid">
+          <a class="settings-module-link" href="#database" data-page="database"><strong>Database Monitoring</strong><small>Metrics, health checks na performance</small><b>Fungua Database →</b></a>
+          <a class="settings-module-link" href="#backup" data-page="backup"><strong>Backup & Recovery</strong><small>Backup history na restore readiness</small><b>Fungua Backup →</b></a>
+          <a class="settings-module-link" href="#supabase-management" data-page="supabase-management"><strong>Supabase Management</strong><small>Project resources na management tools</small><b>Fungua Supabase →</b></a>
+        </div>
+        <p class="notice-box">Hakuna SQL, migration, backup, restore au Supabase project setting itakayotekelezwa na vitufe vya muhtasari huu.</p>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="audit">
+        <div class="settings-panel-heading"><div><p class="eyebrow">ACCOUNTABILITY</p><h3>Audit & History</h3><p class="muted">Rekodi za vitendo vya Admin na ukaguzi wa mfumo.</p></div></div>
+        <div class="settings-link-grid">
+          <a class="settings-module-link" href="#audit-logs" data-page="audit-logs"><strong>Admin Audit Center</strong><small>Vitendo na mabadiliko ya Admin</small><b>Angalia Audit Logs →</b></a>
+          <a class="settings-module-link" href="#monthly-audit" data-page="monthly-audit"><strong>Monthly Audit</strong><small>Ukaguzi wa mwezi na checklist</small><b>Fungua Monthly Audit →</b></a>
+        </div>
+      </section>
+      <section class="settings-workspace-panel" data-settings-panel="templates">
+        <div class="settings-panel-heading"><div><p class="eyebrow">CONTENT & EMAIL TEMPLATES</p><h3>Templates</h3><p class="muted">Usimamizi wa templates rasmi za marketplace na seller storefront.</p></div></div>
+        <div class="panel settings-card"><p class="settings-readout">Template publishing, versions na release notes vinaendeshwa kwenye Official Template Manager.</p><a class="primary-btn settings-inline-link" href="#template-manager" data-page="template-manager">Fungua Template Manager →</a></div>
+      </section>
+    </div>
+  </div>
+</section>
 
       <section class="page-section" id="templateManagerPage" data-section="template-manager">
         <div class="section-intro"><div><h2>Official Template Manager</h2><p>Simamia templates rasmi za Customer Marketplace na Seller Storefront. Mabadiliko yote yana audit trail.</p></div><span class="badge-pill warning" id="templateManagerStatus">Inathibitisha ruhusa…</span></div>
@@ -813,7 +924,7 @@
 <script src="js/promotions.js?v=1"></script>
 <script src="js/reports.js?v=phase5-period-reports-20261128-3"></script>
 <script src="js/activity-logs.js"></script>\n<script src="js/monthly-audit.js?v=20261206-1"></script>
-<script src="js/settings.js"></script>
+<script src="js/settings-workspace.js?v=1"></script>\n<script src="js/settings.js"></script>
 <script src="js/email-test.js?v=2"></script>
 <script src="js/danger-zone.js?v=4"></script>
 <script src="js/template-manager.js?v=2"></script>
