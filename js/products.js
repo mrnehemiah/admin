@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const c=()=>window.ZUNE_CORE, ui=()=>window.ZUNE_LAYOUT, A=()=>window.ZUNE_ACTIONS, $=id=>document.getElementById(id);
-let products=[], profiles=new Map(), stores=new Map(), busy=false;
+let products=[], profiles=new Map(), stores=new Map(), busy=false, page=0, pageSize=50, total=0, searchTimer=null;
 const esc=v=>ui().esc(v??'');
 const safeImage=v=>{try{const u=new URL(String(v||''),location.href);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
 const imagesOf=p=>[...new Set([...(Array.isArray(p.image_urls)?p.image_urls:[]),p.image_url].map(safeImage).filter(Boolean))];
@@ -24,27 +24,49 @@ function renderCard(p){
 }
 function render(){
  const grid=$('productsCardsGrid');if(!grid)return;
- const status=$('productStatusFilter')?.value||'';
- const q=($('productsSearch')?.value||'').trim().toLowerCase();
- const rows=products.filter(p=>(!status||productStatus(p)===status)&&(!q||[
-  p.title,p.description,p.category,p.vendor_id,sellerOf(p).full_name,sellerOf(p).email,storeOf(p).store_name
- ].some(v=>String(v||'').toLowerCase().includes(q))));
- grid.innerHTML=rows.length?rows.map(renderCard).join(''):'<p class="empty-state">Hakuna bidhaa zinazolingana na utafutaji huu.</p>';
- c().setText('totalProducts',products.length.toLocaleString());
- c().setText('productPendingCount',products.filter(p=>productStatus(p)==='pending').length.toLocaleString());
- c().setText('productBlockedCount',products.filter(p=>productStatus(p)==='blocked').length.toLocaleString());
- c().setText('productRemovedCount',products.filter(p=>productStatus(p)==='removed').length.toLocaleString());
+ grid.innerHTML=products.length?products.map(renderCard).join(''):'<p class="empty-state">Hakuna bidhaa zinazolingana na vichujio hivi.</p>';
+ renderPagination();
+}
+function renderPagination(){
+ const grid=$('productsCardsGrid');if(!grid)return;
+ let bar=$('productsPagination');
+ if(!bar){bar=document.createElement('div');bar.id='productsPagination';bar.className='zune-products-pagination';grid.insertAdjacentElement('afterend',bar);}
+ const pages=Math.max(1,Math.ceil(total/pageSize)),start=total?page*pageSize+1:0,end=Math.min(total,(page+1)*pageSize);
+ bar.innerHTML='<span>Inaonyesha <b>'+start+'–'+end+'</b> kati ya <b>'+total.toLocaleString()+'</b> bidhaa</span>'+
+  '<div class="zune-products-pagination-actions"><button type="button" class="secondary-btn" data-products-page="prev" '+(page===0?'disabled':'')+'>← Nyuma</button><span>Ukurasa '+(page+1)+' / '+pages+'</span><button type="button" class="secondary-btn" data-products-page="next" '+(page+1>=pages?'disabled':'')+'>Mbele →</button></div>';
 }
 async function load(){
  try{
-  const raw=await c().rows('products',500);
-  products=raw;
-  const ids=[...new Set(raw.map(p=>p.vendor_id).filter(Boolean))];
+  if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
+  const client=c().db();if(!client)throw new Error('Supabase haijaunganishwa.');
+  const status=$('productStatusFilter')?.value||'';
+  const term=String($('productsSearch')?.value||'').trim().replace(/[,%()]/g,' ').replace(/\\s+/g,' ').trim();
+  const from=page*pageSize,to=from+pageSize-1;
+  let query=client.from('products').select('*',{count:'exact'}).order('created_at',{ascending:false}).range(from,to);
+  if(status)query=query.eq('moderation_status',status);
+  if(term)query=query.or('title.ilike.%'+term+'%,description.ilike.%'+term+'%,category.ilike.%'+term+'%');
+  const [result,allCount,pendingCount,blockedCount,removedCount]=await Promise.all([
+   query,
+   client.from('products').select('id',{count:'exact',head:true}),
+   client.from('products').select('id',{count:'exact',head:true}).eq('moderation_status','pending'),
+   client.from('products').select('id',{count:'exact',head:true}).eq('moderation_status','blocked'),
+   client.from('products').select('id',{count:'exact',head:true}).eq('moderation_status','removed')
+  ]);
+  if(result.error)throw result.error;
+  for(const countResult of [allCount,pendingCount,blockedCount,removedCount])if(countResult.error)throw countResult.error;
+  total=result.count||0;
+  if(page>0&&page*pageSize>=total){page=Math.max(0,Math.ceil(total/pageSize)-1);return load();}
+  products=result.data||[];
+  c().setText('totalProducts',(allCount.count??0).toLocaleString());
+  c().setText('productPendingCount',(pendingCount.count??0).toLocaleString());
+  c().setText('productBlockedCount',(blockedCount.count??0).toLocaleString());
+  c().setText('productRemovedCount',(removedCount.count??0).toLocaleString());
+  const ids=[...new Set(products.map(p=>p.vendor_id).filter(Boolean))];
   profiles.clear();stores.clear();
   if(ids.length){
    const [pr,sr]=await Promise.all([
-    c().db().from('profiles').select('id,full_name,email,phone_number,role').in('id',ids),
-    c().db().from('stores').select('id,owner_id,store_name,description,category,phone,region,district,address,verification_status,is_active').in('owner_id',ids)
+    client.from('profiles').select('id,full_name,email,phone_number,role').in('id',ids),
+    client.from('stores').select('id,owner_id,store_name,description,category,phone,region,district,address,verification_status,is_active').in('owner_id',ids)
    ]);
    if(pr.error)throw pr.error;if(sr.error)throw sr.error;
    (pr.data||[]).forEach(x=>profiles.set(String(x.id),x));
@@ -102,10 +124,20 @@ function openAction(p,action){
  });
 }
 document.addEventListener('DOMContentLoaded',()=>{
- $('productsSearch')?.addEventListener('input',render);
- $('productStatusFilter')?.addEventListener('change',render);
- $('refreshProductsBtn')?.addEventListener('click',load);
+ $('productsSearch')?.addEventListener('input',()=>{
+  clearTimeout(searchTimer);searchTimer=setTimeout(()=>{page=0;load();},350);
+ });
+ $('productStatusFilter')?.addEventListener('change',()=>{page=0;load();});
+ $('refreshProductsBtn')?.addEventListener('click',()=>load());
+ $('productsPagination')?.addEventListener('click',e=>{
+  const b=e.target.closest('[data-products-page]');if(!b||b.disabled)return;
+  page=Math.max(0,page+(b.dataset.productsPage==='next'?1:-1));load();
+ });
  $('productsCardsGrid')?.addEventListener('click',e=>{const b=e.target.closest('[data-product-view]');if(b)openDetails(b.dataset.productView);});
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-products-page]');if(!b||!$('productsPagination')?.contains(b)||b.disabled)return;
+  page=Math.max(0,page+(b.dataset.productsPage==='next'?1:-1));load();
+ });
  load();
 });
 document.addEventListener('zune:page-changed',e=>{if(e.detail.page==='products')load();});
