@@ -77,6 +77,20 @@ Deno.serve(async (req) => {
     const action = clean(body.action, 40);
     const entityType = clean(body.entity_type, 20) as EntityType;
 
+    if (action === "audit_history") {
+      const { data: entries, error: auditHistoryError } = await adminClient
+        .from("admin_activity_logs")
+        .select("id,actor_id,created_at,action,target_type,target_id,reason,result")
+        .like("action", "danger_zone.%")
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (auditHistoryError) {
+        console.error("Danger Zone audit history read failed:", auditHistoryError.message);
+        return response({ error: "Danger Zone audit history could not be loaded." }, 500);
+      }
+      return response({ success: true, entries: entries ?? [] });
+    }
+
     if (action === "list_targets") {
       if (!allowedTypes.includes(entityType)) return response({ error: "Invalid entity type." }, 400);
       const search = clean(body.search, 80).replace(/[(),%_*"\\\\]/g, " ").replace(/\s+/g, " ").trim();
