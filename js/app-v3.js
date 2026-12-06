@@ -6,7 +6,7 @@ const groups=[
 ['WATUMIAJI NA SOKO',[['users','Watumiaji','♙'],['sellers','Sellers & Stores','▣'],['seller-applications','Maombi ya Seller','✚'],['verification','Verification','✓'],['products','Bidhaa','◇'],['categories','Categories','▦']]],
 ['BIASHARA NA FEDHA',[['orders','Orders','▤'],['payments','Payments','▧'],['wallets','Wallet & Ledger','◈'],['withdrawals','Withdrawals','⇧'],['commissions','Commission','％'],['delivery','Delivery','⇢'],['disputes','Disputes','⚖'],['support','Support Tickets','✉'],['promotions','Coupons & Promotions','％']]],
 ['MAWASILIANO NA RIPOTI',[['announcements','Announcements','◉'],['notifications','Notifications','♧'],['reports','Reports & Analytics','▥']]],
-['USIMAMIZI NA USALAMA',[['settings','Marketplace Settings','⚙'],['security','Security Center','⬡'],['audit','Audit Logs','◷'],['admin-account','Admin Account','♛'],['ai','ZUNE AI Control','✧'],['health','System Health','⌁'],['database','Database Monitoring','▦'],['backup','Backup & Recovery','▣']]]
+['USIMAMIZI NA USALAMA',[['settings','Marketplace Settings','⚙'],['security','Security Center','⬡'],['audit','Audit Logs','◷'],['admin-account','Admin Account','♛'],['ai','ZUNE AI Control','✧'],['health','System Health','⌁'],['database','Database Monitoring','▦'],['backup','Backup & Recovery','▣'],['api-management','API Management','⌘']]]
 ];
 const modules={
 users:{title:'Watumiaji',desc:'Orodha ya akaunti, majukumu na hali ya akaunti.',rpc:'admin_list_users',rpcArgs:()=>({p_search:null,p_role:null,p_status:null,p_limit:100,p_offset:0}),unwrap:'users',cols:['zune_id','full_name','email','phone_number','role','account_status','is_verified','created_at'],actions:'user'},
@@ -34,7 +34,8 @@ audit:{title:'Activity & Audit Logs',desc:'Rekodi za matendo ya admin; ukurasa h
 ai:{title:'ZUNE AI Control Center',desc:'Configuration na matumizi ya AI. Hakuna model provider key inayoonyeshwa.',table:'ai_usage_logs',cols:['feature','model','input_tokens','output_tokens','estimated_cost','status','created_at']},
 health:{title:'System Health',desc:'Matokeo ya health checks yaliyorekodiwa. Hali isiyopimwa haionyeshwi kama healthy.',table:'system_health_logs',cols:['component','status','latency_ms','details','checked_at']},
 database:{title:'Database Monitoring',desc:'Taarifa za schema zinazoweza kusomwa kwa ruhusa ya admin.',table:'admin_export_logs',cols:['module','format','row_count','status','created_at']},
-backup:{title:'Backup & Recovery',desc:'Historia ya backup/recovery iliyorekodiwa. Uendeshaji wa backup hufanyika Supabase Dashboard/CLI.',table:'backup_recovery_logs',cols:['operation','status','reference','details','performed_by','created_at']}
+backup:{title:'Backup & Recovery',desc:'Historia ya backup/recovery iliyorekodiwa. Uendeshaji wa backup hufanyika Supabase Dashboard/CLI.',table:'backup_recovery_logs',cols:['operation','status','reference','details','performed_by','created_at']},
+'api-management':{title:'API Management',desc:'Kituo cha ufuatiliaji na usimamizi wa API za ZUNE.',apiManagement:true}
 };
 let current='dashboard',rows=[],page=0,query='',pendingAction=null,profile=null;
 const notify=(m)=>{const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)};
@@ -48,7 +49,7 @@ function metric(label,val,sub='Takwimu za database'){return `<article class="met
 async function rpc(name,args={}){const {data,error}=await db().rpc(name,args);if(error)throw error;return data}
 async function loadDashboard(){const d=await rpc('admin_dashboard_overview');const cards=[['Watumiaji',d.users_total],['Buyers',d.buyers_total],['Sellers',d.sellers_total],['Seller applications pending',d.seller_applications_pending],['Bidhaa',d.products_total],['Orders pending',d.orders_pending],['Orders completed',d.orders_completed],['Payments pending',d.payments_pending],['Gross completed orders',`TZS ${Number(d.gross_completed_orders_tzs||0).toLocaleString()}`],['Commission earned',`TZS ${Number(d.commission_completed_tzs||0).toLocaleString()}`],['Wallet liabilities',`TZS ${Number(d.wallet_balances_tzs||0).toLocaleString()}`],['Withdrawals pending',d.withdrawals_pending],['Open disputes',d.disputes_open],['Open support tickets',d.support_open],['Verified individuals',d.verified_individuals_total],['Verified stores',d.verified_stores_total]];$('pageContent').innerHTML=head('Dashboard','Muhtasari wa ZUNE Marketplace kutoka database halisi.')+`<div class="metrics">${cards.map(x=>metric(...x)).join('')}</div><div class="grid2"><div class="panel"><h3>Hali ya mfumo</h3><p class="status-line"><span class="live-dot"></span> Supabase session imethibitishwa.</p><p class="muted">Takwimu zimetolewa: ${esc(fmt(d.generated_at))}</p><p class="muted">Commission rate ya sasa: ${d.commission_rate_global==null?'Haijawekwa':(Number(d.commission_rate_global)*100)+'%'}</p></div><div class="panel"><h3>Vitu vinavyohitaji uangalizi</h3><p>Maombi ya seller: <b>${esc(d.seller_applications_pending)}</b></p><p>Malipo yanayosubiri: <b>${esc(d.payments_pending)}</b></p><p>Withdrawals: <b>${esc(d.withdrawals_pending)}</b></p><p>Disputes: <b>${esc(d.disputes_open)}</b></p></div></div>`;}
 function getRows(data,key){if(Array.isArray(data))return data;if(key&&Array.isArray(data?.[key]))return data[key];if(Array.isArray(data?.data))return data.data;return data&&typeof data==='object'?[data]:[]}
-async function loadModule(id){const m=modules[id];if(!m)return;if(id==='announcements'){await loadAnnouncements();return}if(m.report){await loadReports();return}if(m.settings){await loadSettings();return}if(m.account){loadAccount();return}
+async function loadModule(id){const m=modules[id];if(!m)return;if(m.apiManagement){await loadApiManagement();return}if(id==='announcements'){await loadAnnouncements();return}if(m.report){await loadReports();return}if(m.settings){await loadSettings();return}if(m.account){loadAccount();return}
 let data;if(m.rpc){data=await rpc(m.rpc,m.rpcArgs());rows=getRows(data,m.unwrap)}else{const {data:d,error}=await db().from(m.table).select('*').order(m.cols.includes('created_at')?'created_at':m.cols[m.cols.length-1],{ascending:false}).limit(250);if(error)throw error;rows=d||[]}
 page=0;renderTable(id,m,rows);
 }
@@ -136,6 +137,32 @@ async function loadAnnouncements(){
     }catch(err){notify('Tangazo halikutumwa: '+(err.message||err));}
     finally{const b=$('sendAnnouncement');if(b){b.disabled=false;b.textContent='Tuma Notification';}}
   };
+}
+
+async function loadApiManagement(){
+  const routes=[
+    ['/v1/health','Gateway health','Admin'],
+    ['/v1/me','Identity','All signed-in roles'],
+    ['/v1/services','Service registry','Admin'],
+    ['/v1/checkout/quote','Checkout quotation','Buyer'],
+    ['/v1/seller/overview','Seller overview','Seller'],
+    ['/v1/delivery/driver/queue','Driver queue','Driver'],
+    ['/v1/delivery/seller/queue','Seller delivery queue','Seller'],
+    ['/v1/delivery/buyer/tracking','Buyer delivery tracking','Buyer']
+  ];
+  $('pageContent').innerHTML=head('API Management','Kituo cha kusimamia na kufuatilia API Gateway na huduma za repositories.')+
+    '<div class="metrics"><article class="metric"><span>API Gateway</span><strong id="apiGatewayStatus">Inapima…</strong><small>Supabase Edge Function</small></article><article class="metric"><span>Gateway version</span><strong>v2</strong><small>Toleo lililothibitishwa la deployment</small></article><article class="metric"><span>Routes zilizosajiliwa</span><strong>8</strong><small>Allowlist ya sasa</small></article><article class="metric"><span>Repositories</span><strong>5</strong><small>Marketplace, Admin, Seller, Delivery, Account</small></article></div>'+
+    '<div class="panel"><div class="page-head"><div><h3>Hali ya Gateway</h3><p id="apiGatewayMessage">Inafanya ukaguzi wa session ya Admin…</p></div><button class="btn secondary" id="refreshApiManagement">Refresh</button></div><pre class="detail" id="apiGatewayDetails">Inasubiri majibu…</pre></div>'+
+    '<div class="panel"><h3>Service Registry</h3><p class="muted">Orodha inasomwa kutoka API Gateway; si taarifa za kubuni.</p><pre class="detail" id="apiServiceRegistry">Inapakia…</pre></div>'+
+    '<div class="panel"><h3>API Routes</h3><div class="table-wrap"><table><thead><tr><th>Route</th><th>Kazi</th><th>Role inayotumia</th><th>Udhibiti</th></tr></thead><tbody>'+routes.map(r=>'<tr><td><code>'+esc(r[0])+'</code></td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td><span class="pill info">Read / invoke only</span></td></tr>').join('')+'</tbody></table></div></div>'+
+    '<div class="panel"><h3>Udhibiti wa huduma</h3><p class="muted">Kusimamisha API, kubadilisha permissions na rate limits bado hakujatekelezwa upande wa server. Vitufe vya udhibiti vimezimwa kwa makusudi ili Admin asibadilishe hali kwa UI pekee bila enforcement ya backend.</p><div class="toolbar"><button class="btn danger" disabled title="Inahitaji admin-only server endpoint">Simamisha Gateway</button><button class="btn ghost" disabled title="Inahitaji admin-only server endpoint">Badilisha permissions</button><button class="btn ghost" disabled title="Inahitaji admin-only server endpoint">Rate limits</button></div><p class="muted">Hatua inayofuata ya backend itahitaji Edge Function admin-only, audit logging na sera za access zilizoidhinishwa. Hakuna database/RLS/policy iliyobadilishwa na ukurasa huu.</p></div>';
+  $('refreshApiManagement').onclick=loadApiManagement;
+  const detail=$('apiGatewayDetails'),status=$('apiGatewayStatus'),message=$('apiGatewayMessage'),registry=$('apiServiceRegistry');
+  const invoke=async route=>{const {data,error}=await db().functions.invoke('zune-api-gateway',{body:{route,params:{}}});if(error)throw error;if(!data||data.ok!==true)throw new Error(data?.error?.message||'Jibu la Gateway si sahihi.');return data.data};
+  const checks=await Promise.allSettled([invoke('/v1/health'),invoke('/v1/services')]);
+  const health=checks[0],services=checks[1];
+  if(health.status==='fulfilled'){status.textContent='Reachable';status.style.color='#128052';message.textContent='Gateway imejibu kwa session ya Admin.';detail.textContent=JSON.stringify(health.value,null,2)}else{status.textContent='Error';status.style.color='#bf3947';message.textContent='Gateway health check imeshindwa: '+(health.reason?.message||health.reason);detail.textContent=String(health.reason?.message||health.reason)}
+  if(services.status==='fulfilled')registry.textContent=JSON.stringify(services.value,null,2);else registry.textContent='Service Registry haikupatikana: '+(services.reason?.message||services.reason);
 }
 
 async function loadReports(){const d=await rpc('admin_dashboard_overview');const k=[['Users',d.users_total],['Sellers',d.sellers_total],['Products',d.products_total],['Orders',d.orders_total],['Completed sales (TZS)',Number(d.gross_completed_orders_tzs||0).toLocaleString()],['Commission (TZS)',Number(d.commission_completed_tzs||0).toLocaleString()],['Wallet balances (TZS)',Number(d.wallet_balances_tzs||0).toLocaleString()],['Verification revenue (TZS)',Number(d.verification_payments_paid_tzs||0).toLocaleString()]];$('pageContent').innerHTML=head('Reports & Analytics','Ripoti ya msingi kutoka dashboard RPC.')+`<div class="metrics">${k.map(x=>metric(...x)).join('')}</div><div class="panel"><h3>Export</h3><p class="muted">Pakua CSV za modules husika kupitia kurasa zao. PDF report builder haijaunganishwa kwenye backend hii.</p><button class="btn secondary" id="reportUsers">Export users CSV</button> <button class="btn secondary" id="reportOrders">Export orders CSV</button></div>`;$('reportUsers').onclick=()=>exportTable('profiles',['id','full_name','email','role','account_status','created_at']);$('reportOrders').onclick=()=>exportTable('orders',['id','buyer_id','total_price','commission_fee','status','payment_status','created_at'])}
