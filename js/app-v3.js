@@ -49,7 +49,7 @@ function metric(label,val,sub='Takwimu za database'){return `<article class="met
 async function rpc(name,args={}){const {data,error}=await db().rpc(name,args);if(error)throw error;return data}
 async function loadDashboard(){const d=await rpc('admin_dashboard_overview');const cards=[['Watumiaji',d.users_total],['Buyers',d.buyers_total],['Sellers',d.sellers_total],['Seller applications pending',d.seller_applications_pending],['Bidhaa',d.products_total],['Orders pending',d.orders_pending],['Orders completed',d.orders_completed],['Payments pending',d.payments_pending],['Gross completed orders',`TZS ${Number(d.gross_completed_orders_tzs||0).toLocaleString()}`],['Commission earned',`TZS ${Number(d.commission_completed_tzs||0).toLocaleString()}`],['Wallet liabilities',`TZS ${Number(d.wallet_balances_tzs||0).toLocaleString()}`],['Withdrawals pending',d.withdrawals_pending],['Open disputes',d.disputes_open],['Open support tickets',d.support_open],['Verified individuals',d.verified_individuals_total],['Verified stores',d.verified_stores_total]];$('pageContent').innerHTML=head('Dashboard','Muhtasari wa ZUNE Marketplace kutoka database halisi.')+`<div class="metrics">${cards.map(x=>metric(...x)).join('')}</div><div class="grid2"><div class="panel"><h3>Hali ya mfumo</h3><p class="status-line"><span class="live-dot"></span> Supabase session imethibitishwa.</p><p class="muted">Takwimu zimetolewa: ${esc(fmt(d.generated_at))}</p><p class="muted">Commission rate ya sasa: ${d.commission_rate_global==null?'Haijawekwa':(Number(d.commission_rate_global)*100)+'%'}</p></div><div class="panel"><h3>Vitu vinavyohitaji uangalizi</h3><p>Maombi ya seller: <b>${esc(d.seller_applications_pending)}</b></p><p>Malipo yanayosubiri: <b>${esc(d.payments_pending)}</b></p><p>Withdrawals: <b>${esc(d.withdrawals_pending)}</b></p><p>Disputes: <b>${esc(d.disputes_open)}</b></p></div></div>`;}
 function getRows(data,key){if(Array.isArray(data))return data;if(key&&Array.isArray(data?.[key]))return data[key];if(Array.isArray(data?.data))return data.data;return data&&typeof data==='object'?[data]:[]}
-async function loadModule(id){const m=modules[id];if(!m)return;if(m.apiManagement){await loadApiManagement();return}if(id==='announcements'){await loadAnnouncements();return}if(m.report){await loadReports();return}if(m.settings){await loadSettings();return}if(m.account){loadAccount();return}
+async function loadModule(id){const m=modules[id];if(!m)return;if(id==='backup'){await loadBackup();return}if(m.apiManagement){await loadApiManagement();return}if(id==='announcements'){await loadAnnouncements();return}if(m.report){await loadReports();return}if(m.settings){await loadSettings();return}if(m.account){loadAccount();return}
 let data;if(m.rpc){data=await rpc(m.rpc,m.rpcArgs());rows=getRows(data,m.unwrap)}else{const {data:d,error}=await db().from(m.table).select('*').order(m.cols.includes('created_at')?'created_at':m.cols[m.cols.length-1],{ascending:false}).limit(250);if(error)throw error;rows=d||[]}
 page=0;renderTable(id,m,rows);
 }
@@ -223,6 +223,38 @@ async function loadApiManagement(){
     catch(err){notify('Rate limit haikubadilishwa: '+err.message);}finally{button.disabled=false;}
   };
   await renderSnapshot();
+}
+
+
+async function loadBackup(){
+  const render = async () => {
+    const {data,error}=await db().functions.invoke('zune-backup',{body:{action:'list'}});
+    if(error)throw error;
+    if(!data?.ok)throw new Error(data?.error||'Backup history haikupatikana.');
+    const items=data.backups||[];
+    const rows=items.map(x=>`<tr><td>${esc(fmt(x.created_at))}</td><td>${pill(x.status)}</td><td>${esc(x.operation)}</td><td>${esc(x.reference||'—')}</td><td>${esc(fmt(x.details?.table_counts||{}))}</td><td><button class="btn secondary" data-verify="${esc(x.reference||'')}" ${x.operation!=='manual_backup'||x.status!=='completed'?'disabled':''}>Thibitisha</button></td></tr>`).join('');
+    $('pageContent').innerHTML=head('ZUNE Supabase Backup Center','Logical backups zilizosimbwa na kuhifadhiwa kwenye private Supabase Storage.')+`
+      <div class="metrics">
+        ${metric('Backup records',items.length,'Historia ya Supabase')}
+        ${metric('Automatic backup','Haijawashwa','Ratiba itahitaji secret configuration')}
+        ${metric('Encryption','AES-256-GCM','Key inabaki server-side')}
+        ${metric('Restore','Imelindwa','Restore ya production imefungwa')}
+      </div>
+      <div class="grid2">
+        <div class="panel"><h3>Unda backup sasa</h3><p class="muted">Hifadhi snapshot ya jedwali zilizoorodheshwa kwenye Edge Function. Backup husimbwa kabla ya kuhifadhiwa.</p><label class="field">Sababu ya backup<input id="backupReason" minlength="5" maxlength="200" placeholder="Mfano: kabla ya mabadiliko ya mfumo"></label><button class="btn primary" id="createBackup">Anzisha Manual Backup</button><p class="muted small">Inahitaji BACKUP_ENCRYPTION_KEY kuwekwa kwenye Edge Function Secrets.</p></div>
+        <div class="panel"><h3>Restore & Recovery</h3><p>Restore ya moja kwa moja kwenye production haipatikani. Kwanza tutahitaji project ya majaribio tofauti, ukaguzi wa schema na restore drill iliyothibitishwa.</p><button class="btn ghost" disabled>Restore kwenye staging — inasubiri</button></div>
+      </div>
+      <div class="panel"><div class="page-head"><div><h3>Backup History</h3><p class="muted">Rekodi halisi kutoka backup_recovery_logs.</p></div><button class="btn ghost" id="refreshBackups">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Tarehe</th><th>Status</th><th>Operation</th><th>Reference</th><th>Table counts</th><th>Integrity</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="empty">Bado hakuna backup.</td></tr>'}</tbody></table></div></div>`;
+    $('createBackup').onclick=async()=>{
+      const reason=$('backupReason').value.trim();if(reason.length<5){notify('Andika sababu yenye angalau herufi 5.');return}
+      const btn=$('createBackup');btn.disabled=true;btn.textContent='Inatengeneza backup…';
+      try{const {data,error}=await db().functions.invoke('zune-backup',{body:{action:'create',reason}});if(error)throw error;if(!data?.ok)throw new Error(data?.error||'Backup imeshindikana.');notify('Backup imeundwa na kuhifadhiwa kwa usimbaji.');await render();}
+      catch(e){notify('Backup imeshindikana: '+(e.message||e));btn.disabled=false;btn.textContent='Anzisha Manual Backup';}
+    };
+    $('refreshBackups').onclick=render;
+    $('pageContent').querySelectorAll('[data-verify]').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;try{const {data,error}=await db().functions.invoke('zune-backup',{body:{action:'verify',backup_id:btn.dataset.verify}});if(error)throw error;if(!data?.ok)throw new Error(data?.error||'Integrity check imeshindikana.');notify('Backup integrity imethibitishwa.');await render();}catch(e){notify('Verification imeshindikana: '+e.message);btn.disabled=false;}});
+  };
+  await render();
 }
 
 async function loadReports(){const d=await rpc('admin_dashboard_overview');const k=[['Users',d.users_total],['Sellers',d.sellers_total],['Products',d.products_total],['Orders',d.orders_total],['Completed sales (TZS)',Number(d.gross_completed_orders_tzs||0).toLocaleString()],['Commission (TZS)',Number(d.commission_completed_tzs||0).toLocaleString()],['Wallet balances (TZS)',Number(d.wallet_balances_tzs||0).toLocaleString()],['Verification revenue (TZS)',Number(d.verification_payments_paid_tzs||0).toLocaleString()]];$('pageContent').innerHTML=head('Reports & Analytics','Ripoti ya msingi kutoka dashboard RPC.')+`<div class="metrics">${k.map(x=>metric(...x)).join('')}</div><div class="panel"><h3>Export</h3><p class="muted">Pakua CSV za modules husika kupitia kurasa zao. PDF report builder haijaunganishwa kwenye backend hii.</p><button class="btn secondary" id="reportUsers">Export users CSV</button> <button class="btn secondary" id="reportOrders">Export orders CSV</button></div>`;$('reportUsers').onclick=()=>exportTable('profiles',['id','full_name','email','role','account_status','created_at']);$('reportOrders').onclick=()=>exportTable('orders',['id','buyer_id','total_price','commission_fee','status','payment_status','created_at'])}
