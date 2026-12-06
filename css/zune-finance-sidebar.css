@@ -124,3 +124,76 @@ body.finance-mode .zune-finance-missing{margin-bottom:14px}
 .zpm-method-card small{font-size:10px;color:var(--muted)}
 .zpm-method-state{font-size:11px;font-weight:700;color:var(--text)}
 .zpm-method-card p{margin:0;color:var(--muted);font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+
+
+/* ZUNE Finance — consistent Lucide SVG icon system */
+.zune-finance-nav .zfn-icon{
+  display:grid;place-items:center;flex:none;width:30px;height:30px;
+  border:1px solid #d9b66c22;border-radius:9px;
+  background:linear-gradient(145deg,#d9b66c1c,#ffffff06);
+  color:#e5c77e;
+}
+.zune-finance-nav .zfn-icon svg{
+  display:block;width:17px;height:17px;stroke:currentColor;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
+}
+.zune-finance-nav button[aria-current="page"] .zfn-icon{
+  border-color:#d9b66c66;background:#d9b66c25;color:#f0d99c;
+  box-shadow:0 3px 12px #0002;
+}
+.zune-finance-exit{gap:9px}
+.zune-finance-exit svg{
+  width:16px;height:16px;flex:none;stroke:currentColor;
+  stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+}
+.zune-finance-view-intro button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+}
+.zune-finance-view-intro button svg{
+  width:15px;height:15px;stroke:currentColor;stroke-width:1.9;
+}
+@media(max-width:760px){
+  body.finance-mode .zune-finance-nav .zfn-icon{width:28px;height:28px}
+  body.finance-mode .zune-finance-nav .zfn-icon svg{width:16px;height:16px}
+}
+
+
+/* Payment action buttons: icon + label alignment */
+body.finance-mode .zune-finance-view button[data-cod-select],
+body.finance-mode .zune-finance-view button[data-refund],
+body.finance-mode .zune-finance-view button[data-dispute],
+body.finance-mode .zune-finance-view button[data-manual],
+body.finance-mode #refreshZunePayments{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+}
+body.finance-mode .zune-finance-view button[data-cod-select] svg,
+body.finance-mode .zune-finance-view button[data-refund] svg,
+body.finance-mode .zune-finance-view button[data-dispute] svg,
+body.finance-mode .zune-finance-view button[data-manual] svg,
+body.finance-mode #refreshZunePayments svg{
+  display:block;width:14px;height:14px;flex:none;
+  stroke:currentColor;stroke-width:1.9;
+}
+body.finance-mode .zune-finance-view button[data-cod-select] span,
+body.finance-mode .zune-finance-view button[data-refund] span,
+body.finance-mode .zune-finance-view button[data-dispute] span,
+body.finance-mode .zune-finance-view button[data-manual] span,
+body.finance-mode #refreshZunePayments span{white-space:nowrap}
+@media(max-width:620px){
+  body.finance-mode .zune-finance-view button[data-cod-select],
+  body.finance-mode .zune-finance-view button[data-refund],
+  body.finance-mode .zune-finance-view button[data-dispute],
+  body.finance-mode .zune-finance-view button[data-manual]{min-height:36px;padding:7px 9px}
+}
+
+
+body.finance-mode #driverPaymentsAdmin button[data-driver-payout],
+body.finance-mode #driverPaymentsAdmin #refreshDriverPayments{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+}
+body.finance-mode #driverPaymentsAdmin button[data-driver-payout] svg,
+body.finance-mode #driverPaymentsAdmin #refreshDriverPayments svg{
+  width:14px;height:14px;flex:none;stroke:currentColor;stroke-width:1.9;
+}
+body.finance-mode #driverPaymentsAdmin button[data-driver-payout] span,
+body.finance-mode #driverPaymentsAdmin #refreshDriverPayments span{white-space:nowrap}
