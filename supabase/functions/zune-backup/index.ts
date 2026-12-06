@@ -21,7 +21,7 @@ async function encrypt(payload:Uint8Array){const key=await crypto.subtle.importK
 async function decrypt(packed:Uint8Array){const key=await crypto.subtle.importKey("raw",hexBytes(ENCRYPTION_HEX),{name:"AES-GCM"},false,["decrypt"]);return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.slice(0,12)},key,packed.slice(12)));}
 async function isAdmin(req:Request){const auth=req.headers.get("Authorization")||"";if(!auth.startsWith("Bearer "))return null;const {data:{user},error}=await admin.auth.getUser(auth.slice(7));if(error||!user)return null;const {data:profile}=await admin.from("profiles").select("id,role,account_status").eq("id",user.id).maybeSingle();if(!profile||String(profile.role).toLowerCase()!=="admin"||/suspended|blocked|disabled|removed/i.test(String(profile.account_status||"")))return null;return user;}
 async function log(operation:string,status:string,reference:string|null,details:Record<string,unknown>,userId:string|null){await admin.from("backup_recovery_logs").insert({operation,status,reference,details,performed_by:userId});}
-async function ensureBucket(){const {data}=await admin.storage.getBucket(BUCKET);if(!data){const {error}=await admin.storage.createBucket(BUCKET,{public:false,fileSizeLimit:104857600,allowedMimeTypes:["application/octet-stream"]});if(error&&!/already exists/i.test(error.message))throw error;}}
+async function ensureBucket(){const {data}=await admin.storage.getBucket(BUCKET);if(!data){const {error}=await admin.storage.createBucket(BUCKET,{public:false,fileSizeLimit:52428800,allowedMimeTypes:["application/octet-stream"]});if(error&&!/already exists/i.test(error.message))throw error;}}
 Deno.serve(async(req)=>{
   if(req.method!=="POST")return json({ok:false,error:"Method not allowed"},405);
   const user=await isAdmin(req);if(!user)return json({ok:false,error:"Admin authorization required"},403);
@@ -38,7 +38,7 @@ Deno.serve(async(req)=>{
       const started=Date.now();const snapshot:Record<string,unknown>={format:"zune-logical-backup-v1",created_at:new Date().toISOString(),project_ref:URL.split("//")[1].split(".")[0],tables:{}};
       const counts:Record<string,number>={};
       for(const table of TABLES){let offset=0;const all:unknown[]=[];while(true){const {data,error}=await admin.from(table).select("*").range(offset,offset+499);if(error)throw new Error(`Table ${table}: ${error.message}`);const batch=data||[];all.push(...batch);if(batch.length<500)break;offset+=500;if(all.length>100000)throw new Error(`Table ${table} limezidi kikomo cha rekodi 100,000; backup imesitishwa.`);} (snapshot.tables as Record<string,unknown>)[table]=all;counts[table]=all.length;}
-      const raw=new TextEncoder().encode(JSON.stringify(snapshot));if(raw.byteLength>90*1024*1024)throw new Error("Backup imezidi kikomo cha 90MB kwa snapshot moja.");
+      const raw=new TextEncoder().encode(JSON.stringify(snapshot));if(raw.byteLength>45*1024*1024)throw new Error("Backup imezidi kikomo cha 90MB kwa snapshot moja.");
       const checksum=await digest(raw);const encrypted=await encrypt(raw);
       const {error:uploadError}=await admin.storage.from(BUCKET).upload(path,encrypted,{contentType:"application/octet-stream",upsert:false});
       if(uploadError)throw uploadError;
