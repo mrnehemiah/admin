@@ -141,7 +141,7 @@ async function loadAnnouncements(){
 
 async function loadApiManagement(){
   const routes=[
-    ['/v1/health','Gateway health','Admin'],
+    ['/v1/health','Gateway health','Gateway'],
     ['/v1/me','Identity','All signed-in roles'],
     ['/v1/services','Service registry','Admin'],
     ['/v1/checkout/quote','Checkout quotation','Buyer'],
@@ -150,19 +150,79 @@ async function loadApiManagement(){
     ['/v1/delivery/seller/queue','Seller delivery queue','Seller'],
     ['/v1/delivery/buyer/tracking','Buyer delivery tracking','Buyer']
   ];
-  $('pageContent').innerHTML=head('API Management','Kituo cha kusimamia na kufuatilia API Gateway na huduma za repositories.')+
-    '<div class="metrics"><article class="metric"><span>API Gateway</span><strong id="apiGatewayStatus">Inapima…</strong><small>Supabase Edge Function</small></article><article class="metric"><span>Gateway version</span><strong>v2</strong><small>Toleo lililothibitishwa la deployment</small></article><article class="metric"><span>Routes zilizosajiliwa</span><strong>8</strong><small>Allowlist ya sasa</small></article><article class="metric"><span>Repositories</span><strong>5</strong><small>Marketplace, Admin, Seller, Delivery, Account</small></article></div>'+
-    '<div class="panel"><div class="page-head"><div><h3>Hali ya Gateway</h3><p id="apiGatewayMessage">Inafanya ukaguzi wa session ya Admin…</p></div><button class="btn secondary" id="refreshApiManagement">Refresh</button></div><pre class="detail" id="apiGatewayDetails">Inasubiri majibu…</pre></div>'+
-    '<div class="panel"><h3>Service Registry</h3><p class="muted">Orodha inasomwa kutoka API Gateway; si taarifa za kubuni.</p><pre class="detail" id="apiServiceRegistry">Inapakia…</pre></div>'+
-    '<div class="panel"><h3>API Routes</h3><div class="table-wrap"><table><thead><tr><th>Route</th><th>Kazi</th><th>Role inayotumia</th><th>Udhibiti</th></tr></thead><tbody>'+routes.map(r=>'<tr><td><code>'+esc(r[0])+'</code></td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td><span class="pill info">Read / invoke only</span></td></tr>').join('')+'</tbody></table></div></div>'+
-    '<div class="panel"><h3>Udhibiti wa huduma</h3><p class="muted">Kusimamisha API, kubadilisha permissions na rate limits bado hakujatekelezwa upande wa server. Vitufe vya udhibiti vimezimwa kwa makusudi ili Admin asibadilishe hali kwa UI pekee bila enforcement ya backend.</p><div class="toolbar"><button class="btn danger" disabled title="Inahitaji admin-only server endpoint">Simamisha Gateway</button><button class="btn ghost" disabled title="Inahitaji admin-only server endpoint">Badilisha permissions</button><button class="btn ghost" disabled title="Inahitaji admin-only server endpoint">Rate limits</button></div><p class="muted">Hatua inayofuata ya backend itahitaji Edge Function admin-only, audit logging na sera za access zilizoidhinishwa. Hakuna database/RLS/policy iliyobadilishwa na ukurasa huu.</p></div>';
-  $('refreshApiManagement').onclick=loadApiManagement;
-  const detail=$('apiGatewayDetails'),status=$('apiGatewayStatus'),message=$('apiGatewayMessage'),registry=$('apiServiceRegistry');
-  const invoke=async route=>{const {data,error}=await db().functions.invoke('zune-api-gateway',{body:{route,params:{}}});if(error)throw error;if(!data||data.ok!==true)throw new Error(data?.error?.message||'Jibu la Gateway si sahihi.');return data.data};
-  const checks=await Promise.allSettled([invoke('/v1/health'),invoke('/v1/services')]);
-  const health=checks[0],services=checks[1];
-  if(health.status==='fulfilled'){status.textContent='Reachable';status.style.color='#128052';message.textContent='Gateway imejibu kwa session ya Admin.';detail.textContent=JSON.stringify(health.value,null,2)}else{status.textContent='Error';status.style.color='#bf3947';message.textContent='Gateway health check imeshindwa: '+(health.reason?.message||health.reason);detail.textContent=String(health.reason?.message||health.reason)}
-  if(services.status==='fulfilled')registry.textContent=JSON.stringify(services.value,null,2);else registry.textContent='Service Registry haikupatikana: '+(services.reason?.message||services.reason);
+  const routeOptions=routes.map(r=>'<option value="'+esc(r[0])+'">'+esc(r[0])+' — '+esc(r[1])+'</option>').join('');
+  const roleOptions=['admin','buyer','vendor','driver'].map(r=>'<option value="'+r+'">'+r+'</option>').join('');
+  $('pageContent').innerHTML=head('API Management','Udhibiti wa Gateway, permissions, rate limits na audit trail unaotekelezwa na server.')+
+    '<div class="panel"><div class="page-head"><div><h3>API Gateway Control</h3><p id="apiGatewayMessage">Inasoma hali kutoka backend...</p></div><button class="btn secondary" id="refreshApiManagement">Refresh</button></div><div class="metrics"><article class="metric"><span>Gateway status</span><strong id="apiGatewayStatus">Inapakia...</strong><small>Server enforced</small></article><article class="metric"><span>Routes</span><strong>8</strong><small>Allowlist iliyothibitishwa</small></article><article class="metric"><span>Permissions</span><strong id="apiPermissionCount">—</strong><small>Role / route rules</small></article><article class="metric"><span>Rate limits</span><strong id="apiRateCount">—</strong><small>Limits zinazotumika</small></article></div><div class="toolbar"><input class="field-input" id="apiGatewayReason" minlength="5" maxlength="500" placeholder="Sababu ya mabadiliko (angalau herufi 5)" style="min-width:min(100%,320px)"><button class="btn danger" id="toggleApiGateway">Simamisha Gateway</button></div><p class="muted small">Kusimamisha Gateway kunazuia routes zote za API. API Management Edge Function inabaki hai ili Admin aweze kuiwasha tena.</p></div>'+
+    '<div class="grid2"><div class="panel"><h3>Badilisha permissions</h3><p class="muted">Ruhusa zinakaguliwa kwa role na route kabla ya API kutekelezwa.</p><form id="apiPermissionForm"><label class="field">API Route<select name="route">'+routeOptions+'</select></label><label class="field">Role<select name="role">'+roleOptions+'</select></label><label class="field">Ruhusa<select name="enabled"><option value="true">Ruhusu</option><option value="false">Zuia</option></select></label><button class="btn primary" type="submit">Hifadhi permission</button></form></div>'+
+    '<div class="panel"><h3>Rate limits</h3><p class="muted">Kikomo kinahesabiwa kwa mtumiaji na route; server hurudisha HTTP 429 kikizidi.</p><form id="apiRateForm"><label class="field">API Route<select name="route">'+routeOptions+'</select></label><label class="field">Role<select name="role">'+roleOptions+'</select></label><div class="grid2"><label class="field">Requests<input name="max_requests" type="number" min="1" max="10000" value="120" required></label><label class="field">Muda (sekunde)<input name="window_seconds" type="number" min="1" max="86400" value="60" required></label></div><button class="btn primary" type="submit">Hifadhi rate limit</button></form></div></div>'+
+    '<div class="panel"><h3>Permissions zilizopo</h3><div class="table-wrap"><table><thead><tr><th>Route</th><th>Role</th><th>Hali</th><th>Imesasishwa</th></tr></thead><tbody id="apiPermissionsBody"><tr><td colspan="4">Inapakia...</td></tr></tbody></table></div></div>'+
+    '<div class="panel"><h3>Rate limits zilizopo</h3><div class="table-wrap"><table><thead><tr><th>Route</th><th>Role</th><th>Kikomo</th><th>Dirisha</th><th>Hali</th></tr></thead><tbody id="apiRatesBody"><tr><td colspan="5">Inapakia...</td></tr></tbody></table></div></div>'+
+    '<div class="panel"><h3>API Gateway health & service registry</h3><pre class="detail" id="apiGatewayDetails">Inasubiri...</pre><pre class="detail" id="apiServiceRegistry">Inasubiri...</pre></div>'+
+    '<div class="panel"><h3>API Management Audit Log</h3><p class="muted">Kila mabadiliko ya Gateway, permission au rate limit huhifadhiwa pamoja na Admin, sababu na hali ya kabla/baada.</p><div class="table-wrap"><table><thead><tr><th>Tarehe</th><th>Admin ID</th><th>Kitendo</th><th>Route</th><th>Sababu</th></tr></thead><tbody id="apiAuditBody"><tr><td colspan="5">Inapakia...</td></tr></tbody></table></div></div>';
+
+  const adminCall=async(action,payload={})=>{
+    const {data,error}=await db().functions.invoke('zune-api-admin',{body:{action,...payload}});
+    if(error)throw error;
+    if(!data?.success)throw new Error(data?.error||'API Management backend haikuthibitisha kitendo.');
+    return data;
+  };
+  const reason=()=>String($('apiGatewayReason')?.value||'').trim();
+  const loadSnapshot=async()=>{
+    const {data,error}=await db().functions.invoke('zune-api-admin',{body:{action:'get_config'}});
+    if(error)throw error;
+    if(!data?.success)throw new Error(data?.error||'Imeshindikana kusoma API configuration.');
+    return data;
+  };
+  const renderSnapshot=async()=>{
+    const snapshot=await loadSnapshot();
+    const setting=snapshot.settings||{};
+    const enabled=setting.gateway_enabled===true;
+    $('apiGatewayStatus').textContent=enabled?'ACTIVE':'SUSPENDED';
+    $('apiGatewayStatus').style.color=enabled?'#128052':'#bf3947';
+    $('apiGatewayMessage').textContent=enabled?'Gateway inaruhusu maombi yanayopita permissions na rate limits.':'Gateway imesimamishwa na server. Admin controls zinaendelea kupatikana.';
+    $('toggleApiGateway').textContent=enabled?'Simamisha Gateway':'Washa Gateway';
+    $('toggleApiGateway').className=enabled?'btn danger':'btn primary';
+    const permissions=Array.isArray(snapshot.permissions)?snapshot.permissions:[];
+    const rates=Array.isArray(snapshot.rate_limits)?snapshot.rate_limits:[];
+    const audits=Array.isArray(snapshot.audit_logs)?snapshot.audit_logs:[];
+    $('apiPermissionCount').textContent=String(permissions.length);
+    $('apiRateCount').textContent=String(rates.length);
+    $('apiPermissionsBody').innerHTML=permissions.map(x=>'<tr><td><code>'+esc(x.route)+'</code></td><td>'+esc(x.role)+'</td><td>'+pill(x.enabled?'enabled':'disabled')+'</td><td>'+esc(x.updated_at?fmt(x.updated_at):'—')+'</td></tr>').join('')||'<tr><td colspan="4" class="empty">Hakuna permissions.</td></tr>';
+    $('apiRatesBody').innerHTML=rates.map(x=>'<tr><td><code>'+esc(x.route)+'</code></td><td>'+esc(x.role)+'</td><td>'+esc(x.max_requests)+'</td><td>'+esc(x.window_seconds)+' sec</td><td>'+pill(x.enabled?'enabled':'disabled')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">Hakuna rate limits.</td></tr>';
+    $('apiAuditBody').innerHTML=audits.map(x=>'<tr><td>'+esc(x.created_at?fmt(x.created_at):'—')+'</td><td><code>'+esc(x.actor_id||'—')+'</code></td><td>'+esc(x.action)+'</td><td><code>'+esc(x.route||'Gateway')+'</code></td><td>'+esc(x.reason)+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">Bado hakuna mabadiliko yaliyorekodiwa.</td></tr>';
+    const detail=$('apiGatewayDetails'),registry=$('apiServiceRegistry');
+    if(!enabled){detail.textContent='Gateway imesimamishwa na Admin. Hii haiathiri Edge Function ya API Management.';registry.textContent='Service registry itapatikana baada ya Gateway kuwashwa.';return;}
+    const invoke=async route=>{const {data,error}=await db().functions.invoke('zune-api-gateway',{body:{route,params:{}}});if(error)throw error;if(!data||data.ok!==true)throw new Error(data?.error?.message||'Jibu la Gateway si sahihi.');return data.data;};
+    const checks=await Promise.allSettled([invoke('/v1/health'),invoke('/v1/services')]);
+    detail.textContent=checks[0].status==='fulfilled'?JSON.stringify(checks[0].value,null,2):'Health check: '+(checks[0].reason?.message||checks[0].reason);
+    registry.textContent=checks[1].status==='fulfilled'?JSON.stringify(checks[1].value,null,2):'Service registry: '+(checks[1].reason?.message||checks[1].reason);
+  };
+  $('refreshApiManagement').onclick=async()=>{try{await renderSnapshot();}catch(e){notify('Imeshindikana kusoma API controls: '+e.message);}};
+  $('toggleApiGateway').onclick=async()=>{
+    const current=$('apiGatewayStatus').textContent==='ACTIVE';
+    const why=reason();if(why.length<5){notify('Andika sababu yenye angalau herufi 5.');return;}
+    const verb=current?'kusimamisha':'kuwasha';
+    if(!window.confirm('Unathibitisha '+verb+' API Gateway?'))return;
+    const button=$('toggleApiGateway');button.disabled=true;
+    try{await adminCall('set_gateway_enabled',{enabled:!current,reason:why});notify('Hali ya API Gateway imebadilishwa na kurekodiwa kwenye audit log.');$('apiGatewayReason').value='';await renderSnapshot();}
+    catch(e){notify('Imeshindikana: '+e.message);}finally{button.disabled=false;}
+  };
+  $('apiPermissionForm').onsubmit=async e=>{
+    e.preventDefault();const fd=new FormData(e.currentTarget),why=reason();
+    if(why.length<5){notify('Andika sababu yenye angalau herufi 5.');return;}
+    const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+    try{await adminCall('set_permission',{route:fd.get('route'),role:fd.get('role'),enabled:fd.get('enabled')==='true',reason:why});notify('Permission imesasishwa na kuhifadhiwa kwenye audit log.');$('apiGatewayReason').value='';await renderSnapshot();}
+    catch(err){notify('Permission haikubadilishwa: '+err.message);}finally{button.disabled=false;}
+  };
+  $('apiRateForm').onsubmit=async e=>{
+    e.preventDefault();const fd=new FormData(e.currentTarget),why=reason();
+    if(why.length<5){notify('Andika sababu yenye angalau herufi 5.');return;}
+    const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+    try{await adminCall('set_rate_limit',{route:fd.get('route'),role:fd.get('role'),max_requests:Number(fd.get('max_requests')),window_seconds:Number(fd.get('window_seconds')),reason:why});notify('Rate limit imesasishwa na kuhifadhiwa kwenye audit log.');$('apiGatewayReason').value='';await renderSnapshot();}
+    catch(err){notify('Rate limit haikubadilishwa: '+err.message);}finally{button.disabled=false;}
+  };
+  await renderSnapshot();
 }
 
 async function loadReports(){const d=await rpc('admin_dashboard_overview');const k=[['Users',d.users_total],['Sellers',d.sellers_total],['Products',d.products_total],['Orders',d.orders_total],['Completed sales (TZS)',Number(d.gross_completed_orders_tzs||0).toLocaleString()],['Commission (TZS)',Number(d.commission_completed_tzs||0).toLocaleString()],['Wallet balances (TZS)',Number(d.wallet_balances_tzs||0).toLocaleString()],['Verification revenue (TZS)',Number(d.verification_payments_paid_tzs||0).toLocaleString()]];$('pageContent').innerHTML=head('Reports & Analytics','Ripoti ya msingi kutoka dashboard RPC.')+`<div class="metrics">${k.map(x=>metric(...x)).join('')}</div><div class="panel"><h3>Export</h3><p class="muted">Pakua CSV za modules husika kupitia kurasa zao. PDF report builder haijaunganishwa kwenye backend hii.</p><button class="btn secondary" id="reportUsers">Export users CSV</button> <button class="btn secondary" id="reportOrders">Export orders CSV</button></div>`;$('reportUsers').onclick=()=>exportTable('profiles',['id','full_name','email','role','account_status','created_at']);$('reportOrders').onclick=()=>exportTable('orders',['id','buyer_id','total_price','commission_fee','status','payment_status','created_at'])}
