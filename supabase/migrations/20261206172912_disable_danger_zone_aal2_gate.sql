@@ -1,5 +1,5 @@
 -- Applied to production on 2026-12-06 as migration version 20261206172912.
--- Removes the AAL2 requirement for Danger Zone system control while preserving
+-- Removes the second-factor requirement for Danger Zone system control while preserving
 -- active-session validation, Admin-role authorization, and audit logging.
 
 CREATE OR REPLACE FUNCTION private.zune_admin_set_system_control_impl(
