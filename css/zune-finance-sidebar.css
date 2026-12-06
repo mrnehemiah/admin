@@ -101,3 +101,19 @@ body.finance-mode .zune-finance-view .table-wrap{width:100%;max-width:100%}
   body.finance-mode .zune-finance-nav button{min-width:118px;font-size:9px}
   body.finance-mode .zune-finance-view .panel{padding:11px}
 }
+
+/* Per-section guidance and explicit refresh actions */
+body.finance-mode .zune-finance-view-intro{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  margin:0 0 14px;padding:13px 15px;border:1px solid var(--line);
+  border-radius:12px;background:#ffffff04;
+}
+body.finance-mode .zune-finance-view-intro p{
+  margin:0;max-width:900px;color:var(--muted);font-size:11px;line-height:1.65;
+}
+body.finance-mode .zune-finance-view-intro button{flex:none;white-space:nowrap}
+body.finance-mode .zune-finance-missing{margin-bottom:14px}
+@media(max-width:620px){
+ body.finance-mode .zune-finance-view-intro{align-items:stretch;flex-direction:column;gap:9px;padding:11px}
+ body.finance-mode .zune-finance-view-intro button{width:100%}
+}
