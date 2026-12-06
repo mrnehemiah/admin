@@ -3,12 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#087a55">
+  <meta name="theme-color" content="#071c18">
   <meta name="description" content="API Management — ZUNE PREMIUM ADMIN 3.0">
   <title>ZUNE PREMIUM ADMIN 3.0 | API Management</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/admin-v3.css">
+  <link rel="stylesheet" href="../css/admin.css?v=5">
+  <style>
+    /* API module adapter: use the main ZUNE Admin visual system and shell geometry. */
+    .shell{min-height:100vh;display:flex;background:transparent}
+    .sidebar{width:260px;background:rgba(6,25,20,.97);border-right:1px solid var(--line);padding:23px 16px 15px}
+    .brand{color:var(--text);padding:0 8px 23px;border-bottom:1px solid var(--line)}
+    .brand-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#f0d99c,#b78a3d);color:#10241c;font:800 24px Manrope;box-shadow:0 7px 22px #d9b66c25}
+    .brand b{font:800 19px Manrope;letter-spacing:2px}.brand small{color:var(--gold);letter-spacing:2px}
+    .admin-card{background:#102c24;border:1px solid var(--line);border-radius:12px}.admin-card b{color:var(--text)}.admin-card small{color:var(--muted)}
+    .avatar{background:#1b493a;color:var(--gold-2);border:1px solid #d9b66c55}
+    .nav-link{color:#a9bbb2}.nav-link:hover,.nav-link.active{background:linear-gradient(90deg,#d9b66c20,#d9b66c08);color:var(--gold-2)}
+    .logout{border-color:var(--line);background:transparent;color:#c18a83}
+    .main{margin-left:260px;width:calc(100% - 260px);padding:0 0 24px;min-width:0}
+    .topbar{min-height:82px;height:auto;padding:14px 34px;background:#071c18ef;border-bottom:1px solid var(--line);margin:0 0 0}
+    .topbar h1{font:700 19px Manrope;color:var(--text)}.topbar small{color:var(--gold);font-weight:800}
+    .top-actions{color:var(--muted)}.top-actions input{background:#102820;border:1px solid var(--line);color:var(--text)}
+    #pageContent{max-width:1600px;margin:auto;padding:28px 34px 18px;color:var(--text)}
+    #pageContent .metric,#pageContent .panel{background:linear-gradient(145deg,#112e26,#0d261f);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);color:var(--text)}
+    #pageContent .metric{padding:17px 18px}#pageContent .metric span,#pageContent .metric small{color:var(--muted)}
+    #pageContent .metric strong{color:var(--text)}#pageContent .panel{padding:20px}
+    #pageContent .panel h3,#pageContent .page-head h2{color:var(--text)}
+    #pageContent .muted,#pageContent .page-head p{color:var(--muted)}
+    #pageContent .field input,#pageContent .field select,#pageContent .field textarea,#pageContent .toolbar input,#pageContent .toolbar select,#pageContent .field-input{background:#081e18;color:var(--text);border:1px solid var(--line)}
+    #pageContent table{color:var(--text)}#pageContent th{background:#0b241e;color:#9aada4;border-color:var(--line)}#pageContent td{color:#d8e1da;border-color:#ffffff0a}
+    #pageContent .detail{background:#081e18;color:#d8e1da}
+    #pageContent .btn.primary{background:linear-gradient(135deg,#e9d18f,#bd9147);color:#14251d}
+    #pageContent .btn.secondary{background:#d9b66c13;border-color:var(--line);color:var(--gold-2)}
+    #pageContent .btn.ghost{background:#102820;border-color:var(--line);color:var(--text)}
+    #pageContent .btn.danger{background:#e36e7018;border-color:#e36e7055;color:#f08d8e}
+    .notice{background:#eaa35c12;border-color:#eaa35c55;color:#f0bd7c}
+    footer{color:var(--muted)}
+    @media(max-width:760px){.sidebar{width:260px}.main{margin:0;width:100%;padding:0 0 18px}.topbar{padding:12px 14px;min-height:78px;justify-content:flex-start}.topbar h1{font-size:19px}#pageContent{padding:20px 14px 18px}.top-actions input{width:36vw}}
+  </style>
 </head>
 <body>
   <div class="shell">
