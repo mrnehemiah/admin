@@ -4,87 +4,229 @@ const money=v=>'TZS '+Number(v||0).toLocaleString('en-TZ',{maximumFractionDigits
 const safe=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>v?new Date(v).toLocaleString('sw-TZ'):'—';
 const cell=v=>'<td>'+safe(v)+'</td>';
-const empty=(id,n,msg)=>{if($(id))$(id).innerHTML='<tr><td colspan="'+n+'" class="empty-state">'+safe(msg)+'</td></tr>';};
-async function read(table,cols,limit=200,orderBy='created_at'){
- const {data,error}=await window.zuneSupabase.from(table).select(cols).order(orderBy,{ascending:false}).limit(limit);
- if(error)throw error;return data||[];
+const empty=(id,n,msg)=>{const el=$(id);if(el)el.innerHTML='<tr><td colspan="'+n+'" class="empty-state">'+safe(msg)+'</td></tr>';};
+const toast=(msg,bad=false)=>{const host=$('adminToastRegion');if(!host){alert(msg);return;}const node=document.createElement('div');node.className='toast '+(bad?'error':'success');node.textContent=msg;host.appendChild(node);setTimeout(()=>node.remove(),5000);};
+async function readAll(table,cols,orderBy='created_at',cap=5000){
+ const out=[],size=500;
+ for(let offset=0;offset<cap;offset+=size){
+  let q=window.zuneSupabase.from(table).select(cols);
+  if(orderBy)q=q.order(orderBy,{ascending:false});
+  const {data,error}=await q.range(offset,Math.min(offset+size-1,cap-1));
+  if(error)throw error;
+  out.push(...(data||[]));
+  if(!data||data.length<size)break;
+ }
+ return out;
 }
-const stateOf=value=>{
- const s=String(value||'pending').toLowerCase();
- if(['paid','succeeded','success'].includes(s))return 'paid';
- if(['failed','rejected','cancelled','canceled','expired'].includes(s))return 'failed';
- return 'pending';
+const norm=s=>String(s||'').toLowerCase();
+const isPaid=s=>['paid','succeeded','success'].includes(norm(s));
+const isFailed=s=>['failed','rejected','cancelled','canceled','expired'].includes(norm(s));
+const period=()=>{
+ const from=$('zpmDateFrom')?.value,to=$('zpmDateTo')?.value;
+ return {from:from?new Date(from+'T00:00:00').toISOString():new Date(Date.now()-30*86400000).toISOString(),
+  to:to?new Date(new Date(to+'T00:00:00').getTime()+86400000).toISOString():new Date().toISOString()};
 };
-const statusLabel=(status,method)=>{
- if(status==='paid')return 'Imelipwa';
- if(status==='failed')return 'Imeshindwa / Imeghairiwa';
- if(String(method||'').toLowerCase()==='cash_on_delivery')return 'COD · Inasubiri kupokelewa';
- return 'Inasubiri malipo';
-};
+const ask=label=>{const v=window.prompt(label);return v===null?null:v.trim();};
+async function rpc(name,args){const {data,error}=await window.zuneSupabase.rpc(name,args);if(error)throw error;return data;}
+let transactionPage=0;
+const transactionPageSize=50;
+function renderTransactions(rows){
+ const status=$('zpmStatusFilter')?.value||'';
+ const q=norm($('zpmSearch')?.value);
+ const filtered=rows.filter(x=>(!status||x.status===status)&&(!q||[x.orderLabels.join(' '),x.reference,x.buyerId,x.provider,x.network].some(v=>norm(v).includes(q))));
+ const pageCount=Math.max(1,Math.ceil(filtered.length/transactionPageSize));
+ transactionPage=Math.max(0,Math.min(transactionPage,pageCount-1));
+ const shown=filtered.slice(transactionPage*transactionPageSize,(transactionPage+1)*transactionPageSize);
+ $('zpmTransactions').innerHTML=shown.length?shown.map(x=>'<tr>'+cell(x.orderLabels.join(', ')||String(x.orderId).slice(0,8))+cell(String(x.buyerId||'').slice(0,8)+'…')+cell(money(x.amount))+cell(x.provider)+cell(x.network)+cell(x.statusLabel)+cell(date(x.date))+'</tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna miamala inayolingana na kichujio.</td></tr>';
+ const pager=$('zpmPagination');
+ if(pager){pager.innerHTML='<span>Ukurasa '+(transactionPage+1)+' / '+pageCount+' · Inaonyesha '+shown.length+' kati ya '+filtered.length+' miamala</span><div><button type="button" class="secondary-btn" id="zpmPrevPage" '+(transactionPage===0?'disabled':'')+'>Iliyotangulia</button> <button type="button" class="secondary-btn" id="zpmNextPage" '+(transactionPage>=pageCount-1?'disabled':'')+'>Inayofuata</button></div>';
+  $('zpmPrevPage')?.addEventListener('click',()=>{transactionPage=Math.max(0,transactionPage-1);renderTransactions(rows);});
+  $('zpmNextPage')?.addEventListener('click',()=>{transactionPage=Math.min(pageCount-1,transactionPage+1);renderTransactions(rows);});
+ }
+}
+function groupTransactions(orders,checkouts,payments,gateway,codCollections){
+ const checkoutMap=new Map(checkouts.map(c=>[c.id,c]));
+ const byOrder=new Map();payments.forEach(p=>{if(!byOrder.has(p.order_id))byOrder.set(p.order_id,[]);byOrder.get(p.order_id).push(p);});
+ const byCheckout=new Map();gateway.forEach(p=>{if(!byCheckout.has(p.checkout_id))byCheckout.set(p.checkout_id,[]);byCheckout.get(p.checkout_id).push(p);});
+ const codByCheckout=new Map((codCollections||[]).map(c=>[c.checkout_id,c]));
+ const groups=new Map();
+ orders.forEach(o=>{const k=o.checkout_id||o.id;if(!groups.has(k))groups.set(k,{checkoutId:o.checkout_id,orders:[],createdAt:o.created_at});groups.get(k).orders.push(o);});
+ return [...groups.values()].map(g=>{
+  const c=g.checkoutId?checkoutMap.get(g.checkoutId):null;
+  const orderPayments=g.orders.flatMap(o=>byOrder.get(o.id)||[]);
+  const gatewayRows=g.checkoutId?(byCheckout.get(g.checkoutId)||[]):[];
+  const successfulGateway=gatewayRows.filter(x=>isPaid(x.status)).sort((a,b)=>new Date(b.paid_at||b.created_at)-new Date(a.paid_at||a.created_at));
+  const latestGateway=[...gatewayRows].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0];
+  const successfulPayments=orderPayments.filter(x=>isPaid(x.payment_status));
+  const successful=successfulGateway[0]||successfulPayments[0]||null;
+  const latestPayment=[...orderPayments].sort((a,b)=>new Date(b.updated_at||b.created_at)-new Date(a.updated_at||a.created_at))[0];
+  const first=g.orders[0];
+  const method=successful?.provider_code||successful?.payment_method||latestGateway?.provider_code||latestPayment?.payment_method||c?.payment_method||first.payment_method||'—';
+  const failedOnly=!successful&&((gatewayRows.length>0&&gatewayRows.every(x=>isFailed(x.status)))||(orderPayments.length>0&&orderPayments.every(x=>isFailed(x.payment_status))));
+  const codConfirmation=g.checkoutId?codByCheckout.get(g.checkoutId):null;
+  const status=successful||codConfirmation?'paid':failedOnly?'failed':'pending';
+  const paidAmount=successfulGateway.length?Number(successfulGateway[0].amount||0):successfulPayments.reduce((n,p)=>n+Number(p.amount||0),0);
+  const amount=codConfirmation?Number(codConfirmation.amount):status==='paid'&&paidAmount>0?paidAmount:Number(c?.grand_total??g.orders.reduce((n,o)=>n+Number(o.total_price||0),0));
+  const ref=successful?.provider_reference||successful?.transaction_reference||latestGateway?.provider_reference||latestPayment?.transaction_reference||codConfirmation?.collection_reference||first.payment_reference||'—';
+  const labels=[...new Set(g.orders.map(o=>o.public_order_id||o.order_number||String(o.id).slice(0,8)))];
+  return {orderId:g.checkoutId||first.id,orderLabels:labels,buyerId:c?.buyer_id||first.buyer_id,amount,provider:method,network:successful?.network_code||latestGateway?.network_code||'—',status,statusLabel:status==='paid'?'Imelipwa (imethibitishwa)':status==='failed'?'Imeshindwa':'Inasubiri uthibitisho',reference:ref,date:successful?.paid_at||successful?.updated_at||latestGateway?.created_at||latestPayment?.updated_at||codConfirmation?.confirmed_at||c?.created_at||g.createdAt};
+ }).sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+}
 async function load(){
- if(!window.zuneSupabase){['zpmTransactions','zpmAllocations','zpmEvents'].forEach((id,i)=>empty(id,[7,7,6][i],'Unganisha Supabase ili kuona taarifa halisi.'));return;}
+ if(!window.zuneSupabase){['zpmTransactions','zpmAllocations','zpmEvents','zpmRefunds','zpmDisputes','zpmCodRows','zpmAuditRows','zpmManualRows'].forEach((id,i)=>empty(id,[7,7,6,7,7,6,6,7][i],'Supabase haijaunganishwa.'));return;}
  const btn=$('refreshZunePayments');if(btn){btn.disabled=true;btn.textContent='Inapakia...';}
  try{
-  const [orders,checkouts,paymentRows,gatewayPayments,allocations,events]=await Promise.all([
-   read('orders','id,checkout_id,buyer_id,total_price,status,payment_method,payment_status,payment_reference,public_order_id,order_number,created_at'),
-   read('order_checkouts','id,buyer_id,grand_total,payment_method,status,created_at'),
-   read('payments','id,order_id,buyer_id,amount,payment_method,transaction_reference,payment_status,created_at,updated_at'),
-   read('zune_order_payment_transactions','id,checkout_id,buyer_id,provider_code,provider_reference,amount,currency,network_code,status,created_at,paid_at'),
-   read('zune_seller_earnings_ledger','id,order_id,seller_id,gross_amount,commission_rate,commission_amount,net_amount,status,created_at'),
-   read('zune_payment_provider_events','id,provider_code,provider_event_id,payment_reference,processing_status,received_at,error_message',100,'received_at')
+  const {from,to}=period();
+  const [orders,checkouts,payments,gateway,allocations,events,manual,disputes,refundResult,finance,codResult,auditResult]=await Promise.all([
+   readAll('orders','id,checkout_id,buyer_id,total_price,status,payment_method,payment_status,payment_reference,public_order_id,order_number,created_at'),
+   readAll('order_checkouts','id,buyer_id,grand_total,payment_method,status,created_at'),
+   readAll('payments','id,order_id,buyer_id,amount,payment_method,transaction_reference,payment_status,created_at,updated_at'),
+   readAll('zune_order_payment_transactions','id,checkout_id,buyer_id,provider_code,provider_reference,amount,currency,network_code,status,created_at,paid_at'),
+   readAll('zune_seller_earnings_ledger','id,order_id,seller_id,gross_amount,commission_rate,commission_amount,net_amount,status,created_at'),
+   readAll('zune_payment_provider_events','id,provider_code,provider_event_id,payment_reference,processing_status,received_at,error_message', 'received_at',5000),
+   readAll('payment_transactions','id,user_id,purpose,network_code,amount,currency,reference_code,provider_transaction_id,payer_phone,status,verification_source,submitted_at,created_at,updated_at','created_at',5000),
+   readAll('transaction_disputes','id,case_number,order_id,payment_id,buyer_id,seller_id,issue_type,description,amount,currency,status,resolution,admin_notes,created_at,updated_at','created_at',2000),
+   rpc('admin_list_wallet_refunds',{p_status:'all',p_limit:100,p_offset:0}),
+   rpc('zune_admin_payment_finance_summary',{p_from:from,p_to:to}),
+   rpc('zune_admin_payment_cod_collections',{p_limit:100}),
+   rpc('zune_admin_payment_audit_feed',{p_limit:100})
   ]);
-  const {data:financeSummary,error:financeError}=await window.zuneSupabase.rpc('zune_admin_payment_finance_summary',{p_from:null,p_to:null});
-  if(financeError)throw financeError;
-  const paymentByOrder=new Map(paymentRows.map(p=>[p.order_id,p]));
-  const earningsByOrder=new Map();
-  allocations.forEach(a=>{if(!earningsByOrder.has(a.order_id))earningsByOrder.set(a.order_id,[]);earningsByOrder.get(a.order_id).push(a);});
-  const orderById=new Map(orders.map(o=>[o.id,o]));
-  const checkoutById=new Map(checkouts.map(c=>[c.id,c]));
-  const gatewayByCheckout=new Map();
-  gatewayPayments.forEach(p=>{if(p.checkout_id&&!gatewayByCheckout.has(p.checkout_id))gatewayByCheckout.set(p.checkout_id,p);});
-  const grouped=new Map();
-  orders.forEach(o=>{
-   const key=o.checkout_id||o.id;
-   if(!grouped.has(key))grouped.set(key,{checkoutId:o.checkout_id,orders:[],createdAt:o.created_at});
-   grouped.get(key).orders.push(o);
+  const codRows=Array.isArray(codResult)?codResult:[];
+  const codConfirmed=new Set(codRows.map(c=>c.checkout_id));
+  const gatewayPaid=new Set(gateway.filter(x=>isPaid(x.status)).map(x=>x.checkout_id));
+  const orderPaymentPaid=new Set(payments.filter(x=>isPaid(x.payment_status)).map(x=>x.order_id));
+  const pendingCod=checkouts.filter(c=>{
+   if(!['cash_on_delivery','cod'].includes(norm(c.payment_method))||codConfirmed.has(c.id)||gatewayPaid.has(c.id))return false;
+   const linked=orders.filter(o=>o.checkout_id===c.id);
+   return linked.length>0&&linked.every(o=>['completed','delivered'].includes(norm(o.status)))&&!linked.some(o=>orderPaymentPaid.has(o.id));
   });
-  const rows=Array.from(grouped.values()).map(group=>{
-   const c=group.checkoutId?checkoutById.get(group.checkoutId):null;
-   const related=group.orders.map(o=>paymentByOrder.get(o.id)).filter(Boolean);
-   const g=group.checkoutId?gatewayByCheckout.get(group.checkoutId):null;
-   const p=related.find(x=>['paid','succeeded','success'].includes(String(x.payment_status||'').toLowerCase()))||related[0];
-   const order=group.orders[0];
-   const method=g?.provider_code||p?.payment_method||c?.payment_method||order.payment_method||'—';
-   let status=stateOf(g?.status||p?.payment_status);
-   // COD is considered collected only after order completion AND an available/paid seller-earnings ledger entry exists for every split order.
-   const codCompleted=String(method).toLowerCase()==='cash_on_delivery' && group.orders.every(o=>String(o.status||'').toLowerCase()==='completed' && (earningsByOrder.get(o.id)||[]).some(a=>['available','paid'].includes(String(a.status||'').toLowerCase())));
-   if(status==='pending' && codCompleted)status='paid';
-   const paidAmount=related.reduce((n,x)=>n+Number(x.amount||0),0);
-   const amount=g?.amount??(related.length?paidAmount:(c?.grand_total??group.orders.reduce((n,x)=>n+Number(x.total_price||0),0)));
-   return {codCompleted,orderId:group.checkoutId||order.id,orderLabels:[...new Set(group.orders.map(o=>o.public_order_id||o.order_number||String(o.id).slice(0,8)).filter(Boolean))],orderCount:group.orders.length,buyerId:c?.buyer_id||order.buyer_id,amount,provider:method,network:g?.network_code||'—',status,reference:g?.provider_reference||p?.transaction_reference||order.payment_reference||g?.id||p?.id||group.checkoutId||order.id,date:g?.paid_at||p?.updated_at||p?.created_at||c?.created_at||group.createdAt};
-  }).sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
-  const pending=rows.filter(x=>x.status==='pending'),failed=rows.filter(x=>x.status==='failed');
-  const verifiedCodTotal=rows.filter(x=>x.codCompleted).reduce((sum,x)=>sum+Number(x.amount||0),0);
-  const paidTotal=Number(financeSummary?.paid_payments_tzs||0)+verifiedCodTotal;
-  $('zpmPaid').textContent=money(paidTotal);
-  $('zpmPending').textContent=pending.length+' / '+rows.length+' za karibuni';
-  $('zpmFailed').textContent=failed.length+' / '+rows.length+' za karibuni';
-  $('zpmSellerNet').textContent=money(financeSummary?.seller_net_tzs);
-  $('zpmCommission').textContent=money(financeSummary?.commission_tzs);
-  const paymentSection=$('zpmTransactions')?.closest('section');
-  if(paymentSection&&!paymentSection.querySelector('.zpm-finance-warning')){
-   const note=document.createElement('p');note.className='zpm-finance-warning';
-   note.textContent='Jumla inajumuisha malipo yaliyothibitishwa na COD zilizokamilika zenye seller earnings ledger (available/paid) kwa kila oda. COD iliyokamilika bila ledger haijahesabiwa kuwa imelipwa. Rekodi za jedwali ni za karibuni tu (hadi 200).';
-   note.style.cssText='padding:10px 12px;margin:10px 0;border-left:3px solid #d9b66c;background:#d9b66c12;color:var(--muted);font-size:12px;line-height:1.5';
-   paymentSection.querySelector('.metrics-grid')?.after(note);
-  }
-  $('zpmTransactions').innerHTML=rows.length?rows.map(x=>'<tr>'+cell((x.orderLabels.join(', ')||String(x.orderId).slice(0,8)+'…')+(x.orderCount>1?' ('+x.orderCount+' oda)':'')+' / '+String(x.reference).slice(0,16))+cell(String(x.buyerId||'').slice(0,8)+'…')+cell(money(x.amount))+cell(x.provider)+cell(x.network)+cell(statusLabel(x.status,x.provider))+cell(date(x.date))+'</tr>').join(''):'<tr><td colspan="7" class="empty-state">Bado hakuna oda zilizorekodiwa.</td></tr>';
-  $('zpmAllocations').innerHTML=allocations.length?allocations.map(x=>'<tr>'+cell(orderById.get(x.order_id)?.public_order_id||orderById.get(x.order_id)?.order_number||String(x.order_id||'').slice(0,8)+'…')+cell(String(x.seller_id||'').slice(0,8)+'…')+cell(money(x.gross_amount))+cell((Number(x.commission_rate||0)*100).toFixed(2)+'%')+cell(money(x.commission_amount))+cell(money(x.net_amount))+cell(x.status)+'</tr>').join(''):'<tr><td colspan="7" class="empty-state">Bado hakuna seller earnings.</td></tr>';
-  $('zpmEvents').innerHTML=events.length?events.map(x=>'<tr>'+cell(x.provider_code)+cell(x.provider_event_id)+cell(x.payment_reference)+cell(x.processing_status)+cell(date(x.received_at||x.created_at))+cell(x.error_message||'—')+'</tr>').join(''):'<tr><td colspan="6" class="empty-state">Bado hakuna gateway events.</td></tr>';
- }catch(e){console.error('ZUNE payment center',e);['zpmTransactions','zpmAllocations','zpmEvents'].forEach((id,i)=>empty(id,[7,7,6][i],'Imeshindikana kusoma taarifa: '+(e.message||'Unknown error')));}
+  $('zpmCodPendingRows').innerHTML=pendingCod.length?pendingCod.map(c=>{
+   const linked=orders.filter(o=>o.checkout_id===c.id);
+   return '<tr>'+cell(String(c.id).slice(0,8))+cell(linked.map(o=>o.public_order_id||o.order_number||String(o.id).slice(0,8)).join(', '))+cell(String(c.buyer_id||'').slice(0,8)+'…')+cell(money(c.grand_total))+cell(linked.map(o=>o.status).join(', '))+cell(date(c.created_at))+'<td><button type="button" class="secondary-btn" data-cod-select="'+safe(c.id)+'" data-cod-amount="'+safe(c.grand_total)+'">Chagua</button></td></tr>';
+  }).join(''):'<tr><td colspan="7" class="empty-state">Hakuna COD zilizokamilika zinazosubiri uthibitisho.</td></tr>';
+  document.querySelectorAll('[data-cod-select]').forEach(button=>button.onclick=()=>{
+   $('zpmCodCheckout').value=button.dataset.codSelect;
+   $('zpmCodAmount').value=button.dataset.codAmount;
+   $('zpmCodReference').focus();
+  });
+  transactionPage=0;
+  const rows=groupTransactions(orders,checkouts,payments,gateway,codRows);
+  const scoped=rows.filter(x=>{const t=new Date(x.date||0).getTime();return t>=new Date(from).getTime()&&t<new Date(to).getTime();});
+  $('zpmPaid').textContent=money(finance?.paid_payments_tzs);
+  $('zpmPending').textContent=scoped.filter(x=>x.status==='pending').length+' / '+scoped.length;
+  $('zpmFailed').textContent=scoped.filter(x=>x.status==='failed').length+' / '+scoped.length;
+  $('zpmSellerNet').textContent=money(finance?.seller_net_tzs);
+  $('zpmCommission').textContent=money(finance?.commission_tzs);
+  if($('zpmRefunded'))$('zpmRefunded').textContent=money(finance?.refunded_tzs);
+  if($('zpmNetCollected'))$('zpmNetCollected').textContent=money(finance?.net_collected_tzs);
+  if($('zpmPeriodLabel'))$('zpmPeriodLabel').textContent='Kipindi: '+date(from)+' — '+date(to);
+  renderTransactions(scoped);
+  $('zpmAllocations').innerHTML=allocations.length?allocations.slice(0,200).map(x=>'<tr>'+cell(orders.find(o=>o.id===x.order_id)?.public_order_id||orders.find(o=>o.id===x.order_id)?.order_number||String(x.order_id).slice(0,8))+cell(String(x.seller_id).slice(0,8)+'…')+cell(money(x.gross_amount))+cell((Number(x.commission_rate||0)*100).toFixed(2)+'%')+cell(money(x.commission_amount))+cell(money(x.net_amount))+cell(x.status)+'</tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna seller earnings.</td></tr>';
+  $('zpmEvents').innerHTML=events.slice(0,200).map(x=>'<tr>'+cell(x.provider_code)+cell(x.provider_event_id)+cell(x.payment_reference)+cell(x.processing_status)+cell(date(x.received_at))+cell(x.error_message||'—')+'</tr>').join('')||'<tr><td colspan="6" class="empty-state">Hakuna provider events zilizopokelewa.</td></tr>';
+  const refundRows=Array.isArray(refundResult)?refundResult:(refundResult?.refunds||refundResult?.data||[]);
+  $('zpmRefunds').innerHTML=refundRows.length?refundRows.map(r=>'<tr>'+cell(String(r.id).slice(0,8))+cell(String(r.order_id||'—').slice(0,8))+cell(money(r.amount))+cell(r.destination||'Bado haijachaguliwa')+cell(r.status)+cell(date(r.created_at))+'<td><button class="secondary-btn" data-refund="'+safe(r.id)+'" data-decision="approved">Approve</button> <button class="danger-btn" data-refund="'+safe(r.id)+'" data-decision="rejected">Reject</button> <button class="secondary-btn" data-refund="'+safe(r.id)+'" data-decision="processing">Processing</button> <button class="primary-btn" data-refund="'+safe(r.id)+'" data-decision="paid" data-destination="'+safe(r.destination||'')+'">Mark paid</button></td></tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna refund requests.</td></tr>';
+  $('zpmDisputes').innerHTML=disputes.length?disputes.slice(0,200).map(d=>'<tr>'+cell(d.case_number)+cell(String(d.order_id).slice(0,8))+cell(d.issue_type)+cell(money(d.amount))+cell(d.status)+cell(date(d.created_at))+'<td><button class="secondary-btn" data-dispute="'+safe(d.id)+'" data-decision="under_review">Review</button> <button class="secondary-btn" data-dispute="'+safe(d.id)+'" data-decision="waiting_for_buyer">Wait buyer</button> <button class="secondary-btn" data-dispute="'+safe(d.id)+'" data-decision="waiting_for_seller">Wait seller</button> <button class="secondary-btn" data-dispute="'+safe(d.id)+'" data-decision="escalated">Escalate</button> <button class="primary-btn" data-dispute="'+safe(d.id)+'" data-decision="resolved">Resolve</button> <button class="danger-btn" data-dispute="'+safe(d.id)+'" data-decision="rejected">Reject</button></td></tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna disputes.</td></tr>';
+  $('zpmCodRows').innerHTML=codRows.length?codRows.map(c=>'<tr>'+cell(String(c.checkout_id).slice(0,8))+cell(money(c.amount))+cell(c.collection_reference)+cell(c.order_count)+cell(c.reason)+cell(date(c.confirmed_at))+'</tr>').join(''):'<tr><td colspan="6" class="empty-state">Hakuna COD collection confirmations zilizorekodiwa.</td></tr>';
+  const auditRows=Array.isArray(auditResult)?auditResult:[];
+  $('zpmAuditRows').innerHTML=auditRows.length?auditRows.map(a=>'<tr>'+cell(a.action)+cell(a.target_type+'/'+a.target_id)+cell(a.reason)+cell(a.result||'recorded')+cell(date(a.created_at))+'</tr>').join(''):'<tr><td colspan="5" class="empty-state">Hakuna payment audit events.</td></tr>';
+  const pendingManual=manual.filter(x=>['submitted','verifying'].includes(norm(x.status)));
+  $('zpmManualRows').innerHTML=pendingManual.length?pendingManual.slice(0,100).map(p=>'<tr>'+cell(p.reference_code)+cell(p.network_code)+cell(money(p.amount))+cell(p.payer_phone||'—')+cell(p.status)+cell(date(p.submitted_at||p.created_at))+'<td><button class="primary-btn" data-manual="'+safe(p.id)+'" data-decision="approve">Approve</button> <button class="danger-btn" data-manual="'+safe(p.id)+'" data-decision="reject">Reject</button></td></tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna manual payments zinazosubiri review.</td></tr>';
+  $('zpmRefundCount').textContent=refundRows.filter(x=>['pending','approved','processing'].includes(norm(x.status))).length;
+  $('zpmDisputeCount').textContent=disputes.filter(x=>['open','under_review'].includes(norm(x.status))).length;
+  $('zpmGatewayCount').textContent=events.filter(x=>!['processed','succeeded','success'].includes(norm(x.processing_status))).length;
+  window.__zunePaymentRows=scoped;
+  bindActions();
+  await loadProviderSettings();
+ }catch(e){console.error('ZUNE payment center',e);['zpmTransactions','zpmAllocations','zpmEvents','zpmRefunds','zpmDisputes','zpmCodRows','zpmAuditRows','zpmManualRows'].forEach((id,i)=>empty(id,[7,7,6,7,7,6,5,7][i],'Imeshindikana kupakia: '+(e.message||'Unknown error')));toast('Payment Center: '+(e.message||'Imeshindikana kupakia'),true);}
  finally{if(btn){btn.disabled=false;btn.textContent='↻ Refresh';}}
 }
-document.addEventListener('DOMContentLoaded',()=>{if($('refreshZunePayments'))$('refreshZunePayments').addEventListener('click',load);if(location.hash==='#payments')load();});
-document.addEventListener('zune:page-changed',e=>{if(e.detail&&e.detail.page==='payments')load();});
-window.ZUNE_PAYMENT_CENTER={load};
+async function loadProviderSettings(){
+ const host=$('zpmProviderStatus');if(!host)return;
+ try{
+  const {data,error}=await window.zuneSupabase.functions.invoke('zune-payment-admin',{body:{action:'get_settings'}});
+  if(error)throw error;
+  const result=data?.result??data;
+  const networks=result?.networks||result?.payment_networks||[];
+  const settings=result?.settings||{};
+  if($('zpmFeeIndividual'))$('zpmFeeIndividual').value=Number(settings.individual_verification_fee_tzs||0);
+  if($('zpmFeeStore'))$('zpmFeeStore').value=Number(settings.store_verification_fee_tzs||0);
+  if($('zpmPaymentSettings'))$('zpmPaymentSettings').textContent='Payment mode: '+String(settings.payment_mode||'—')+' · Auto API: '+(settings.auto_api_enabled===true?'Enabled':'Disabled')+' · Expiry: '+String(settings.payment_expiry_minutes||'—')+' minutes. Auto API remains off until provider credentials and vendor integration are validated.';
+  const saveFee=async(type,inputId)=>{
+   const amount=Number($(inputId)?.value),reason=ask('Sababu ya kubadilisha '+type+' verification fee (angalau herufi 5):');
+   if(!Number.isFinite(amount)||amount<1||amount>100000000||!reason||reason.length<5)return;
+   try{const {data,error}=await window.zuneSupabase.functions.invoke('zune-payment-admin',{body:{action:'update_fee',verification_type:type,amount,reason}});if(error)throw error;if(data?.success===false)throw new Error(data.error||'Fee update failed');toast(type+' verification fee imesasishwa.');await loadProviderSettings();}
+   catch(e){toast(e.message||'Fee update imeshindikana',true);}
+  };
+  if($('zpmSaveIndividualFee'))$('zpmSaveIndividualFee').onclick=()=>saveFee('individual','zpmFeeIndividual');
+  if($('zpmSaveStoreFee'))$('zpmSaveStoreFee').onclick=()=>saveFee('store','zpmFeeStore');
+  host.textContent='Admin payment API: inapatikana · '+(Array.isArray(networks)?networks.length:0)+' payment networks. API secrets hazionyeshwi wala kuhifadhiwa kwenye browser.';
+  $('zpmProviderRows').innerHTML=networks.length?networks.map(n=>'<tr data-network-row="'+safe(n.code)+'">'+cell(n.display_name||n.code)+'<td><input class="field-input" data-net-field="pay_to_number" value="'+safe(n.pay_to_number||'')+'" maxlength="80"></td><td><input class="field-input" data-net-field="pay_to_name" value="'+safe(n.pay_to_name||'')+'" maxlength="120"></td><td><select class="field-input" data-net-field="number_status"><option value="available" '+(n.number_status==='available'?'selected':'')+'>Available</option><option value="missing" '+(n.number_status==='missing'?'selected':'')+'>Missing</option></select><select class="field-input" data-net-field="merchant_status"><option value="not_started" '+(n.merchant_status==='not_started'?'selected':'')+'>Not started</option><option value="submitted" '+(n.merchant_status==='submitted'?'selected':'')+'>Submitted</option><option value="approved" '+(n.merchant_status==='approved'?'selected':'')+'>Approved</option><option value="rejected" '+(n.merchant_status==='rejected'?'selected':'')+'>Rejected</option></select></td><td><input type="checkbox" data-net-field="is_enabled" '+(n.is_enabled?'checked':'')+'></td><td><input class="field-input" data-net-field="instructions" value="'+safe(n.instructions||'')+'" maxlength="500"></td><td><button type="button" class="primary-btn" '+(n.code==='VISA_MASTERCARD'?'disabled title="Card gateway API integration is required"':'data-save-network="'+safe(n.code)+'"')+'>'+(n.code==='VISA_MASTERCARD'?'API integration required':'Hifadhi')+'</button></td></tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna payment networks zilizosanidiwa.</td></tr>';
+  document.querySelectorAll('[data-save-network]').forEach(button=>button.onclick=async()=>{
+   const row=button.closest('[data-network-row]'),code=button.dataset.saveNetwork;
+   const value=key=>row.querySelector('[data-net-field="'+key+'"]');
+   const reason=ask('Sababu ya kubadilisha payment network '+code+' (angalau herufi 5):');if(!reason||reason.length<5)return;
+   const body={action:'update_network',code,pay_to_number:value('pay_to_number').value,pay_to_name:value('pay_to_name').value,
+    number_status:value('number_status').value,merchant_status:value('merchant_status').value,is_enabled:value('is_enabled').checked,
+    instructions:value('instructions').value,admin_note:'Updated from Admin Payment Center',reason};
+   button.disabled=true;
+   try{const {data,error}=await window.zuneSupabase.functions.invoke('zune-payment-admin',{body});if(error)throw error;if(data?.success===false)throw new Error(data.error||'Network update failed');toast('Payment network '+code+' imesasishwa.');await loadProviderSettings();}
+   catch(e){toast(e.message||'Imeshindikana kusasisha network',true);}
+   finally{button.disabled=false;}
+  });
+ }catch(e){host.textContent='Provider settings hazijapatikana: '+(e.message||'API error');empty('zpmProviderRows',7,'Imeshindikana kusoma payment networks.');}
+}
+function bindActions(){
+ document.querySelectorAll('[data-refund]').forEach(b=>b.onclick=async()=>{
+  const id=b.dataset.refund,decision=b.dataset.decision;
+  const reason=ask('Eleza sababu ya '+decision+' refund (angalau herufi 5):');if(!reason||reason.length<5)return;
+  let reference=null;
+  if(decision==='paid'&&b.dataset.destination==='original_method'){reference=ask('Weka provider refund reference / uthibitisho wa kurejesha fedha:');if(!reference||reference.length<3)return;}
+  try{await rpc('admin_review_wallet_refund',{p_refund_id:id,p_decision:decision,p_reason:reason,p_provider_refund_reference:reference});toast('Refund imesasishwa: '+decision);await load();}catch(e){toast(e.message||'Refund review imeshindikana',true);}
+ });
+ document.querySelectorAll('[data-dispute]').forEach(b=>b.onclick=async()=>{
+  const decision=b.dataset.decision,id=b.dataset.dispute;
+  const reason=ask('Sababu ya uamuzi wa dispute (angalau herufi 5):');if(!reason||reason.length<5)return;
+  const resolution=['resolved','rejected'].includes(decision)?ask('Andika uamuzi/maelezo ya mwisho (angalau herufi 5):'):null;
+  if(['resolved','rejected'].includes(decision)&&(!resolution||resolution.length<5))return;
+  try{await rpc('zune_admin_review_dispute',{p_dispute_id:id,p_decision:decision,p_reason:reason,p_resolution:resolution});toast('Dispute imesasishwa: '+decision);await load();}catch(e){toast(e.message||'Dispute review imeshindikana',true);}
+ });
+ document.querySelectorAll('[data-manual]').forEach(b=>b.onclick=async()=>{
+  const reason=ask('Sababu ya payment review (angalau herufi 5):');if(!reason||reason.length<5)return;
+  try{await rpc('zune_admin_review_payment',{p_payment_id:b.dataset.manual,p_decision:b.dataset.decision,p_reason:reason});toast('Manual payment review imekamilika.');await load();}catch(e){toast(e.message||'Payment review imeshindikana',true);}
+ });
+}
+async function confirmCod(e){
+ e.preventDefault();
+ const form=e.currentTarget;
+ const checkout=$('zpmCodCheckout').value.trim(),amount=Number($('zpmCodAmount').value),reference=$('zpmCodReference').value.trim(),reason=$('zpmCodReason').value.trim();
+ if(!checkout||!Number.isFinite(amount)||amount<=0||reference.length<5||reason.length<5){toast('Jaza checkout UUID, kiasi sahihi, reference na sababu (angalau herufi 5).',true);return;}
+ const submit=form.querySelector('button[type=submit]');submit.disabled=true;
+ try{const result=await rpc('zune_admin_confirm_cod_collection',{p_checkout_id:checkout,p_amount:amount,p_collection_reference:reference,p_reason:reason});toast('COD imethibitishwa. Ref: '+result.confirmation_id);form.reset();await load();}
+ catch(e){toast(e.message||'COD confirmation imeshindikana',true);}
+ finally{submit.disabled=false;}
+}
+function exportCsv(){
+ const rows=window.__zunePaymentRows||[];
+ const columns=['orderId','orderLabels','buyerId','amount','provider','network','status','reference','date'];
+ const quote=value=>'"'+String(Array.isArray(value)?value.join(' | '):value??'').replace(/"/g,'""')+'"';
+ const csv=[columns.join(','),...rows.map(row=>columns.map(key=>quote(row[key])).join(','))].join('\r\n');
+ const blob=new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8;'});
+ const url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download='zune-payment-reconciliation.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
+function init(){
+ const from=$('zpmDateFrom'),to=$('zpmDateTo');
+ if(from&&!from.value)from.value=new Date(Date.now()-30*86400000).toISOString().slice(0,10);
+ if(to&&!to.value)to.value=new Date().toISOString().slice(0,10);
+ $('refreshZunePayments')?.addEventListener('click',load);
+ $('zpmApplyFilters')?.addEventListener('click',load);
+ $('zpmSearch')?.addEventListener('input',()=>{transactionPage=0;renderTransactions(window.__zunePaymentRows||[]);});
+ $('zpmStatusFilter')?.addEventListener('change',()=>{transactionPage=0;renderTransactions(window.__zunePaymentRows||[]);});
+ $('zpmCodForm')?.addEventListener('submit',confirmCod);
+ $('zpmExport')?.addEventListener('click',exportCsv);
+ if(location.hash==='#payments')load();
+}
+document.addEventListener('DOMContentLoaded',init);
+document.addEventListener('zune:page-changed',e=>{if(e.detail?.page==='payments')load();});
+window.ZUNE_PAYMENT_CENTER={load,loadProviderSettings};
 })();

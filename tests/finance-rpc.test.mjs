@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const migration = readFileSync(new URL("../supabase/migrations/20261206142000_zune_admin_payment_finance_summary.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261206160000_enterprise_payment_operations.sql", import.meta.url), "utf8");
 const paymentCenter = readFileSync(new URL("../js/zune-payment-center.js", import.meta.url), "utf8");
 for (const required of ["public.zune_admin_payment_finance_summary","public.zune_current_session_valid()","public.zune_is_admin()","Single Admin Mkuu invariant","public.zune_order_payment_transactions","public.payments","public.zune_seller_earnings_ledger","revoke all on function","grant execute on function"]) assert.ok(migration.includes(required), `Missing finance RPC requirement: ${required}`);
-assert.ok(migration.includes("t.status = 'succeeded'"));
-assert.ok(migration.includes("p.payment_status = 'paid'"));
+assert.ok(migration.includes("t.status='succeeded'"));
+assert.ok(migration.includes("p.payment_status='paid'"));
 assert.ok(migration.includes("not exists ("));
-assert.ok(migration.includes("status in ('available', 'paid')"));
+assert.ok(migration.includes("status in ('available','paid')"));
 assert.ok(paymentCenter.includes("rpc('zune_admin_payment_finance_summary'"));
-for (const field of ["paid_payments_tzs","seller_net_tzs","commission_tzs"]) assert.ok(paymentCenter.includes(`financeSummary?.${field}`));
+for (const field of ["paid_payments_tzs","seller_net_tzs","commission_tzs"]) assert.ok(paymentCenter.includes(`finance?.${field}`));
 assert.ok(!paymentCenter.includes("Inahitaji finance RPC"));
 console.log("ZUNE Admin Finance RPC checks passed.");
