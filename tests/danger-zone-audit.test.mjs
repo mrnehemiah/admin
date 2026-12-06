@@ -23,6 +23,8 @@ test("audit-history endpoint is Admin-authenticated and read-only", () => {
   assert.match(audit, /\.limit\(30\)/);
   assert.doesNotMatch(audit, /\.insert\(|\.update\(|\.delete\(/);
   assert.match(edge, /adminProfile\.role !== "admin"/);
+  assert.match(edge, /zune_current_session_valid/);
+  assert.match(edge, /sessionValidityError \|\| sessionValid !== true/);
 });
 
 test("Danger Zone does not reintroduce an AAL2 requirement in its Edge Function", () => {
