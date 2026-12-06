@@ -33,6 +33,8 @@ async function load(){
    read('zune_seller_earnings_ledger','id,order_id,seller_id,gross_amount,commission_rate,commission_amount,net_amount,status,created_at'),
    read('zune_payment_provider_events','id,provider_code,provider_event_id,payment_reference,processing_status,received_at,error_message',100,'received_at')
   ]);
+  const {data:financeSummary,error:financeError}=await window.zuneSupabase.rpc('zune_admin_payment_finance_summary',{p_from:null,p_to:null});
+  if(financeError)throw financeError;
   const paymentByOrder=new Map(paymentRows.map(p=>[p.order_id,p]));
   const orderById=new Map(orders.map(o=>[o.id,o]));
   const checkoutById=new Map(checkouts.map(c=>[c.id,c]));
@@ -57,15 +59,15 @@ async function load(){
    return {orderId:group.checkoutId||order.id,orderLabels:[...new Set(group.orders.map(o=>o.public_order_id||o.order_number||String(o.id).slice(0,8)).filter(Boolean))],orderCount:group.orders.length,buyerId:c?.buyer_id||order.buyer_id,amount,provider:method,network:g?.network_code||'—',status,reference:g?.provider_reference||p?.transaction_reference||order.payment_reference||g?.id||p?.id||group.checkoutId||order.id,date:g?.paid_at||p?.updated_at||p?.created_at||c?.created_at||group.createdAt};
   }).sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
   const pending=rows.filter(x=>x.status==='pending'),failed=rows.filter(x=>x.status==='failed');
-  $('zpmPaid').textContent='Inahitaji finance RPC';
+  $('zpmPaid').textContent=money(financeSummary?.paid_payments_tzs);
   $('zpmPending').textContent=pending.length+' / '+rows.length+' za karibuni';
   $('zpmFailed').textContent=failed.length+' / '+rows.length+' za karibuni';
-  $('zpmSellerNet').textContent='Inahitaji finance RPC';
-  $('zpmCommission').textContent='Inahitaji finance RPC';
+  $('zpmSellerNet').textContent=money(financeSummary?.seller_net_tzs);
+  $('zpmCommission').textContent=money(financeSummary?.commission_tzs);
   const paymentSection=$('zpmTransactions')?.closest('section');
   if(paymentSection&&!paymentSection.querySelector('.zpm-finance-warning')){
    const note=document.createElement('p');note.className='zpm-finance-warning';
-   note.textContent='Takwimu za orodha ni rekodi za karibuni tu (hadi 200). Jumla ya malipo, mgao wa wauzaji na commission zimefungwa mpaka finance RPC itoe jumla kamili kutoka ledger iliyothibitishwa. Hali ya oda “completed/confirmed” peke yake si uthibitisho wa malipo.';
+   note.textContent='Jumla za fedha zinatoka kwenye finance RPC iliyolindwa: malipo yaliyothibitishwa, seller earnings ledger na commission. Jedwali hapa chini linaonyesha rekodi za karibuni tu (hadi 200); hali ya oda “completed/confirmed” peke yake si uthibitisho wa malipo.';
    note.style.cssText='padding:10px 12px;margin:10px 0;border-left:3px solid #d9b66c;background:#d9b66c12;color:var(--muted);font-size:12px;line-height:1.5';
    paymentSection.querySelector('.metrics-grid')?.after(note);
   }
