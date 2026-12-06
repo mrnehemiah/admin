@@ -55,6 +55,14 @@ const sourceSpecs = [
   {
     path: 'supabase/migrations/20261201055000_disable_danger_zone_aal2_gate.sql',
     required: ['public.zune_current_session_valid()', 'public.zune_is_admin()']
+  },
+  {
+    path: 'js/zune-payment-center.js',
+    required: ['zune_admin_payment_finance_summary', 'zune_admin_confirm_cod_collection', 'admin_review_wallet_refund', 'zune_admin_review_dispute', "p_status:'all'", 'readAll']
+  },
+  {
+    path: 'supabase/migrations/20261206160000_enterprise_payment_operations.sql',
+    required: ['zune_cash_collection_confirmations', 'zune_admin_confirm_cod_collection', 'net_collected_tzs', 'zune_admin_review_dispute', 'zune_admin_payment_audit_feed']
   }
 ];
 const forbiddenMfaMarkers = ['getAuthenticatorAssuranceLevel', 'MFA_REQUIRED', 'ensureAal2', 'auth.mfa', 'aal2'];
@@ -83,6 +91,13 @@ for (const spec of sourceSpecs) {
 
 const adminHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const emailTest = fs.readFileSync(path.join(root, 'js/email-test.js'), 'utf8');
+for (const marker of ['zpmCodForm', 'zpmRefunds', 'zpmDisputes', 'zpmProviderRows', 'zpmManualRows', 'zpmExport', 'zpmPagination', 'zpmFeeIndividual', 'zpmFeeStore']) {
+  if (!adminHtml.includes(marker)) {
+    failed += 1;
+    process.stderr.write('Payment operations UI marker missing: ' + marker + '.\\n');
+  }
+}
+
 for (const [name, source] of [['index.html', adminHtml], ['js/email-test.js', emailTest]]) {
   if (source.includes('AAL2')) {
     failed += 1;
