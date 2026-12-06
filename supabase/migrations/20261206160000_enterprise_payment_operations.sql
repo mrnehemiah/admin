@@ -201,6 +201,10 @@ begin
 end;
 $function$;
 
+-- SECURITY DEFINER functions in the exposed public schema must not retain the default PUBLIC EXECUTE grant.
+revoke all on function public.zune_admin_payment_finance_summary(timestamptz,timestamptz) from public, anon;
+grant execute on function public.zune_admin_payment_finance_summary(timestamptz,timestamptz) to authenticated;
+
 create or replace function private.zune_admin_review_dispute(
   p_dispute_id uuid,
   p_decision text,
