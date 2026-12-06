@@ -18,10 +18,16 @@ function render(){
   orderRef(x),x.id,x.buyer_name,x.buyer_phone,x.buyer_email,x.store_name,x.product_summary,x.recipient_name,x.recipient_phone,x.total_price,x.discount_total,x.status,x.payment_status,x.payment_method,x.delivery_address,x.delivery_region,x.delivery_district
  ].some(v=>String(v??'').toLowerCase().includes(q))));
  c().setRows('ordersTableBody',rows,[
-  {html:x=>'<strong>#'+esc(orderRef(x))+'</strong><small>'+esc(x.product_summary||'Bidhaa haijaorodheshwa')+'</small><small class="data-muted">Imeundwa: '+esc(ui().date(x.created_at))+'</small>'},
-  {html:x=>'<strong>'+esc(x.recipient_name||x.buyer_name||'Mteja hajatajwa')+'</strong><small>'+esc(x.recipient_phone||x.buyer_phone||'Simu haipo')+'</small><small>'+esc(x.store_name||'Duka halijatambuliwa')+'</small>'},
-  {html:x=>'<strong>'+money(x.store_order_total??x.total_price??0)+'</strong><small>Bidhaa '+money(x.total_price||0)+' · Delivery '+money(x.order_delivery_share||0)+'</small>'},
-  {html:x=>'<span class="badge-pill">'+esc(statusLabel(x.status))+'</span><small>'+esc(paymentLabel(x.payment_status))+'</small>'},
+  {html:x=>'<strong>#'+esc(orderRef(x))+'</strong><small>'+esc(x.product_summary||'Bidhaa haijaorodheshwa')+'</small><small class="data-muted">ID: '+esc(shortId(x.id))+'</small>'},
+  {html:x=>'<strong>'+esc(x.recipient_name||x.buyer_name||'Mteja hajatajwa')+'</strong><small>'+esc(x.recipient_phone||x.buyer_phone||'Simu haipo')+'</small><small>'+esc(x.buyer_email||'')+'</small>'},
+  {html:x=>'<strong>'+esc(x.store_name||'Duka halijatambuliwa')+'</strong><small>'+esc(x.seller_name||'')+'</small>'},
+  {html:x=>'<strong>'+money(x.store_order_total??x.total_price??0)+'</strong><small>Bidhaa '+money(x.total_price||0)+'</small><small>Delivery '+money(x.order_delivery_share||0)+'</small>'},
+  {html:x=>'<strong>'+money(x.discount_total||0)+'</strong>'},
+  {html:x=>'<span class="badge-pill">'+esc(statusLabel(x.status))+'</span>'},
+  {html:x=>'<strong>'+esc(paymentLabel(x.payment_status))+'</strong><small>'+esc(paymentMethodLabel(x.payment_method))+'</small><small>'+esc(x.payment_reference||'')+'</small>'},
+  {html:x=>'<div class="order-address">'+esc([x.delivery_address,x.delivery_ward,x.delivery_district,x.delivery_region].filter(Boolean).join(', ')||'Anwani haijawekwa')+'</div><small>'+esc(deliveryMethodLabel(x.delivery_method))+' · '+esc(deliveryStatusLabel(x.delivery_status))+'</small>'},
+  {html:x=>'<strong>'+esc(ui().date(x.created_at))+'</strong>'},
+  {html:x=>x.delivery_latitude!=null&&x.delivery_longitude!=null?'<a class="secondary-btn" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(x.delivery_latitude)+'&mlon='+encodeURIComponent(x.delivery_longitude)+'#map=17/'+encodeURIComponent(x.delivery_latitude)+'/'+encodeURIComponent(x.delivery_longitude)+'">Ramani ↗</a>':'<small class="data-muted">Haipo</small>'},
   {html:x=>{const options=allowedTransitions(x).map(s=>'<option value="'+s+'">'+esc(statusLabel(s))+'</option>').join('');return '<div class="order-row-actions"><button class="secondary-btn order-detail-open" type="button" data-order-details="'+esc(x.id)+'">Tazama maelezo</button>'+(options?'<div class="action-row"><select class="field-input" data-order-status="'+esc(x.id)+'" aria-label="Hali mpya ya oda">'+options+'</select><button class="secondary-btn" type="button" data-order-save="'+esc(x.id)+'" '+(busy.has(x.id)?'disabled':'')+'>'+(busy.has(x.id)?'Inahifadhi…':'Hifadhi')+'</button></div>':'<small class="data-muted">Hakuna hatua zaidi</small>')+'</div>';}}
  ],'Hakuna oda zinazolingana na vichujio.');
  c().setText('totalOrders',allOrders.length.toLocaleString());
