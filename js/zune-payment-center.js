@@ -36,10 +36,10 @@ function renderTransactions(rows){
  $('zpmTransactions').innerHTML=shown.length?shown.map(x=>'<tr>'+cell(x.orderLabels.join(', ')||String(x.orderId).slice(0,8))+cell(String(x.buyerId||'').slice(0,8)+'…')+cell(money(x.amount))+cell(x.provider)+cell(x.network)+cell(x.statusLabel)+cell(date(x.date))+'</tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna miamala inayolingana na kichujio.</td></tr>';
  if($('zpmTransactionCount'))$('zpmTransactionCount').textContent='Inaonyesha '+shown.length+' kati ya '+filtered.length+' miamala; data imepaginate kutoka Supabase.';
 }
-function groupTransactions(orders,checkouts,payments,gateway){
+function groupTransactions(orders,checkouts,payments,gateway,codCollections){
  const checkoutMap=new Map(checkouts.map(c=>[c.id,c]));
  const byOrder=new Map();payments.forEach(p=>{if(!byOrder.has(p.order_id))byOrder.set(p.order_id,[]);byOrder.get(p.order_id).push(p);});
- const byCheckout=new Map();gateway.forEach(p=>{if(!byCheckout.has(p.checkout_id))byCheckout.set(p.checkout_id,[]);byCheckout.get(p.checkout_id).push(p);});
+ const byCheckout=new Map();gateway.forEach(p=>{if(!byCheckout.has(p.checkout_id))byCheckout.set(p.checkout_id,[]);byCheckout.get(p.checkout_id).push(p);});\n const codByCheckout=new Map((codCollections||[]).map(c=>[c.checkout_id,c]));
  const groups=new Map();
  orders.forEach(o=>{const k=o.checkout_id||o.id;if(!groups.has(k))groups.set(k,{checkoutId:o.checkout_id,orders:[],createdAt:o.created_at});groups.get(k).orders.push(o);});
  return [...groups.values()].map(g=>{
@@ -57,10 +57,10 @@ function groupTransactions(orders,checkouts,payments,gateway){
   const orderPaid=g.orders.every(o=>isPaid(o.payment_status));
   const status=successful||orderPaid?'paid':failedOnly?'failed':'pending';
   const paidAmount=successfulGateway.length?Number(successfulGateway[0].amount||0):successfulPayments.reduce((n,p)=>n+Number(p.amount||0),0);
-  const amount=status==='paid'&&paidAmount>0?paidAmount:Number(c?.grand_total??g.orders.reduce((n,o)=>n+Number(o.total_price||0),0));
-  const ref=successful?.provider_reference||successful?.transaction_reference||latestGateway?.provider_reference||latestPayment?.transaction_reference||first.payment_reference||'—';
+  const amount=codConfirmation?Number(codConfirmation.amount):status==='paid'&&paidAmount>0?paidAmount:Number(c?.grand_total??g.orders.reduce((n,o)=>n+Number(o.total_price||0),0));
+  const ref=successful?.provider_reference||successful?.transaction_reference||latestGateway?.provider_reference||latestPayment?.transaction_reference||codConfirmation?.collection_reference||first.payment_reference||'—';
   const labels=[...new Set(g.orders.map(o=>o.public_order_id||o.order_number||String(o.id).slice(0,8)))];
-  return {orderId:g.checkoutId||first.id,orderLabels:labels,buyerId:c?.buyer_id||first.buyer_id,amount,provider:method,network:successful?.network_code||latestGateway?.network_code||'—',status,statusLabel:status==='paid'?'Imelipwa (imethibitishwa)':status==='failed'?'Imeshindwa':'Inasubiri uthibitisho',reference:ref,date:successful?.paid_at||successful?.updated_at||latestGateway?.created_at||latestPayment?.updated_at||c?.created_at||g.createdAt};
+  return {orderId:g.checkoutId||first.id,orderLabels:labels,buyerId:c?.buyer_id||first.buyer_id,amount,provider:method,network:successful?.network_code||latestGateway?.network_code||'—',status,statusLabel:status==='paid'?'Imelipwa (imethibitishwa)':status==='failed'?'Imeshindwa':'Inasubiri uthibitisho',reference:ref,date:successful?.paid_at||successful?.updated_at||latestGateway?.created_at||latestPayment?.updated_at||codConfirmation?.confirmed_at||c?.created_at||g.createdAt};
  }).sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
 }
 async function load(){
@@ -82,7 +82,7 @@ async function load(){
    rpc('zune_admin_payment_cod_collections',{p_limit:100}),
    rpc('zune_admin_payment_audit_feed',{p_limit:100})
   ]);
-  const rows=groupTransactions(orders,checkouts,payments,gateway);
+  const codRows=Array.isArray(codResult)?codResult:[];\n  const rows=groupTransactions(orders,checkouts,payments,gateway,codRows);
   const scoped=rows.filter(x=>{const t=new Date(x.date||0).getTime();return t>=new Date(from).getTime()&&t<new Date(to).getTime();});
   $('zpmPaid').textContent=money(finance?.paid_payments_tzs);
   $('zpmPending').textContent=scoped.filter(x=>x.status==='pending').length+' / '+scoped.length;
