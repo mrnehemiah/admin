@@ -85,8 +85,28 @@
  function modal(n){
   document.getElementById('adminNotificationDetail')?.remove();
   const target=n.target_page,canGo=target&&window.ZUNE_ROUTER?.titles?.[target];
+  const payload=[n.data,n.metadata,n.payload].find(v=>v&&typeof v==='object'&&!Array.isArray(v))||{};
+  const labels={
+   order_id:'Namba ya oda',order_number:'Namba ya oda',public_order_id:'Namba ya oda',
+   product_name:'Bidhaa',product_title:'Bidhaa',quantity:'Idadi',total_amount:'Jumla',
+   currency:'Sarafu',store_name:'Duka',seller_name:'Muuzaji',customer_name:'Mteja',
+   payment_method:'Njia ya malipo',payment_status:'Hali ya malipo',delivery_status:'Hali ya delivery',
+   tracking_number:'Namba ya ufuatiliaji',delivery_address:'Anwani ya delivery',
+   transaction_id:'Namba ya muamala',reference:'Rejea',reason:'Sababu',description:'Maelezo',
+   driver_name:'Dereva',application_id:'Namba ya ombi',status:'Hali',amount:'Kiasi'
+  };
+  const hidden=new Set(['id','user_id','seller_id','driver_id','product_id','store_id','order_id','checkout_id','actions','action_url','target_page']);
+  const details=Object.entries(payload).filter(([k,v])=>!hidden.has(k)&&v!==null&&v!==undefined&&v!==''&&typeof v!=='object')
+   .map(([k,v])=>'<div class="notification-detail-row"><span>'+esc(labels[k]||k.replace(/_/g,' '))+'</span><strong>'+esc(v)+'</strong></div>').join('');
   const host=document.createElement('div');host.id='adminNotificationDetail';host.className='notification-modal-backdrop';
-  host.innerHTML=`<div class="notification-modal" role="dialog" aria-modal="true" aria-labelledby="adminNotificationDetailTitle"><span class="notification-eyebrow">${esc(priorityLabel(n.priority))} · ${esc(eventLabel(n.event_type))}</span><h3 id="adminNotificationDetailTitle">${esc(n.title||'Taarifa ya ZUNE')}</h3><p>${esc(n.message||'Hakuna maelezo ya ziada.')}</p><small>${esc(date(n.created_at))} · Chanzo: ${esc(n.entity_table||n.source_table||'Mfumo')}</small><div class="notification-modal-actions"><button class="secondary-btn" id="closeAdminNotificationDetail" type="button">Funga</button>${canGo?'<button class="primary-btn" id="goAdminNotificationTarget" type="button">Fungua sehemu husika ↗</button>':''}</div></div>`;
+  host.innerHTML=`<div class="notification-modal" role="dialog" aria-modal="true" aria-labelledby="adminNotificationDetailTitle">
+   <span class="notification-eyebrow">${esc(priorityLabel(n.priority))} · ${esc(eventLabel(n.event_type))}</span>
+   <h3 id="adminNotificationDetailTitle">${esc(n.title||'Taarifa ya ZUNE')}</h3>
+   <p class="notification-modal-message">${esc(n.message||'Hakuna maelezo ya ziada.')}</p>
+   ${details?'<section class="notification-modal-details" aria-label="Maelezo ya ziada"><h4>Maelezo ya ziada</h4>'+details+'</section>':''}
+   <small>${esc(date(n.created_at))} · Chanzo: ${esc(n.entity_table||n.source_table||'Mfumo')}</small>
+   <div class="notification-modal-actions"><button class="secondary-btn" id="closeAdminNotificationDetail" type="button">Funga</button>${canGo?'<button class="primary-btn" id="goAdminNotificationTarget" type="button">Fungua sehemu husika ↗</button>':''}</div>
+  </div>`;
   document.body.appendChild(host);
   host.addEventListener('click',e=>{if(e.target===host)host.remove();});
   host.querySelector('#closeAdminNotificationDetail')?.addEventListener('click',()=>host.remove());
