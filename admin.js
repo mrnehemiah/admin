@@ -62,18 +62,6 @@
  }
  function bindActions(){
   document.getElementById('refreshHealthChecksBtn')?.addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Inapima…';try{await runSystemHealthChecks();ui().toast('Health checks zimekamilika.','success');}catch(err){ui().toast('Health checks zimeshindwa: '+err.message,'error');}finally{b.disabled=false;b.textContent='Run Health Checks';}});
-  const globalSearch=document.getElementById('globalSearch');
-  const runGlobalSearch=()=>{
-   const q=globalSearch?.value.trim();if(!q){globalSearch?.focus();return;}
-   const page=/order|oda|malipo|payment|transaction/i.test(q)?'orders':/seller|duka|store/i.test(q)?'sellers':/product|bidhaa|inventory|stock/i.test(q)?'products':/driver|dereva|delivery|usafirishaji/i.test(q)?'driver-list':/user|buyer|mtumiaji|customer/i.test(q)?'users':'users';
-   window.ZUNE_ROUTER?.show(page);
-   const section=document.querySelector(`[data-section="${page}"]`);
-   const target=section?.querySelector('input.table-search, input[type="search"], input[placeholder*="Tafuta"], input[placeholder*="Search"]');
-   if(target){target.value=q;target.dispatchEvent(new Event('input',{bubbles:true}));target.focus();}
-   else{ui()?.toast('Ukurasa umefunguliwa. Tumia kisanduku cha utafutaji cha ukurasa huo kutafuta taarifa.','info');}
-  };
-  globalSearch?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runGlobalSearch();}});
-  document.getElementById('globalSearchBtn')?.addEventListener('click',runGlobalSearch);
   document.getElementById('addSellerBtn')?.addEventListener('click',async()=>{
    const btn=document.getElementById('addSellerBtn');if(btn?.disabled)return;
    const original=btn?.textContent;if(btn){btn.disabled=true;btn.textContent='Inatafuta Buyer...';}

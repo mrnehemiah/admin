@@ -246,3 +246,22 @@ table{max-width:100%}
  .main-content,.content,.page-content,.admin-content{padding-left:10px!important;padding-right:10px!important}
  h1{overflow-wrap:anywhere}
 }
+
+
+/* Admin-wide database search */
+.topbar-actions{position:relative}
+.global-search-results{position:absolute;top:calc(100% + 10px);right:0;width:min(560px,calc(100vw - 28px));max-height:min(72vh,680px);overflow:auto;z-index:120;background:#0d2821;border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 70px #0009;padding:12px}
+.global-search-results[hidden]{display:none}
+.global-search-results .gs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 4px 10px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+.global-search-results .gs-group{padding-top:10px}
+.global-search-results .gs-group-title{display:flex;align-items:center;justify-content:space-between;padding:4px 5px 7px;color:var(--gold-2);font-size:10px;font-weight:800;letter-spacing:.35px}
+.global-search-results .gs-item{display:block;width:100%;text-align:left;border:1px solid transparent;border-radius:10px;background:#ffffff05;color:var(--text);padding:10px;margin:4px 0;cursor:pointer}
+.global-search-results .gs-item:hover,.global-search-results .gs-item:focus{outline:none;border-color:#d9b66c55;background:#d9b66c12}
+.global-search-results .gs-item strong{display:block;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.global-search-results .gs-item small{display:block;margin-top:4px;color:var(--muted);font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.global-search-results .gs-meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:#a7b9ae;font-size:9px}
+.global-search-results .gs-status{color:var(--gold-2)}
+.global-search-results .gs-empty,.global-search-results .gs-error{padding:22px 10px;text-align:center;color:var(--muted);font-size:11px;line-height:1.7}
+.global-search-results .gs-more{display:block;width:100%;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:#d9b66c12;color:var(--gold-2);padding:10px;font-size:10px;font-weight:800}
+.global-search-results .gs-more:disabled{opacity:.55;cursor:wait}
+@media(max-width:760px){.global-search-results{position:fixed;top:calc(env(safe-area-inset-top,0px) + 72px);left:12px;right:12px;width:auto;max-height:calc(100dvh - 100px)}}
