@@ -8,6 +8,16 @@ const statuses={pending:'Inasubiri',processing:'Inachakatwa',paid:'Imelipwa',rej
 let deliveries=[],drivers=[],payments=[],active=null,busy=false,driverRate=0.03;
 const driverCommission=fee=>Math.round(Number(fee||0)*driverRate*100)/100;
 function toast(m,t='success'){window.ZUNE_LAYOUT?.toast?window.ZUNE_LAYOUT.toast(m,t):window.alert(m)}
+async function fetchAll(makeQuery,pageSize=500){
+ const out=[];
+ for(let offset=0;;offset+=pageSize){
+  const {data,error}=await makeQuery().range(offset,offset+pageSize-1);
+  if(error)throw error;
+  const page=data||[];out.push(...page);
+  if(page.length<pageSize)break;
+ }
+ return out;
+}
 function pill(s){return '<span class="badge-pill '+(s==='paid'?'success':s==='rejected'?'danger':'warning')+'">'+esc(statuses[s]||s||'—')+'</span>'}
 function render(){
  const held=deliveries.filter(d=>d.payout_status==='on_hold_dispute').reduce((a,d)=>a+Math.max(0,Number(d.driver_payout_amount||0)-Number(payments.find(x=>x.delivery_id===d.id)?.deduction||0)),0);
@@ -33,16 +43,16 @@ async function load(){
   if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
   const client=db();if(!client)throw new Error('Supabase haijaunganishwa.');
   const [a,b,c,r]=await Promise.all([
-   client.from('order_deliveries').select('id,assigned_driver_id,status,delivery_fee,driver_payout_amount,payout_status,buyer_confirmed_at,created_at').eq('status','completed').not('assigned_driver_id','is',null).not('buyer_confirmed_at','is',null).order('created_at',{ascending:false}).limit(250),
-   client.from('zune_driver_payment_records').select('id,driver_id,delivery_id,amount,deduction,net_amount,payment_method,payment_phone,transaction_reference,status,admin_note,created_at,paid_at').order('created_at',{ascending:false}).limit(250),
-   client.from('delivery_driver_profiles').select('user_id,full_name,phone_number,status').limit(500),
+   fetchAll(()=>client.from('order_deliveries').select('id,assigned_driver_id,status,delivery_fee,driver_payout_amount,payout_status,buyer_confirmed_at,created_at').eq('status','completed').not('assigned_driver_id','is',null).not('buyer_confirmed_at','is',null).order('created_at',{ascending:false})),
+   fetchAll(()=>client.from('zune_driver_payment_records').select('id,driver_id,delivery_id,amount,deduction,net_amount,payment_method,payment_phone,transaction_reference,status,admin_note,created_at,paid_at').order('created_at',{ascending:false})),
+   fetchAll(()=>client.from('delivery_driver_profiles').select('user_id,full_name,phone_number,status')),
    client.from('commission_rules').select('scope,scope_id,rate,is_active,effective_from,effective_until').eq('scope','driver').is('scope_id',null).eq('is_active',true).lte('effective_from',new Date().toISOString()).order('effective_from',{ascending:false}).limit(10)
   ]);
-  if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;if(r.error)throw r.error;
+  if(r.error)throw r.error;
   const activeRate=(r.data||[]).find(x=>!x.effective_until||new Date(x.effective_until).getTime()>Date.now());
   driverRate=activeRate?Number(activeRate.rate):0.03;
   const rateLabel=$('zdpDriverRate');if(rateLabel)rateLabel.textContent=(driverRate*100).toFixed(2)+'%';
-  deliveries=a.data||[];payments=b.data||[];drivers=c.data||[];render();$('zdpNotice').hidden=true;
+  deliveries=a;payments=b;drivers=c;render();$('zdpNotice').hidden=true;
  }catch(e){console.error(e);$('zdpNotice').hidden=false;$('zdpNotice').textContent='Imeshindikana kupakia taarifa: '+(e.message||e);$('zdpDeliveryRows').innerHTML='<tr><td colspan="10">'+esc(e.message||e)+'</td></tr>'}
  finally{busy=false;if(btn){btn.disabled=false;btn.innerHTML='<i data-lucide="refresh-cw" aria-hidden="true"></i><span>Refresh</span>';if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}})}}
 }
