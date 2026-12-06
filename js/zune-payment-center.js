@@ -140,6 +140,39 @@ async function load(){
  }catch(e){console.error('ZUNE payment center',e);['zpmTransactions','zpmAllocations','zpmEvents','zpmRefunds','zpmDisputes','zpmCodRows','zpmAuditRows','zpmManualRows'].forEach((id,i)=>empty(id,[7,7,6,7,7,6,5,7][i],'Imeshindikana kupakia: '+(e.message||'Unknown error')));toast('Payment Center: '+(e.message||'Imeshindikana kupakia'),true);}
  finally{if(btn){btn.disabled=false;btn.textContent='↻ Refresh';}}
 }
+function renderMethodReadiness(networks){
+ const host=$('zpmMethodReadiness');if(!host)return;
+ const rows=Array.isArray(networks)?networks:[];
+ const methods=[
+  {code:'MPESA',name:'M-Pesa',kind:'Mobile money'},
+  {code:'AIRTEL_MONEY',name:'Airtel Money',kind:'Mobile money'},
+  {code:'MIXX_BY_YAS',name:'Mixx by Yas',kind:'Mobile money'},
+  {code:'HALOPESA',name:'HaloPesa',kind:'Mobile money'},
+  {code:'BANK',name:'Bank Transfer',kind:'Bank transfer'},
+  {code:'VISA_MASTERCARD',name:'Visa / Mastercard',kind:'Card gateway'},
+  {code:'COD',name:'Cash on Delivery',kind:'Admin collection workflow'},
+  {code:'MANUAL',name:'Manual Payment',kind:'Admin verification workflow'}
+ ];
+ host.replaceChildren();
+ methods.forEach(method=>{
+  const item=rows.find(x=>x.code===method.code);
+  let state='Workflow available',detail='Inasimamiwa kupitia sehemu yake ya Payments.';
+  if(method.code==='COD'||method.code==='MANUAL'){}
+  else if(method.code==='VISA_MASTERCARD'){state='API integration required';detail='Haijaunganishwa na card processor; usiwashe kama live gateway.';}
+  else if(!item){state='Configuration missing';detail='Provider record haijarudishwa na Admin API.';}
+  else{
+   const ready=item.is_enabled===true&&item.number_status==='available'&&item.merchant_status==='approved';
+   state=ready?'Configured (awaiting live API test)':item.merchant_status==='rejected'?'Merchant application rejected':item.merchant_status==='submitted'?'Merchant approval pending':item.number_status!=='available'?'Receiving account missing':'Not activated';
+   detail='Number: '+(item.number_status||'unknown')+' · Merchant: '+(item.merchant_status||'unknown')+' · Enabled: '+(item.is_enabled?'Yes':'No')+'. API collection/disbursement haijathibitishwa.';
+  }
+  const card=document.createElement('article');card.className='zpm-method-card';
+  const title=document.createElement('strong');title.textContent=method.name;
+  const kind=document.createElement('small');kind.textContent=method.kind;
+  const status=document.createElement('span');status.className='zpm-method-state';status.textContent=state;
+  const note=document.createElement('p');note.textContent=detail;
+  card.append(title,kind,status,note);host.appendChild(card);
+ });
+}
 async function loadProviderSettings(){
  const host=$('zpmProviderStatus');if(!host)return;
  try{
@@ -148,6 +181,7 @@ async function loadProviderSettings(){
   const result=data?.result??data;
   const networks=result?.networks||result?.payment_networks||[];
   const settings=result?.settings||{};
+  renderMethodReadiness(networks);
   if($('zpmFeeIndividual'))$('zpmFeeIndividual').value=Number(settings.individual_verification_fee_tzs||0);
   if($('zpmFeeStore'))$('zpmFeeStore').value=Number(settings.store_verification_fee_tzs||0);
   if($('zpmPaymentSettings'))$('zpmPaymentSettings').textContent='Payment mode: '+String(settings.payment_mode||'—')+' · Auto API: '+(settings.auto_api_enabled===true?'Enabled':'Disabled')+' · Expiry: '+String(settings.payment_expiry_minutes||'—')+' minutes. Auto API remains off until provider credentials and vendor integration are validated.';
