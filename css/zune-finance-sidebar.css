@@ -197,3 +197,10 @@ body.finance-mode #driverPaymentsAdmin #refreshDriverPayments svg{
 }
 body.finance-mode #driverPaymentsAdmin button[data-driver-payout] span,
 body.finance-mode #driverPaymentsAdmin #refreshDriverPayments span{white-space:nowrap}
+
+/* Seller payout workspace */
+.zpm-seller-payout-workspace .zpm-payout-subsection{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.zpm-seller-payout-workspace h4{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:800 13px Manrope;color:var(--text)}
+.zpm-seller-payout-workspace h4 svg{width:17px;height:17px;color:var(--gold-2)}
+.zpm-payout-actions{min-width:230px;white-space:nowrap}
+.zpm-payout-actions button{margin:2px}
