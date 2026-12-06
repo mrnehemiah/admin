@@ -136,8 +136,8 @@
   $('adminNotificationDetail')?.remove();
   const target=n.target_page,canGo=target&&window.ZUNE_ROUTER?.titles?.[target];
   const payload=[n.metadata,n.data,n.payload].find(v=>v&&typeof v==='object'&&!Array.isArray(v))||{};
-  const detailEntries=flatten(payload).filter(([key])=>!hiddenFields.has(key.toLowerCase()));
-  const details=detailEntries.map(([key,value])=>`<div class="notification-detail-row"><span>${esc(fieldLabels[key]||key.replace(/_/g,' '))}</span><strong>${esc(value)}</strong></div>`).join('');
+  const detailEntries=flatten(payload).filter(([key])=>!hiddenFields.has(key.split(' · ').pop().toLowerCase()));
+  const details=detailEntries.map(([key,value])=>{const leaf=key.split(' · ').pop();return `<div class="notification-detail-row"><span>${esc(fieldLabels[leaf]||key.replace(/_/g,' '))}</span><strong>${esc(value)}</strong></div>`;}).join('');
   const host=document.createElement('div');host.id='adminNotificationDetail';host.className='notification-modal-backdrop';
   host.innerHTML=`<div class="notification-modal" role="dialog" aria-modal="true" aria-labelledby="adminNotificationDetailTitle">
    <span class="notification-eyebrow">${esc(categoryLabel(categoryOf(n)))} · ${esc(priorityLabel(n.priority))}</span>
