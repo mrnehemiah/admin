@@ -3,6 +3,6 @@
   "version": "3.0.0",
   "private": true,
   "scripts": {
-    "check": "node tests/static-check.js && node tests/admin-mfa-policy.test.mjs && node tests/admin-enterprise-modules.test.mjs && node tests/admin-executive-intelligence.test.mjs && node tests/marketplace-intelligence.test.mjs && node tests/seller-store-intelligence.test.mjs && node tests/product-intelligence.test.mjs && node tests/orders-delivery-intelligence.test.mjs && node tests/payments-wallet-intelligence.test.mjs && node tests/fraud-risk-intelligence.test.mjs"
+    "check": "node tests/static-check.js && node tests/admin-mfa-policy.test.mjs && node tests/admin-enterprise-modules.test.mjs && node tests/admin-executive-intelligence.test.mjs && node tests/marketplace-intelligence.test.mjs && node tests/seller-store-intelligence.test.mjs && node tests/product-intelligence.test.mjs && node tests/orders-delivery-intelligence.test.mjs && node tests/payments-wallet-intelligence.test.mjs && node tests/fraud-risk-intelligence.test.mjs && node tests/notifications-intelligence.test.mjs"
   }
 }
