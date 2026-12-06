@@ -38,7 +38,7 @@ async function load(){
  if(loading)return;loading=true;const button=$('inventoryRefresh');if(button){button.disabled=true;button.textContent='Loading…'}
  try{
   if(window.ZUNE_AUTH_READY){const profile=await window.ZUNE_AUTH_READY;if(!profile)throw new Error('Admin session is not verified.')}
-  const raw=await core().rows('products',5000,'created_at');products=raw||[];
+  const pageSize=1000;let from=0,all=[];for(let page=0;page<50;page++){const {data,error}=await core().db().from('products').select('*').order('created_at',{ascending:false}).range(from,from+pageSize-1);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<pageSize)break;from+=pageSize}products=all;
   const ids=[...new Set(products.map(p=>p.vendor_id).filter(Boolean))];profiles.clear();stores.clear();
   for(let i=0;i<ids.length;i+=300){const batch=ids.slice(i,i+300);const [pr,sr]=await Promise.all([
    core().db().from('profiles').select('id,full_name,email').in('id',batch),
