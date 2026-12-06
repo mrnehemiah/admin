@@ -31,7 +31,7 @@ function render(){
  const total=Object.values(state.data).reduce((n,x)=>n+x.rows.length,0);
  $('ercTotal').textContent=total.toLocaleString('en-TZ');
  $('ercSources').textContent=specs.filter(s=>state.data[s.key]).length.toString();
- $('ercWindow').textContent=state.range==='all'?'Tangu mwanzo':'Siku '+(state.range==='7d'?'7':'30')+' zilizopita';
+ const periodLabel=state.range==='all'?'Tangu mwanzo':'Siku '+(state.range==='7d'?'7':'30')+' zilizopita';$('ercWindowLabel').textContent=periodLabel;$('ercWindowKpi').textContent=periodLabel;
  $('ercUpdated').textContent='Generated: '+date(new Date().toISOString());
  const host=$('ercTable');host.replaceChildren();
  specs.forEach(s=>{
