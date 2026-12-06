@@ -11,5 +11,5 @@ test('Customer and Support Intelligence exposes verified aggregate measures',()=
 test('Customer and Support Intelligence avoids private fields and writes',()=>{
  for(const field of ['email','phone_number','message,admin_reply'])assert.ok(!js.includes(field));
  for(const method of ['.insert(','.update(','.delete(','.upsert(','.rpc('])assert.ok(!js.includes(method));
- assert.ok(js.includes('authorize(client)'));
+ assert.ok(js.includes('admin(client)'));
 });
