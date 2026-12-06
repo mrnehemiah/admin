@@ -599,7 +599,27 @@
 
       <section class="page-section" id="system-healthPage" data-section="system-health"><div class="section-intro"><div><h2>System Health</h2><p>Ufuatiliaji wa huduma muhimu za marketplace.</p></div><button class="secondary-btn" id="refreshHealthChecksBtn" type="button">Run Health Checks</button></div><div class="security-cards"><article class="panel"><h3>Supabase</h3><p id="supabaseHealth">Inasubiri connection check...</p></article><article class="panel"><h3>Authentication</h3><p id="authHealth">Inasubiri status...</p></article><article class="panel"><h3>Marketplace Services</h3><p id="serviceHealth">Inasubiri status...</p></article></div></section>
 
-      <section class="page-section" id="databasePage" data-section="database"><div class="section-intro"><div><h2>Database Monitoring</h2><p>Ufuatiliaji wa database, data integrity na errors.</p></div></div><div class="panel"><div class="notice-box">Database metrics na health checks zitaonyeshwa hapa baada ya kuunganishwa na monitoring endpoint salama. Usionyeshe service_role key kwenye browser.</div><div class="table-wrap"><table><thead><tr><th>Check</th><th>Result</th><th>Last checked</th><th>Status</th></tr></thead><tbody id="databaseHealthBody"><tr><td colspan="4" class="empty-state">Inasubiri database checks...</td></tr></tbody></table></div></div></section>
+      <section class="page-section" id="databasePage" data-section="database">
+ <div class="section-intro"><div><h2>Database Monitoring</h2><p>Vipimo halisi vya usalama wa database na historia ya health checks.</p></div><button class="secondary-btn" id="refreshDatabaseMonitoringBtn" type="button">↻ Kagua Database</button></div>
+ <div class="notice-box" id="databaseMonitoringNotice" role="status" aria-live="polite">Inasubiri Admin-only database monitoring RPC…</div>
+ <div class="security-cards database-monitoring-cards">
+  <article class="panel"><h3>Data API Status</h3><p id="dbMonitorConnectionStatus">Inasubiri…</p></article>
+  <article class="panel"><h3>Response Time</h3><p id="dbMonitorLatency">—</p></article>
+  <article class="panel"><h3>Public Tables</h3><p id="dbMonitorTablesTotal">—</p></article>
+  <article class="panel"><h3>RLS Disabled</h3><p id="dbMonitorRlsDisabled">—</p></article>
+  <article class="panel"><h3>RLS Without Policies</h3><p id="dbMonitorRlsNoPolicy">—</p></article>
+  <article class="panel"><h3>Unreviewed Anon RPCs</h3><p id="dbMonitorAnonDefiner">—</p></article>
+  <article class="panel"><h3>Authenticated Definer RPCs</h3><p id="dbMonitorAuthDefiner">—</p></article>
+  <article class="panel"><h3>Operational Risk</h3><p id="dbMonitorRisk">—</p></article>
+  <article class="panel"><h3>Latest Backup Log</h3><p id="dbMonitorBackup">—</p></article>
+ </div>
+ <div class="panel" style="margin-top:14px">
+  <div class="panel-heading"><div><h3>Metrics za Provider</h3><p>Vipimo vinavyohitaji Supabase platform metrics API.</p></div></div>
+  <div class="security-cards"><article><h3>Database Size</h3><p id="dbMonitorSize">Haipatikani</p></article><article><h3>Active Connections</h3><p id="dbMonitorConnections">Haipatikani</p></article><article><h3>Storage Usage</h3><p id="dbMonitorStorage">Haipatikani</p></article></div>
+  <p class="muted" id="databaseLastUpdated">Last updated: —</p>
+ </div>
+ <div class="panel" style="margin-top:14px"><div class="panel-heading"><div><h3>Health Check History</h3><p>Matokeo yaliyohifadhiwa na Admin-only health-check RPC.</p></div></div><div class="table-wrap"><table><thead><tr><th>Check</th><th>Status</th><th>Latency</th><th>Last Checked</th><th>Details</th></tr></thead><tbody id="databaseHealthBody"><tr><td colspan="5" class="empty-state">Inasubiri database checks...</td></tr></tbody></table></div></div>
+</section>
 
       <section class="page-section" id="backupPage" data-section="backup"><div class="section-intro"><div><h2>Backup & Recovery</h2><p>Mpango wa backup, restore testing na data retention.</p></div></div><div class="panel"><div class="notice-box">Backup halisi inapaswa kuendeshwa server-side kupitia Supabase/database backup. HTML hii haitengenezi backup ya database yenyewe.</div><div class="table-wrap"><table><thead><tr><th>Backup</th><th>Type</th><th>Created</th><th>Result</th><th>Action</th></tr></thead><tbody id="backupHistoryBody"><tr><td colspan="5" class="empty-state">Inasubiri backup history...</td></tr></tbody></table></div></div></section>
 
@@ -739,7 +759,7 @@
 <script src="js/template-manager.js?v=2"></script>
 <script src="js/supabase-management.js"></script>
 <script src="js/admin-announcements.js?v=20261119-1"></script>
-<script src="admin.js?v=phase5-production-readiness-20261128-6"></script>
+<script src="admin.js?v=20261206-database-monitoring-live-1"></script>
 <script src="js/global-search.js?v=20261206-global-search-1"></script>
 <script src="js/premium-v2.js"></script>\n<script src="js/navigation-icons.js?v=1"></script>
 </body>
