@@ -44,9 +44,9 @@
       holder.appendChild(node);
     });
     var bottom = {dashboard:"house",orders:"shopping-bag",sellers:"store",payments:"credit-card"};
-    document.querySelectorAll(".bottom-nav [data-page], .bottom-nav [data-bottom-more]").forEach(function (link) {
+    document.querySelectorAll(".bottom-nav [data-page], .bottom-nav #bottomMoreBtn").forEach(function (link) {
       var holder = link.querySelector("span");
-      var name = link.hasAttribute("data-bottom-more") ? "menu" : (bottom[link.getAttribute("data-page")] || "circle-help");
+      var name = link.id === "bottomMoreBtn" ? "menu" : (bottom[link.getAttribute("data-page")] || "circle-help");
       if (!holder) return;
       holder.replaceChildren();
       var node = document.createElement("i");
