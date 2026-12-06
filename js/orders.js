@@ -82,7 +82,7 @@ function openDetails(id){
  const modal=document.getElementById('orderDetailModal'),content=document.getElementById('orderDetailContent');
  const items=Array.isArray(o._items)?o._items:[];
  const productRows=items.length?items.map(it=>'<div class="order-detail-item"><div><strong>'+esc(it.product_name||'Bidhaa')+'</strong><small>SKU: '+esc(it.variant_sku||'—')+' · Tofauti: '+esc(it.variant_label||'Hakuna')+'</small></div><strong>× '+esc(it.quantity||1)+'</strong></div>').join(''):'<p class="data-muted">Maelezo ya bidhaa hayakupatikana kwenye order_items.</p>';
- const address=[o.delivery_address,o.delivery_ward,o.delivery_district,o.delivery_region,o.delivery_country].filter(Boolean).join(', ')||'Anwani haijawekwa';
+ const address=[...new Set([o.delivery_address,o.delivery_ward,o.delivery_district,o.delivery_region,o.delivery_country].map(v=>String(v||'').trim()).filter(Boolean))].join(', ')||'Anwani haijawekwa';
  const map=o.delivery_latitude!=null&&o.delivery_longitude!=null?'<a class="secondary-btn order-detail-map" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(o.delivery_latitude)+'&mlon='+encodeURIComponent(o.delivery_longitude)+'#map=17/'+encodeURIComponent(o.delivery_latitude)+'/'+encodeURIComponent(o.delivery_longitude)+'">Fungua eneo kwenye ramani ↗</a>':'';
  document.getElementById('orderDetailTitle').textContent='Oda #'+orderRef(o);
  document.getElementById('orderDetailSubtitle').textContent='Rejea ya mfumo: '+o.id;
@@ -91,8 +91,8 @@ function openDetails(id){
  '<section class="order-detail-section"><h3>BIDHAA ZILIZOAGIZWA</h3><div class="order-detail-items">'+productRows+'</div></section>'+
  detailSection('TAARIFA ZA MTEJA',[['Jina la mnunuzi',o.buyer_name],['Jina la mpokeaji',o.recipient_name],['Simu ya mpokeaji',o.recipient_phone||o.buyer_phone],['Barua pepe',o.buyer_email],['Buyer ID',o.buyer_id]])+
  detailSection('SELLER NA DUKA',[['Jina la duka',o.store_name],['Jina la seller',o.seller_name],['Seller ID',items[0]?.seller_id||'—'],['Product ID',o.product_id]])+
- detailSection('MALIPO NA GHARAMA',[['Hali ya malipo',paymentLabel(o.payment_status)],['Njia ya malipo',o.payment_method],['Payment reference',o.payment_reference],['Thamani ya bidhaa',money(o.total_price)],['Punguzo lililogawiwa',money(o.discount_total)],['Delivery fee iliyogawiwa',money(o.order_delivery_share)],['Jumla ya oda ya duka',money(o.store_order_total)],['Jumla ya checkout',money(o.checkout_total)]])+
- detailSection('ANWANI NA USAFIRISHAJI',[['Njia ya delivery',o.delivery_method],['Muda wa delivery',o.delivery_time],['Anwani kamili',address],['Latitude',o.delivery_latitude],['Longitude',o.delivery_longitude]])+
+ detailSection('MALIPO NA GHARAMA',[['Hali ya malipo',paymentLabel(o.payment_status)],['Njia ya malipo',paymentMethodLabel(o.payment_method)],['Payment reference',o.payment_reference],['Thamani ya bidhaa',money(o.total_price)],['Punguzo lililogawiwa',money(o.discount_total)],['Delivery fee iliyogawiwa',money(o.order_delivery_share)],['Jumla ya oda ya duka',money(o.store_order_total)],['Jumla ya checkout',money(o.checkout_total)]])+
+ detailSection('ANWANI NA USAFIRISHAJI',[['Njia ya delivery',deliveryMethodLabel(o.delivery_method)],['Muda wa delivery',o.delivery_time],['Anwani kamili',address],['Latitude',o.delivery_latitude],['Longitude',o.delivery_longitude]])+
  map+
  '<div class="notice-box">Usalama: kubadilisha hali ya oda bado kumesitishwa hadi RPC ya server-side ithibitishe ruhusa ya Admin, hatua inayoruhusiwa, marejesho ya stock na audit log ndani ya transaction. Maelezo haya ni ya kusoma tu.</div>';
  modal.hidden=false;modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
