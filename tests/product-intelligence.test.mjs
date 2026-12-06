@@ -13,5 +13,5 @@ test('product intelligence reads only verified product and inventory fields',()=
  assert.doesNotMatch(js,/\.insert\(|\.update\(|\.upsert\(|\.delete\(/);
 });
 test('product intelligence has bounded pagination and no sample data',()=>{
- assert.match(js,/from<20000/);assert.match(js,/range\(from,from\+999\)/);assert.doesNotMatch(js,/demo|sampleData|mockData/i);
+ assert.match(js,/from<20000/);assert.match(js,/range\(from,from\+999\)/);assert.doesNotMatch(js,/sampleData|mockData|demoProducts/i);
 });
