@@ -61,6 +61,15 @@ Deno.serve(async (req) => {
       return response({ error: "Invalid login session." }, 401);
     }
 
+    const userClient = createClient(supabaseUrl, publishableKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: sessionValid, error: sessionValidityError } = await userClient.rpc("zune_current_session_valid");
+    if (sessionValidityError || sessionValid !== true) {
+      return response({ error: "Admin session is no longer valid. Sign in again." }, 401);
+    }
+
     const { data: adminProfile, error: adminProfileError } = await adminClient
       .from("profiles")
       .select("role, account_status, removed_at")
