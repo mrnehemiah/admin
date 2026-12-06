@@ -1,0 +1,35 @@
+/* Independent ZUNE Finance workspace */
+body.finance-mode .sidebar,body.finance-mode .bottom-nav{display:none!important}
+body.finance-mode .main-area{margin-left:0}
+body.finance-mode .menu-toggle{display:none!important}
+body.finance-mode .welcome-row{display:none!important}
+body.finance-mode .content-area{max-width:1800px;padding:18px 24px 30px}
+body.finance-mode #paymentsPage{display:block}
+body.finance-mode .zune-finance-menu{display:none!important}
+.zune-finance-workspace{display:grid;grid-template-columns:238px minmax(0,1fr);gap:18px;align-items:start;margin-top:16px}
+.zune-finance-sidebar{position:sticky;top:100px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 118px);overflow:auto;padding:14px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(165deg,#102c24,#091f19);box-shadow:0 14px 38px #0003}
+.zune-finance-brand{display:flex;align-items:center;gap:10px;padding:4px 4px 13px;border-bottom:1px solid var(--line)}
+.zune-finance-brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#f0d99c,#b78a3d);color:#10241c;font:800 20px Manrope}
+.zune-finance-brand strong{display:block;font:800 12px Manrope;letter-spacing:1px}
+.zune-finance-brand small{display:block;margin-top:3px;color:var(--muted);font-size:9px}
+.zune-finance-exit{display:flex;align-items:center;gap:9px;padding:10px 11px;border:1px solid #ffffff14;border-radius:10px;color:#d7c28e;font-size:10px;font-weight:800;text-decoration:none;background:#ffffff05}
+.zune-finance-nav{display:grid;gap:4px}
+.zune-finance-nav button{display:flex;align-items:center;gap:10px;width:100%;min-height:39px;padding:9px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#aebfb5;text-align:left;font-size:10px;font-weight:700;cursor:pointer}
+.zune-finance-nav button:hover,.zune-finance-nav button:focus-visible{background:#ffffff09;color:var(--text);outline:none}
+.zune-finance-nav button[aria-current="page"]{border-color:#d9b66c45;background:#d9b66c15;color:var(--gold-2);box-shadow:inset 2px 0 var(--gold)}
+.zune-finance-nav .zfn-icon{display:grid;place-items:center;flex:none;width:25px;height:25px;border-radius:8px;background:#d9b66c13;color:var(--gold-2);font-size:14px}
+.zune-finance-nav .zfn-count{margin-left:auto;color:var(--muted);font-size:9px}
+.zune-finance-content{min-width:0}
+.zune-finance-view{display:none;min-width:0}
+.zune-finance-view.active{display:block}
+.zune-finance-view>.panel,.zune-finance-view>section.panel{margin:0 0 14px}
+.zune-finance-view .metrics-grid{margin:0}
+.zune-finance-view .panel-heading{flex-wrap:wrap}
+.zune-finance-view .toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:end}
+.zune-finance-view .toolbar label{display:grid;gap:5px;font-size:10px;color:var(--muted)}
+.zune-finance-view .table-wrap{max-width:100%;overflow:auto}
+.zune-finance-view .notice-box{margin-bottom:12px}
+.zune-finance-sidebar:focus-within{outline:1px solid #d9b66c35}
+@media(max-width:900px){body.finance-mode .content-area{padding:14px 12px 24px}.zune-finance-workspace{grid-template-columns:190px minmax(0,1fr);gap:10px}.zune-finance-sidebar{padding:10px;top:88px}.zune-finance-nav button{font-size:9px;padding:8px 7px;gap:7px}.zune-finance-brand strong{font-size:10px}}
+@media(max-width:620px){.zune-finance-workspace{grid-template-columns:145px minmax(0,1fr);gap:8px}.zune-finance-sidebar{padding:7px;top:84px;border-radius:12px}.zune-finance-nav button{font-size:8px;line-height:1.3;padding:7px 5px;min-height:36px}.zune-finance-nav .zfn-icon{width:21px;height:21px;font-size:12px}.zune-finance-brand{gap:6px}.zune-finance-brand-mark{width:28px;height:28px;font-size:16px}.zune-finance-brand small{font-size:7px}.zune-finance-exit{font-size:8px;padding:8px 6px}.zune-finance-view .panel{padding:12px}.zune-finance-view .toolbar>*{min-width:0;max-width:100%}.zune-finance-view .metrics-grid{grid-template-columns:1fr 1fr}.zune-finance-view .metric-card{padding:11px}.zune-finance-view .metric-card>strong{font-size:16px}}
+@media(max-width:370px){.zune-finance-workspace{grid-template-columns:128px minmax(0,1fr)}.zune-finance-nav button{font-size:7px}.zune-finance-brand strong{font-size:9px}}
