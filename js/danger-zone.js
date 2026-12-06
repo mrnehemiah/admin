@@ -192,7 +192,8 @@
     }finally{button.disabled=false;button.textContent='Permanent Delete — Thibitisha';}
   }
   document.addEventListener('DOMContentLoaded',()=>{
-    $('refreshDangerControlsBtn')?.addEventListener('click',loadControls);\n    $('refreshDangerAuditBtn')?.addEventListener('click',loadAuditHistory);
+    $('refreshDangerControlsBtn')?.addEventListener('click',loadControls);
+    $('refreshDangerAuditBtn')?.addEventListener('click',loadAuditHistory);
     $('dangerEntityType')?.addEventListener('change',()=>{selectedTargets=[];currentPreview=null;loadEntityList(0);});
     $('dangerRefreshListBtn')?.addEventListener('click',()=>loadEntityList(0));
     $('dangerEntitySearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadEntityList(0);}});
