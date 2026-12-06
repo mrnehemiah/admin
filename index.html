@@ -72,7 +72,7 @@
     .danger-delete-preview{margin-top:15px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#ffffff05}
     .danger-delete-preview h4{margin:0 0 7px;font:800 13px Manrope}
     .danger-delete-preview p,.danger-delete-preview li{font-size:10px;color:var(--muted);line-height:1.7}
-    .danger-delete-confirm{margin-top:15px;padding:15px;border:1px solid #e36e7055;border-radius:13px;background:#e36e7009}
+    .danger-delete-confirm{margin-top:15px;padding:15px;border:1px solid #e36e7055;border-radius:13px;background:#e36e7009}\n    .danger-workspace .panel-heading{align-items:flex-start}.danger-workspace .panel-heading p{margin:6px 0 0;font-size:10px;line-height:1.6}.danger-audit-table{min-width:720px}.danger-audit-table td{white-space:normal;vertical-align:top}.danger-audit-reason{max-width:260px;overflow-wrap:anywhere}.danger-status-unknown{background:#eaa35c18!important;color:#f0bd7c!important}.danger-control-card button:disabled{opacity:.45;cursor:not-allowed}
     @media(max-width:760px){.danger-zone-grid{grid-template-columns:1fr}}
     @media(max-width:760px){.section-intro{align-items:flex-start}.form-grid,.audit-checklist,.detail-grid{grid-template-columns:1fr}.table-toolbar{justify-content:stretch}.table-search{min-width:0;flex:1;width:100%}}
 
@@ -626,19 +626,28 @@
       <section class="page-section" id="securityPage" data-section="security"><div class="section-intro"><div><h2>Security Center</h2><p>Udhibiti wa access, sessions, policies na matukio ya usalama.</p></div></div><div class="security-cards"><article class="panel"><span class="metric-icon">⬡</span><h3>Access control</h3><p>Admin Mkuu ndiye mwenye mamlaka kuu. Hakikisha role checks na server-side authorization.</p></article><article class="panel"><span class="metric-icon">▤</span><h3>Database protection</h3><p>RLS iwe imewashwa kwenye tables zote zenye taarifa binafsi au za kifedha.</p></article><article class="panel"><span class="metric-icon">◷</span><h3>Session monitoring</h3><p>Fuatilia sessions, login attempts na mabadiliko ya ruhusa.</p></article></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>Tukio</th><th>Chanzo</th><th>Risk</th><th>Muda</th><th>Maelezo</th></tr></thead><tbody id="securityEventsBody"><tr><td colspan="5" class="empty-state">Inasubiri security events...</td></tr></tbody></table></div></div></section>
 
       <section class="page-section" id="danger-zonePage" data-section="danger-zone">
-        <div class="section-intro"><div><h2>Danger Zone</h2><p>Udhibiti wa dharura wa mifumo na permanent deletion yenye ulinzi.</p></div><span class="badge-pill danger">ADMIN ONLY</span></div>
-        <div class="notice-box danger-zone-warning"><strong>Sehemu yenye hatari kubwa.</strong> Admin pekee ndiye anayeweza kufikia sehemu hii. Mabadiliko ya mfumo yanahitaji session halali ya Admin, sababu ya kitendo na audit log. RLS na RPC guards za msingi sasa zinaheshimu hali ya kila mfumo; Admin ana bypass ya dharura ili kuendelea kusimamia na kufungua huduma.</div>
-        <div class="panel" style="margin-top:16px"><div class="panel-heading"><div><p class="eyebrow">EMERGENCY SYSTEM CONTROL</p><h3>Hali ya mifumo ya ZUNE</h3></div><button class="secondary-btn" id="refreshDangerControlsBtn" type="button">↻ Refresh</button></div>
+        <div class="section-intro"><div><h2>Danger Zone</h2><p>Emergency control, lifecycle ya akaunti na permanent deletion yenye ulinzi wa backend.</p></div><span class="badge-pill danger">ADMIN ONLY</span></div>
+        <div class="notice-box danger-zone-warning"><strong>Udhibiti nyeti wa mfumo.</strong> Vitendo vyote vinahitaji session hai ya Admin, sababu ya kitendo na uthibitisho wa backend. Admin Mkuu anabaki na uwezo wa kuingia na kurejesha huduma hata mfumo mwingine ukiwa umefungwa. Hakuna kitufe kinachobadilisha hali kwa UI pekee.</div>
+
+        <div class="panel danger-workspace" style="margin-top:16px">
+          <div class="panel-heading"><div><p class="eyebrow">01 · EMERGENCY SYSTEM CONTROL</p><h3>Udhibiti wa mifumo ya ZUNE</h3><p class="muted">Hali inasomwa moja kwa moja kutoka Supabase. Ikiwa hali haijathibitishwa, udhibiti unabaki umezimwa.</p></div><button class="secondary-btn" id="refreshDangerControlsBtn" type="button">↻ Refresh status</button></div>
           <div class="danger-zone-grid" id="dangerSystemControls"><div class="empty-state">Inapakia hali ya mifumo...</div></div>
-          <p class="muted" style="margin:14px 0 0;font-size:10px">Admin ataendelea kuwa na access wakati mfumo umefungwa. RLS na RPC guards zinalinda API za huduma kuu; maintenance screens za Marketplace na Account ziko kwenye PR #185, huku screens za Seller na Delivery zikiunganishwa kwenye app zao husika.</p>
+          <p class="muted" id="dangerControlsUpdatedAt" style="margin:14px 0 0;font-size:10px" aria-live="polite">Inasubiri uthibitisho wa backend...</p>
         </div>
-        <div class="panel" style="margin-top:16px"><div class="panel-heading"><div><p class="eyebrow">PERMANENT DELETION</p><h3>Futa rekodi kabisa</h3></div><span class="badge-pill warning">IRREVERSIBLE</span></div>
-          <p class="muted">Unaweza kuanza na User, Seller, Driver au Product. Mfumo hukagua mahusiano ya database kabla ya kufuta. Rekodi zinazohusiana na oda, malipo, payouts, ledger au audit zitalindwa; deletion itazuiwa ikiwa kuna rekodi zinazotegemea target.</p>
+
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-heading"><div><p class="eyebrow">02 · AUDIT TRAIL</p><h3>Historia ya vitendo vya Danger Zone</h3><p class="muted">Matukio ya kufunga/kufungua mifumo, Soft Delete, Restore na Permanent Delete.</p></div><button class="secondary-btn" id="refreshDangerAuditBtn" type="button">↻ Refresh history</button></div>
+          <div id="dangerAuditHistory" class="table-wrap" aria-live="polite"><div class="empty-state">Inapakia historia ya vitendo...</div></div>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-heading"><div><p class="eyebrow">03 · ACCOUNT LIFECYCLE & PERMANENT DELETION</p><h3>Usimamizi wa rekodi</h3></div><span class="badge-pill warning">HIGH RISK</span></div>
+          <p class="muted">Chagua User, Seller, Driver au Product. Kwanza mfumo hukagua dependencies. Oda, malipo, wallet, payouts, ledger na audit history hazipaswi kufutwa kama sehemu ya kufuta akaunti. Rekodi zenye utegemezi zitazuiwa.</p>
           <div id="dangerDeleteLookupForm" class="form-grid">
-            <div class="form-field"><label for="dangerEntityType">Chagua aina ya rekodi</label><select id="dangerEntityType" required><option value="" selected disabled>Chagua Users, Drivers, Sellers au Products</option><option value="user">Users</option><option value="driver">Drivers</option><option value="seller">Sellers</option><option value="product">Products</option></select></div>
-            <div class="form-field"><label for="dangerEntitySearch">Tafuta kwenye orodha</label><input id="dangerEntitySearch" type="search" maxlength="80" placeholder="Jina, ZUNE ID, email au simu"></div>
-            <div class="form-field full-width"><div class="action-row"><button class="secondary-btn" id="dangerRefreshListBtn" type="button">↻ Pakia orodha</button><span class="muted" id="dangerListCount" aria-live="polite">Inasubiri orodha...</span></div></div>
-            <div class="form-field full-width" id="dangerSearchResults"><div class="empty-state">Chagua aina ya rekodi ili kupakia orodha.</div></div>
+            <div class="form-field"><label for="dangerEntityType">Aina ya rekodi</label><select id="dangerEntityType" required><option value="" selected disabled>Chagua aina ya rekodi</option><option value="user">Users</option><option value="seller">Sellers</option><option value="driver">Drivers</option><option value="product">Products</option></select></div>
+            <div class="form-field"><label for="dangerEntitySearch">Tafuta rekodi</label><input id="dangerEntitySearch" type="search" maxlength="80" placeholder="Jina, ZUNE ID, UUID, email au simu"></div>
+            <div class="form-field full-width"><div class="action-row"><button class="secondary-btn" id="dangerRefreshListBtn" type="button">↻ Pakia orodha</button><span class="muted" id="dangerListCount" aria-live="polite">Chagua aina ya rekodi kuanza</span></div></div>
+            <div class="form-field full-width" id="dangerSearchResults"><div class="empty-state">Orodha itaonekana baada ya kuchagua aina ya rekodi.</div></div>
             <div class="form-field full-width" id="dangerListPagination" hidden><div class="action-row"><button class="secondary-btn" id="dangerPreviousPageBtn" type="button">← Iliyotangulia</button><button class="secondary-btn" id="dangerNextPageBtn" type="button">Inayofuata →</button></div></div>
             <div class="form-field full-width" id="dangerBulkActions" hidden><button class="warning-btn" id="dangerPreviewSelectedBtn" type="button">Kagua zilizochaguliwa</button></div>
           </div>
@@ -650,8 +659,8 @@
             <div class="form-field full-width"><button class="danger-btn" id="dangerPermanentDeleteBtn" type="submit">Permanent Delete — Thibitisha</button></div>
           </form>
         </div>
-        <div class="panel" style="margin-top:16px"><div class="panel-heading"><div><p class="eyebrow">PROTECTION RULES</p><h3>Ulinzi usioweza kurukwa</h3></div><span class="badge-pill success">ENFORCED IN BACKEND</span></div>
-          <ul class="supabase-safety-list"><li>Admin accounts haziwezi kufutwa kupitia Danger Zone.</li><li>Deletion inahitaji session halali ya Admin, password na typed confirmation.</li><li>Audit record huandikwa kabla ya deletion kuanza.</li><li>FK references hukaguliwa; deletion husimama ikiwa rekodi nyingine zinategemea target.</li><li>Hakuna service-role key inayowekwa kwenye browser.</li></ul>
+        <div class="panel" style="margin-top:16px"><div class="panel-heading"><div><p class="eyebrow">04 · NON-BYPASSABLE PROTECTION</p><h3>Kanuni za ulinzi</h3></div><span class="badge-pill success">BACKEND ENFORCEMENT</span></div>
+          <ul class="supabase-safety-list"><li>Admin accounts haziwezi kufutwa kupitia Danger Zone.</li><li>Session ya Admin na role hukaguliwa upande wa server kwa kila request.</li><li>Permanent deletion inahitaji password, sababu na typed confirmation.</li><li>Audit record huandikwa kabla ya lifecycle/deletion action kuendelea.</li><li>FK dependencies hukaguliwa; rekodi zinazotegemewa na oda au fedha hulindwa.</li><li>Hakuna service-role key inayowekwa kwenye browser.</li><li>Hakuna production deletion inayofanyika wakati wa kujenga au kujaribu UI.</li></ul>
         </div>
       </section>
 
