@@ -84,6 +84,24 @@ function groupTransactions(orders,checkouts,payments,gateway,codCollections){
   return {orderId:g.checkoutId||first.id,orderLabels:labels,buyerId:c?.buyer_id||first.buyer_id,amount,provider:method,network:successful?.network_code||latestGateway?.network_code||'—',status,statusLabel:status==='paid'?'Imelipwa (imethibitishwa)':status==='failed'?'Imeshindwa':'Inasubiri uthibitisho',reference:ref,date:successful?.paid_at||successful?.updated_at||latestGateway?.created_at||latestPayment?.updated_at||codConfirmation?.confirmed_at||c?.created_at||g.createdAt};
  }).sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
 }
+async function loadRateLabels(){
+ if(!window.zuneSupabase)return;
+ const {data,error}=await window.zuneSupabase.from('commission_rules')
+  .select('scope,scope_id,rate,is_active,effective_from,effective_until')
+  .in('scope',['global','driver']).is('scope_id',null).eq('is_active',true)
+  .lte('effective_from',new Date().toISOString()).order('effective_from',{ascending:false});
+ if(error)throw error;
+ const now=Date.now(),rows=(data||[]).filter(r=>!r.effective_until||new Date(r.effective_until).getTime()>now);
+ const rateFor=scope=>rows.find(r=>r.scope===scope);
+ const seller=rateFor('global'),driver=rateFor('driver');
+ const sellerLabel=seller?(Number(seller.rate)*100).toFixed(2)+'%':'Haijawekwa';
+ const driverLabel=driver?(Number(driver.rate)*100).toFixed(2)+'%':'3.00% (fallback)';
+ if($('zcmDashboardSellerRate'))$('zcmDashboardSellerRate').textContent=sellerLabel;
+ if($('zcmGlobalRate'))$('zcmGlobalRate').textContent=sellerLabel;
+ if($('zdpDriverRate'))$('zdpDriverRate').textContent=driverLabel;
+ if($('zcmSellerRateInput')&&seller)$('zcmSellerRateInput').value=(Number(seller.rate)*100).toFixed(2);
+ if($('zcmDriverRateInput')&&driver)$('zcmDriverRateInput').value=(Number(driver.rate)*100).toFixed(2);
+}
 async function load(){
  if(!window.zuneSupabase){['zpmTransactions','zpmAllocations','zpmEvents','zpmRefunds','zpmDisputes','zpmCodRows','zpmAuditRows','zpmManualRows','zpmSellerPayoutRequests','zpmSellerPayoutMethods'].forEach((id,i)=>empty(id,[7,7,6,7,7,6,6,7,8,8][i],'Supabase haijaunganishwa.'));empty('zcmRulesBody',6,'Supabase haijaunganishwa.');['zcmGrossTotal','zcmCommissionTotal','zcmSellerNetTotal','zcmReservedTotal','zcmAvailableTotal','zcmLegacyReviewCount','zcmGlobalRate'].forEach(id=>{if($(id))$(id).textContent='—';});return;}
  const btn=$('refreshZunePayments')||$('refreshCommissionsBtn');if(btn){btn.disabled=true;btn.innerHTML='<i data-lucide="loader-circle" aria-hidden="true"></i><span>Inapakia...</span>';}
@@ -370,6 +388,7 @@ function init(){
  $('zpmStatusFilter')?.addEventListener('change',()=>{transactionPage=0;renderTransactions(window.__zunePaymentRows||[]);});
  $('zpmCodForm')?.addEventListener('submit',confirmCod);
  $('zpmExport')?.addEventListener('click',exportCsv);
+ loadRateLabels().catch(error=>console.warn('Admin commission rate labels',error));
  if(location.hash==='#payments')load();
 }
 document.addEventListener('DOMContentLoaded',init);
