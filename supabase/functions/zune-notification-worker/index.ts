@@ -69,6 +69,8 @@ Deno.serve(async(req)=>{
    if(!recipientId){
     const {error:cancelError}=await admin.from("notification_outbox").update({status:"cancelled",last_error_code:"RECIPIENT_ACCOUNT_DELETED",last_error_message:"Recipient account was permanently deleted.",updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","sending");
     if(cancelError)throw cancelError;
+    const {error:cancelLogError}=await admin.from("notification_delivery_logs").insert({outbox_id:item.id,attempt:item.attempts+1,channel:item.channel,provider:"account-deleted",status:"cancelled",error_code:"RECIPIENT_ACCOUNT_DELETED",error_message:"Recipient account was permanently deleted.",response_metadata:{worker:"zune-notification-worker"}});
+    if(cancelLogError)console.error("delivery cancellation log write failed",cancelLogError.message);
     skipped++;
     continue;
    }
