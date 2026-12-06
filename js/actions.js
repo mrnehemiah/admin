@@ -4,8 +4,8 @@
   let busy=false;
   async function rpc(name,args={}){if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;const {data,error}=await db().rpc(name,args);if(error)throw error;return data;}
   // Shared confirmation: uses the existing modal (reason required, min 5 chars, blocks double submit).
-  function confirm({title,message,confirmText,fn,reason=''}){
-    ui().openModal({title,message,confirmText,onConfirm:async r=>{
+  function confirm({title,message,confirmText,fn,reason='',requireDelete=false}){
+    ui().openModal({title,message,confirmText,requireDelete,onConfirm:async r=>{
       if(r.length<5)throw new Error('Sababu lazima iwe na angalau herufi 5.');
       if(busy)return;busy=true;try{await fn(r);}finally{busy=false;}
     }});
