@@ -107,7 +107,7 @@
       .admin-intel-filter{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#102c24}
       .admin-intel-filter>div:first-child{display:grid;gap:4px}.admin-intel-filter strong{font:800 14px Manrope;color:var(--gold-2)}.admin-intel-filter small{font-size:10px;color:var(--muted)}
       .admin-intel-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.admin-intel-controls select,.admin-intel-controls input{min-height:35px;max-width:150px;border:1px solid var(--line);border-radius:8px;background:#081e18;color:var(--text);padding:7px 9px;font-size:10px}
-      .admin-intel-controls button{min-height:35px;border:1px solid var(--line);border-radius:8px;background:#d9b66c18;color:var(--gold-2);padding:7px 12px;font-size:10px;font-weight:800}
+      .admin-intel-controls button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:35px;border:1px solid var(--line);border-radius:8px;background:#d9b66c18;color:var(--gold-2);padding:7px 12px;font-size:10px;font-weight:800}
       .admin-intel-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:0 0 12px}
       .admin-intel-grid article{min-width:0;padding:14px 15px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#112e26,#0d261f)}
       .admin-intel-grid article span{display:block;color:var(--muted);font-size:10px;line-height:1.45;min-height:29px}
@@ -154,7 +154,7 @@
       @media(max-width:900px){.finding-columns{grid-template-columns:1fr}}
       @media(max-width:560px){.risk-factors{grid-template-columns:1fr}.risk-head{align-items:flex-start}}
       @media(max-width:900px){.admin-intel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-      @media(max-width:560px){.admin-intel-filter{align-items:flex-start}.admin-intel-controls{width:100%}.admin-intel-controls select,.admin-intel-controls input{flex:1;min-width:120px;max-width:none}.admin-intel-grid article{padding:12px}.admin-intel-grid article strong{font-size:17px}}
+      @media(max-width:560px){.executive-charts-heading{display:grid}.executive-charts-heading small{text-align:left}.executive-chart-grid{grid-template-columns:1fr}.admin-intel-filter{align-items:flex-start}.admin-intel-controls{width:100%}.admin-intel-controls select,.admin-intel-controls input{flex:1;min-width:120px;max-width:none}.admin-intel-grid article{padding:12px}.admin-intel-grid article strong{font-size:17px}}
     `;
     document.head.appendChild(style);
     $('adminIntelRange')?.addEventListener('change',e=>{
@@ -186,7 +186,7 @@
         rows:[
           {label:'Thamani ya oda zilizoundwa kipindi hiki na zenye status completed',value:data.gross_completed_orders_period_tzs,href:'#orders'},
           {label:'Commission (created in period, completed status)',value:data.commission_completed_orders_period_tzs,href:'#reports'},
-          {label:'Malipo yaliyorekodiwa kuwa paid',value:data.payments_paid_period_tzs,href:'#payments'},
+          {label:'Malipo paid yaliyoundwa kipindi hiki',value:data.payments_paid_period_tzs,href:'#payments'},
           {label:'Wallet liabilities (current balance)',value:data.wallet_liabilities_tzs,href:'#payments'},
           {label:'Withdrawals zinazosubiri',value:data.withdrawals_pending_tzs,href:'#withdrawals'}
         ],format:value=>money(value)
@@ -297,11 +297,11 @@
     set('adminIntelPeriod',rangeName+' · '+new Date(from).toLocaleDateString('sw-TZ')+' – '+inclusiveEnd.toLocaleDateString('sw-TZ'));
     set('adminIntelFootnote','Thamani ya oda zilizokamilika: '+money(data.gross_completed_orders_period_tzs)+'. Commission iliyoandikwa kwenye oda zilizokamilika: '+money(data.commission_completed_orders_period_tzs)+'. Hizi si uthibitisho wa fedha zilizopokelewa kwenye Admin Wallet.');
     const revenueCard=$('totalRevenue')?.closest('.metric-card');
-    if(revenueCard){const spans=revenueCard.querySelectorAll('.metric-top span,small');if(spans[0])spans[0].textContent='Thamani ya oda zilizokamilika';if(spans[1])spans[1].textContent='Kipindi kilichochaguliwa · si cash received';}
+    if(revenueCard){const spans=revenueCard.querySelectorAll('.metric-top span,small');if(spans[0])spans[0].textContent='Order value · completed status';if(spans[1])spans[1].textContent='Oda zilizoundwa ndani ya kipindi · si cash received';}
     const commissionCard=$('totalCommission')?.closest('.metric-card');
-    if(commissionCard){const spans=commissionCard.querySelectorAll('.metric-top span,small');if(spans[0])spans[0].textContent='Commission kwenye oda zilizokamilika';if(spans[1])spans[1].textContent='Order commission record · 3% policy';}
+    if(commissionCard){const spans=commissionCard.querySelectorAll('.metric-top span,small');if(spans[0])spans[0].textContent='Commission · completed status';if(spans[1])spans[1].textContent='Oda zilizoundwa ndani ya kipindi · si uthibitisho wa cash';}
     const generated=new Date(data.generated_at||Date.now());
-    set('adminIntelRefresh', '↻');
+    const refresh=$('adminIntelRefresh');if(refresh){refresh.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/></svg>';refresh.setAttribute('aria-label','Sasisha takwimu');refresh.title='Sasisha takwimu';}
     const status=security;
     const health=document.querySelector('#dashboardPage .security-summary');
     if(health&&status){
