@@ -10,7 +10,7 @@
     try{
       const results=await Promise.allSettled([
         c().db().rpc('zune_admin_finance_dashboard'),
-        c().rows(c().cfg.TABLES.walletTransactions,300)
+        c().allRows(c().cfg.TABLES.walletTransactions,500)
       ]);
       const financeResult=results[0];
       const rowsResult=results[1];

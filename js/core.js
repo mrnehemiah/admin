@@ -10,6 +10,23 @@
     if(r.error && /column .* does not exist|could not find the .* column/i.test(r.error.message||''))r=await db().from(table).select('*').limit(limit);
     if(r.error)throw r.error;return r.data||[];
   }
+  async function allRows(table,pageSize=500,order='created_at'){
+    if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
+    const client=db();if(!client)throw new Error('Supabase haijaunganishwa.');
+    const out=[];
+    for(let offset=0;;offset+=pageSize){
+      let q=client.from(table).select('*');
+      if(order)q=q.order(order,{ascending:false});
+      let r=await q.range(offset,offset+pageSize-1);
+      if(r.error&&order&&/column .* does not exist|could not find the .* column/i.test(r.error.message||'')){
+        r=await client.from(table).select('*').range(offset,offset+pageSize-1);
+      }
+      if(r.error)throw r.error;
+      const page=r.data||[];out.push(...page);
+      if(page.length<pageSize)break;
+    }
+    return out;
+  }
   async function count(table, filters=[]){if(window.ZUNE_AUTH_READY) await window.ZUNE_AUTH_READY;const client=db();if(!client)throw new Error('Supabase haijaunganishwa.');let q=client.from(table).select('*',{count:'exact',head:true});filters.forEach(([col,op,val])=>{if(!['eq','neq','gt','gte','lt','lte','like','ilike','is','in'].includes(op))throw new Error('Filter operator hairuhusiwi: '+op);if(typeof q[op]!=='function')throw new Error('Filter operator haipatikani: '+op);q=q[op](col,val);});const r=await q;if(r.error)throw r.error;return r.count??0;}
   function setText(id,value){const el=document.getElementById(id);if(el)el.textContent=value;}
   function setRows(id,data,columns,empty='Hakuna taarifa zilizopatikana.'){
@@ -39,5 +56,5 @@
     }
   }
   function bindFilter(inputId,bodyId){const input=document.getElementById(inputId),body=document.getElementById(bodyId);if(!input||!body||input.dataset.bound)return;input.dataset.bound='1';input.addEventListener('input',()=>{const q=input.value.toLowerCase().trim();body.querySelectorAll('tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(q));});}
-  window.ZUNE_CORE={db,cfg,rows,count,setText,setRows,error,notice,audit,bindFilter};
+  window.ZUNE_CORE={db,cfg,rows,allRows,count,setText,setRows,error,notice,audit,bindFilter};
 })();
