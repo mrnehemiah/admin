@@ -10,7 +10,7 @@ assert.match(app, /invoke\('\/v1\/health'\)/);
 assert.match(app, /invoke\('\/v1\/services'\)/);
 assert.match(app, /\/v1\/checkout\/quote/);
 assert.match(app, /\/v1\/delivery\/buyer\/tracking/);
-assert.match(app, /disabled title="Inahitaji admin-only server endpoint"/);
+assert.match(app, /functions\.invoke\('zune-api-admin'/);\nassert.match(app, /set_gateway_enabled/);\nassert.match(app, /set_permission/);\nassert.match(app, /set_rate_limit/);\nassert.match(app, /apiAuditBody/);
 assert.match(page, /api-management/);
 assert.match(page, /security\.js/);
 assert.match(index, /href=[\"']pages\/api-management\.html[\"']/);
