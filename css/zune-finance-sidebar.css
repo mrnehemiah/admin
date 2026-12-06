@@ -185,3 +185,15 @@ body.finance-mode #refreshZunePayments span{white-space:nowrap}
   body.finance-mode .zune-finance-view button[data-dispute],
   body.finance-mode .zune-finance-view button[data-manual]{min-height:36px;padding:7px 9px}
 }
+
+
+body.finance-mode #driverPaymentsAdmin button[data-driver-payout],
+body.finance-mode #driverPaymentsAdmin #refreshDriverPayments{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+}
+body.finance-mode #driverPaymentsAdmin button[data-driver-payout] svg,
+body.finance-mode #driverPaymentsAdmin #refreshDriverPayments svg{
+  width:14px;height:14px;flex:none;stroke:currentColor;stroke-width:1.9;
+}
+body.finance-mode #driverPaymentsAdmin button[data-driver-payout] span,
+body.finance-mode #driverPaymentsAdmin #refreshDriverPayments span{white-space:nowrap}
