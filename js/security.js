@@ -13,8 +13,18 @@
       return null;
     }
 
+    // getSession() reads the locally stored session; getUser() verifies the
+    // bearer token with Supabase Auth before any Admin module is initialized.
+    const { data: { user }, error: userError } = await db().auth.getUser();
+    if (userError || !user || user.id !== session.user.id) {
+      await db().auth.signOut();
+      const back = encodeURIComponent(location.pathname + location.hash);
+      location.replace(`login.html?redirect=${back}`);
+      return null;
+    }
+
     const { data: profile, error: profileError } = await db().from('profiles')
-      .select('id,full_name,email,role,account_status').eq('id', session.user.id).maybeSingle();
+      .select('id,full_name,email,role,account_status').eq('id', user.id).maybeSingle();
     if (profileError) throw profileError;
     if (!profile || String(profile.role || '').toLowerCase() !== String(cfg.ADMIN_ROLE || 'admin')) {
       await db().auth.signOut();
@@ -28,7 +38,7 @@
     // Admin authorization is based on the authenticated session and active Admin profile.
     // Two-factor authentication is disabled by current ZUNE policy.
 
-    window.ZUNE_CURRENT_USER = session.user;
+    window.ZUNE_CURRENT_USER = user;
     window.ZUNE_ADMIN_PROFILE = profile;
     window.ZUNE_AUTH_READY = Promise.resolve(profile);
     return profile;

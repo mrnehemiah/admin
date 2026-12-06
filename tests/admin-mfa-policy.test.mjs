@@ -14,6 +14,8 @@ for (const [name, source] of [["Admin login", login], ["Admin authorization", se
 
 assert.ok(login.includes("getAdminProfile(user)"), "Admin login must verify the account profile.");
 assert.ok(login.includes("safeDestination()"), "Admin login must retain safe same-origin redirects.");
+assert.ok(security.includes("client.auth.getUser()") || security.includes("db().auth.getUser()"), "Admin authorization must validate the current token with Supabase Auth.");
+assert.ok(security.includes("user.id !== session.user.id"), "Admin authorization must reject mismatched or stale session identities.");
 assert.ok(security.includes("profile.role"), "Admin authorization must verify the profile role.");
 assert.ok(security.includes("account_status"), "Admin authorization must verify account status.");
 assert.ok(createUser.includes('authClient.auth.getUser(token)'), "Privileged account creation must validate the bearer token.");
