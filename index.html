@@ -95,7 +95,7 @@
   <link rel="stylesheet" href="css/product-management.css">
   <link rel="stylesheet" href="css/supabase-management.css">
   <link rel="stylesheet" href="css/driver-payments-admin.css?v=1">\n  <link rel="stylesheet" href="css/zune-finance-menu.css?v=2">\n  <link rel="stylesheet" href="css/zune-finance-sidebar.css?v=1">
-  <link rel="stylesheet" href="css/inventory-admin.css?v=20261206-enterprise-1">
+  <link rel="stylesheet" href="css/inventory-admin.css?v=20261206-enterprise-1">\n  <link rel="stylesheet" href="css/monthly-audit.css?v=20261206-1">
 
 </head>
 <body>
@@ -565,8 +565,48 @@
         <div class="notice-box" style="margin-top:12px">Rekodi zinaonyeshwa kutoka Supabase. Uandishi wa audit unapaswa kufanywa na RPC/trigger ya backend; browser hairuhusiwi kuhariri au kufuta rekodi.</div>
       </section>
 
-      <section class="page-section" id="monthly-auditPage" data-section="monthly-audit"><div class="section-intro"><div><h2>Ukaguzi wa Kila Mwezi</h2><p>Checklist ya ukaguzi wa usalama, fedha, sellers na ubora wa data.</p></div><span class="subtle-tag" id="auditMonthLabel">Ukaguzi wa mwezi</span></div><div class="panel"><div class="audit-progress"><div style="display:flex;justify-content:space-between"><strong>Monthly audit checklist</strong><small id="auditProgressText">0% imekamilika</small></div><div class="progress-track"><span id="auditProgressBar"></span></div></div><div class="audit-checklist" id="monthlyAuditChecklist">
-        <label><input type="checkbox" data-audit-item="users"> Kagua akaunti mpya, zilizofutwa, zilizozuiwa na zisizotumika</label><label><input type="checkbox" data-audit-item="sellers"> Kagua seller verification na nyaraka</label><label><input type="checkbox" data-audit-item="badges"> Kagua maombi, approvals na removals za badge</label><label><input type="checkbox" data-audit-item="products"> Kagua bidhaa, bei na bidhaa zilizoripotiwa</label><label><input type="checkbox" data-audit-item="orders"> Linganisha orders, delivery na cancellations</label><label><input type="checkbox" data-audit-item="payments"> Linganisha payment references na provider records</label><label><input type="checkbox" data-audit-item="wallet"> Linganisha wallet ledger na balances</label><label><input type="checkbox" data-audit-item="commission"> Hakiki commission ya 3% na hesabu zake</label><label><input type="checkbox" data-audit-item="disputes"> Kagua disputes, refunds na ushahidi</label><label><input type="checkbox" data-audit-item="security"> Kagua RLS, admin roles na access policies</label><label><input type="checkbox" data-audit-item="logs"> Kagua audit logs na vitendo vyenye hatari</label><label><input type="checkbox" data-audit-item="backup"> Hakiki backup, restore plan na data retention</label><label><input type="checkbox" data-audit-item="performance"> Kagua performance, errors na uptime</label></div><div class="audit-footer"><textarea id="monthlyAuditNotes" placeholder="Andika maelezo, kasoro zilizobainika na hatua za kurekebisha..."></textarea><button class="primary-btn" id="saveMonthlyAuditBtn" type="button">Hifadhi ukaguzi</button></div></div></section>
+      <section class="page-section" id="monthly-auditPage" data-section="monthly-audit">
+  <div class="section-intro"><div><h2>Monthly Audit & Compliance Center</h2><p>Ukaguzi wa kila mwezi wa biashara, fedha, usalama na ubora wa data za ZUNE.</p></div><span class="subtle-tag" id="auditMonthLabel">—</span></div>
+  <div class="monthly-audit-toolbar"><div><label for="auditMonthPicker">Mwezi wa ukaguzi</label><input id="auditMonthPicker" type="month"></div><button class="secondary-btn" id="runMonthlyAuditChecks" type="button">↻ Endesha ukaguzi wa mfumo</button><button class="secondary-btn" id="exportMonthlyAuditBtn" type="button">↓ Export ripoti</button></div>
+  <div class="monthly-audit-stats">
+    <article class="panel"><small>Ukamilifu</small><strong id="monthlyAuditPercent">0%</strong><span id="monthlyAuditProgressLabel">0 kati ya 13 vipengele</span></article>
+    <article class="panel"><small>Ukaguzi wa mfumo</small><strong id="monthlyAuditSystemState">Bado</strong><span id="monthlyAuditSystemCount">Haujaendeshwa</span></article>
+    <article class="panel"><small>Matokeo yenye hatari</small><strong id="monthlyAuditFindingsCount">0</strong><span>Yaliyorekodiwa kwenye ripoti</span></article>
+    <article class="panel"><small>Ripoti zilizohifadhiwa</small><strong id="monthlyAuditHistoryCount">0</strong><span>Historia kutoka Admin Audit Log</span></article>
+  </div>
+  <div class="monthly-audit-grid">
+    <div class="panel monthly-audit-main">
+      <div class="monthly-audit-heading"><div><h3>1. Checklist ya ukaguzi</h3><p>Weka alama baada ya kuhakiki ushahidi husika; alama pekee si uthibitisho wa ukaguzi.</p></div><span class="badge-pill warning" id="monthlyAuditSaveState">Rasimu</span></div>
+      <div class="audit-progress"><div style="display:flex;justify-content:space-between"><strong>Maendeleo ya ukaguzi</strong><small id="auditProgressText">0% imekamilika</small></div><div class="progress-track"><span id="auditProgressBar"></span></div></div>
+      <div class="audit-checklist monthly-audit-checklist" id="monthlyAuditChecklist">
+        <label><input type="checkbox" data-audit-item="users"><span><strong>Watumiaji na akaunti</strong><small>Akaunti mpya, zilizofutwa, zilizozuiwa na zisizotumika</small></span></label>
+        <label><input type="checkbox" data-audit-item="sellers"><span><strong>Sellers na verification</strong><small>Maombi, nyaraka, hali ya maduka na seller access</small></span></label>
+        <label><input type="checkbox" data-audit-item="badges"><span><strong>Verified badges</strong><small>Maombi, approvals, removals na ushahidi</small></span></label>
+        <label><input type="checkbox" data-audit-item="products"><span><strong>Bidhaa na inventory</strong><small>Bei, stock, bidhaa zilizoripotiwa na ubora wa listings</small></span></label>
+        <label><input type="checkbox" data-audit-item="orders"><span><strong>Orders na delivery</strong><small>Oda, cancellations, status transitions na delivery proof</small></span></label>
+        <label><input type="checkbox" data-audit-item="payments"><span><strong>Payments</strong><small>References, manual payments, COD na provider reconciliation</small></span></label>
+        <label><input type="checkbox" data-audit-item="wallet"><span><strong>Wallet na ledger</strong><small>Salio, miamala, refunds na withdrawals</small></span></label>
+        <label><input type="checkbox" data-audit-item="commission"><span><strong>Commission</strong><small>Hesabu za commission ya 3% na settlement</small></span></label>
+        <label><input type="checkbox" data-audit-item="disputes"><span><strong>Disputes na refunds</strong><small>Malalamiko, maamuzi, ushahidi na marejesho</small></span></label>
+        <label><input type="checkbox" data-audit-item="security"><span><strong>Usalama na access</strong><small>RLS, admin roles, RPC permissions na sessions</small></span></label>
+        <label><input type="checkbox" data-audit-item="logs"><span><strong>Audit trail</strong><small>Vitendo vya Admin, matukio hatarishi na ufuatiliaji</small></span></label>
+        <label><input type="checkbox" data-audit-item="backup"><span><strong>Backup na recovery</strong><small>Backup status, retention na ushahidi wa restore drill</small></span></label>
+        <label><input type="checkbox" data-audit-item="performance"><span><strong>Performance na availability</strong><small>Errors, latency, uptime na matumizi ya resources</small></span></label>
+      </div>
+      <div class="monthly-audit-heading monthly-audit-subheading"><div><h3>2. Matokeo na hatua za marekebisho</h3><p>Rekodi kasoro, kiwango cha hatari na hatua ya kuzitatua.</p></div></div>
+      <div class="form-grid monthly-audit-form">
+        <div class="form-field"><label for="monthlyAuditRisk">Kiwango cha hatari</label><select id="monthlyAuditRisk"><option value="none">Hakuna kilichobainika</option><option value="low">Low — Ndogo</option><option value="medium">Medium — Wastani</option><option value="high">High — Kubwa</option><option value="critical">Critical — Dharura</option></select></div>
+        <div class="form-field"><label for="monthlyAuditOwner">Mhusika wa kufuatilia</label><input id="monthlyAuditOwner" maxlength="120" placeholder="Jina / timu inayohusika"></div>
+        <div class="form-field full-width"><label for="monthlyAuditFindings">Matatizo yaliyogunduliwa</label><textarea id="monthlyAuditFindings" maxlength="5000" rows="4" placeholder="Eleza tatizo, sehemu ilipoonekana na ushahidi wake..."></textarea></div>
+        <div class="form-field full-width"><label for="monthlyAuditActions">Mpango wa marekebisho na tarehe lengwa</label><textarea id="monthlyAuditActions" maxlength="5000" rows="4" placeholder="Hatua, mhusika na muda wa utekelezaji..."></textarea></div>
+        <div class="form-field full-width"><label for="monthlyAuditNotes">Maelezo ya Admin / ushahidi</label><textarea id="monthlyAuditNotes" maxlength="5000" rows="4" placeholder="Reference za ushahidi, maelezo ya ukaguzi na mambo yanayosubiri..."></textarea></div>
+      </div>
+      <div class="monthly-audit-actions"><button class="secondary-btn" id="resetMonthlyAuditBtn" type="button">Futa rasimu ya mwezi huu</button><button class="primary-btn" id="saveMonthlyAuditBtn" type="button">Hifadhi ripoti kwenye Audit Log</button></div>
+      <p class="monthly-audit-disclaimer">Ukaguzi wa kiotomatiki ni read-only na huthibitisha tu upatikanaji wa baadhi ya data. Hauwezi kuthibitisha malipo ya provider, backup restore, RLS policies zote au uptime ya nje bila ushahidi maalum.</p>
+    </div>
+    <aside class="panel monthly-audit-side"><h3>3. Ukaguzi wa mfumo (read-only)</h3><p>Hesabu za rekodi na hali ya huduma zitapimwa bila kubadilisha data.</p><div id="monthlyAuditChecksList" class="monthly-audit-system-list"><div class="empty-state">Bonyeza “Endesha ukaguzi wa mfumo”.</div></div><div class="monthly-audit-history"><div class="monthly-audit-heading"><div><h3>4. Historia ya ripoti</h3><p>Ripoti zilizohifadhiwa kwenye Admin Audit Log.</p></div><button class="secondary-btn" id="refreshMonthlyAuditHistory" type="button">Refresh</button></div><div id="monthlyAuditHistoryList" class="monthly-audit-history-list"><div class="empty-state">Inasubiri...</div></div></div></aside>
+  </div>
+</section>
 
       <section class="page-section" id="securityPage" data-section="security"><div class="section-intro"><div><h2>Security Center</h2><p>Udhibiti wa access, sessions, policies na matukio ya usalama.</p></div></div><div class="security-cards"><article class="panel"><span class="metric-icon">⬡</span><h3>Access control</h3><p>Admin Mkuu ndiye mwenye mamlaka kuu. Hakikisha role checks na server-side authorization.</p></article><article class="panel"><span class="metric-icon">▤</span><h3>Database protection</h3><p>RLS iwe imewashwa kwenye tables zote zenye taarifa binafsi au za kifedha.</p></article><article class="panel"><span class="metric-icon">◷</span><h3>Session monitoring</h3><p>Fuatilia sessions, login attempts na mabadiliko ya ruhusa.</p></article></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>Tukio</th><th>Chanzo</th><th>Risk</th><th>Muda</th><th>Maelezo</th></tr></thead><tbody id="securityEventsBody"><tr><td colspan="5" class="empty-state">Inasubiri security events...</td></tr></tbody></table></div></div></section>
 
@@ -772,7 +812,7 @@
 <script src="js/operations.js"></script>
 <script src="js/promotions.js?v=1"></script>
 <script src="js/reports.js?v=phase5-period-reports-20261128-3"></script>
-<script src="js/activity-logs.js"></script>
+<script src="js/activity-logs.js"></script>\n<script src="js/monthly-audit.js?v=20261206-1"></script>
 <script src="js/settings.js"></script>
 <script src="js/email-test.js?v=2"></script>
 <script src="js/danger-zone.js?v=4"></script>
