@@ -51,9 +51,10 @@
    const saved=await db.rpc('admin_record_system_health_check',{p_component:'database',p_status:status,p_latency_ms:latency,p_details:details});
    if(saved.error&&note)note.textContent='Kipimo kimefanyika, lakini health log haikuhifadhiwa: '+saved.error.message;
   }
-  const [postureResult,historyResult]=await Promise.all([
+  const [postureResult,historyResult,providerResult]=await Promise.all([
    db.rpc('admin_security_posture_overview'),
-   db.from('system_health_logs').select('component,status,latency_ms,details,checked_at').order('checked_at',{ascending:false}).limit(25)
+   db.from('system_health_logs').select('component,status,latency_ms,details,checked_at').order('checked_at',{ascending:false}).limit(25),
+   db.functions.invoke('zune-provider-metrics',{body:{}})
   ]);
   if(postureResult.error)throw postureResult.error;
   const posture=postureResult.data||{};
@@ -71,9 +72,15 @@
   set('dbMonitorAuthDefiner',count(posture.authenticated_security_definer_count));
   set('dbMonitorRisk',String(posture.risk_level||'—').toUpperCase()+(posture.risk_score==null?'':' · '+count(posture.risk_score)+'/100'));
   set('dbMonitorBackup',statusLabel(latestBackup.status||'unknown'));
-  set('dbMonitorSize','Haipatikani');
-  set('dbMonitorConnections','Haipatikani');
-  set('dbMonitorStorage','Haipatikani');
+  const provider=providerResult.data||{};
+  const formatBytes=(value)=>{const n=Number(value);if(!Number.isFinite(n)||n<0)return 'Haipatikani';if(n===0)return '0 B';const units=['B','KB','MB','GB','TB','PB'];const i=Math.min(units.length-1,Math.floor(Math.log(n)/Math.log(1024)));return (n/Math.pow(1024,i)).toFixed(i>1?2:1)+' '+units[i];};
+  set('dbMonitorSize',provider.database_size_bytes==null?'Haipatikani':formatBytes(provider.database_size_bytes));
+  set('dbMonitorConnections',provider.active_connections==null?'Haipatikani':count(provider.active_connections));
+  set('dbMonitorStorage',provider.storage_usage_bytes==null?'Haipatikani':formatBytes(provider.storage_usage_bytes)+(provider.storage_partial?' · sehemu':''));
+  if(providerResult.error){
+   const providerError=providerResult.error.message||'Provider metrics hazipatikani.';
+   if(note)note.textContent+=' Provider metrics: '+providerError;
+  }
   set('databaseLastUpdated',posture.generated_at?new Date(posture.generated_at).toLocaleString('sw-TZ'):'—');
   if(note){
    const warnings=[];
@@ -81,7 +88,7 @@
    if(Number(posture.public_tables_rls_enabled_no_policy||0)>0)warnings.push('Kuna public tables zenye RLS lakini hazina policies.');
    if(Number(posture.public_security_definer_anon_unreviewed_count||0)>0)warnings.push('Kuna SECURITY DEFINER RPC zinazoweza kuitwa na anon ambazo hazijaidhinishwa kwenye orodha ya review.');
    if(historyResult.error)warnings.push('Health history haijasomeka: '+historyResult.error.message);
-   note.textContent=(warnings.length?warnings.join(' '):'Hakuna hitilafu za RLS/RPC zilizoripotiwa na ukaguzi huu. ')+' Vipimo vya ukubwa wa database, CPU, active connections na Storage havipatikani kupitia RPC iliyopo; havijawekewa makadirio.';
+   note.textContent=(warnings.length?warnings.join(' '):'Hakuna hitilafu za RLS/RPC zilizoripotiwa na ukaguzi huu. ')+' Vipimo vya Provider husomwa moja kwa moja kutoka Supabase Metrics API na Storage API; visivyopatikana huonyeshwa wazi bila kubuni thamani.';
   }
   body.replaceChildren();
   if(!history.length){
