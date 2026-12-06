@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { renderZuneEmail } from "./email-templates.ts";
 
 type Outbox = {
-  id:string; campaign_id:string|null; type_id:string|null; user_id:string; channel:"email"|"in_app"|"push"; locale:string;
+  id:string; campaign_id:string|null; type_id:string|null; user_id:string|null; channel:"email"|"in_app"|"push"; locale:string;
   payload:Record<string,unknown>; attempts:number; max_attempts:number; dedupe_key:string;
 };
 const cors={"Access-Control-Allow-Origin":"https://mrnehemiah.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-zune-cron-token","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
@@ -63,13 +63,20 @@ Deno.serve(async(req)=>{
   if(error)throw error;
   let sent=0,failed=0,skipped=0;
   for(const item of (items||[]) as Outbox[]){
-   const claim=await admin.from("notification_outbox").update({status:"sending"}).eq("id",item.id).eq("status","queued").select("id").maybeSingle();
+   const claim=await admin.from("notification_outbox").update({status:"sending"}).eq("id",item.id).eq("status","queued").select("id,user_id").maybeSingle();
    if(claim.error||!claim.data)continue;
+   const recipientId=claim.data.user_id as string|null;
+   if(!recipientId){
+    const {error:cancelError}=await admin.from("notification_outbox").update({status:"cancelled",last_error_code:"RECIPIENT_ACCOUNT_DELETED",last_error_message:"Recipient account was permanently deleted.",updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","sending");
+    if(cancelError)throw cancelError;
+    skipped++;
+    continue;
+   }
    const attempt=item.attempts+1;let status:"sent"|"failed"|"retry_scheduled"|"skipped"="sent";let provider="database";let errCode:string|null=null;let errMessage:string|null=null;
    try{
     if(!enabled.has(item.channel)){status="skipped";provider="channel-settings";}
     else {
-     const {data:prefRow,error:prefError}=await admin.from("privacy_preferences").select("preferences").eq("user_id",item.user_id).maybeSingle();
+     const {data:prefRow,error:prefError}=await admin.from("privacy_preferences").select("preferences").eq("user_id",recipientId).maybeSingle();
      if(prefError)throw prefError;
      const accountPrefs=(prefRow?.preferences as Record<string,any>|null)?.account_notifications||{};
      let typeKey=String(item.payload?.notification_type||item.payload?.event_key||item.payload?.type_key||"").toLowerCase();
@@ -115,7 +122,7 @@ Deno.serve(async(req)=>{
     }else if(item.channel==="push"){
      provider="zune-push-trigger";
      const p=item.payload||{};
-     const {error:ie}=await admin.from("notifications").insert({user_id:item.user_id,type:"broadcast",title_sw:String(p.title_sw||p.title_en||"ZUNE"),title_en:String(p.title_en||p.title_sw||"ZUNE"),body_sw:String(p.body_sw||p.body_en||""),body_en:String(p.body_en||p.body_sw||""),action_url:typeof p.action_url==="string"?p.action_url:null,data:{campaign_id:item.campaign_id,dedupe_key:item.dedupe_key,priority:p.priority||"normal",outbox_id:item.id}});
+     const {error:ie}=await admin.from("notifications").insert({user_id:recipientId,type:"broadcast",title_sw:String(p.title_sw||p.title_en||"ZUNE"),title_en:String(p.title_en||p.title_sw||"ZUNE"),body_sw:String(p.body_sw||p.body_en||""),body_en:String(p.body_en||p.body_sw||""),action_url:typeof p.action_url==="string"?p.action_url:null,data:{campaign_id:item.campaign_id,dedupe_key:item.dedupe_key,priority:p.priority||"normal",outbox_id:item.id}});
      if(ie)throw ie;
     }else if(item.channel==="in_app"){
      // In-app notifications are persisted directly in public.notifications; this worker only sends email and push.
