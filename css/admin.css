@@ -217,3 +217,32 @@ input, select, textarea { max-width: 100%; }
   body { padding-bottom: 0; }
   .bottom-nav { display: none !important; }
 }
+
+
+/* ZUNE ADMIN responsive hardening for all viewport sizes */
+html{width:100%;min-width:320px;overflow-x:clip;-webkit-text-size-adjust:100%}
+body{width:100%;min-width:0;max-width:100%;overflow-x:clip}
+img,video,canvas,iframe{max-width:100%;height:auto}
+input,select,textarea,button{max-width:100%;min-width:0}
+main,.main-content,.content,.page-content,.admin-content{min-width:0;max-width:100%}
+.table-wrap,.table-responsive{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{max-width:100%}
+@media(min-width:761px) and (max-width:1100px){
+ .main-content,.content,.page-content,.admin-content{padding-left:22px!important;padding-right:22px!important}
+ .stats-grid,.metrics-grid,.quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ body{padding-bottom:env(safe-area-inset-bottom)}
+ .main-content,.content,.page-content,.admin-content{width:100%;padding-left:13px!important;padding-right:13px!important}
+ .stats-grid,.metrics-grid,.dashboard-grid,.quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .panel,.card,.admin-card{min-width:0;max-width:100%}
+ .panel-heading,.section-heading,.toolbar{flex-wrap:wrap}
+ .panel-heading>*{min-width:0}
+ .form-grid,.filters-grid{grid-template-columns:minmax(0,1fr)!important}
+ .modal-card,.modal-content{width:min(100%,620px);max-width:100%;max-height:calc(100dvh - 20px);overflow:auto}
+}
+@media(max-width:420px){
+ .stats-grid,.metrics-grid,.dashboard-grid,.quick-actions{grid-template-columns:minmax(0,1fr)!important}
+ .main-content,.content,.page-content,.admin-content{padding-left:10px!important;padding-right:10px!important}
+ h1{overflow-wrap:anywhere}
+}
