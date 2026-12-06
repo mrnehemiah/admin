@@ -92,6 +92,23 @@ async function load(){
    rpc('zune_admin_payment_audit_feed',{p_limit:100})
   ]);
   const codRows=Array.isArray(codResult)?codResult:[];
+  const codConfirmed=new Set(codRows.map(c=>c.checkout_id));
+  const gatewayPaid=new Set(gateway.filter(x=>isPaid(x.status)).map(x=>x.checkout_id));
+  const orderPaymentPaid=new Set(payments.filter(x=>isPaid(x.payment_status)).map(x=>x.order_id));
+  const pendingCod=checkouts.filter(c=>{
+   if(!['cash_on_delivery','cod'].includes(norm(c.payment_method))||codConfirmed.has(c.id)||gatewayPaid.has(c.id))return false;
+   const linked=orders.filter(o=>o.checkout_id===c.id);
+   return linked.length>0&&linked.every(o=>['completed','delivered'].includes(norm(o.status)))&&!linked.some(o=>orderPaymentPaid.has(o.id));
+  });
+  $('zpmCodPendingRows').innerHTML=pendingCod.length?pendingCod.map(c=>{
+   const linked=orders.filter(o=>o.checkout_id===c.id);
+   return '<tr>'+cell(String(c.id).slice(0,8))+cell(linked.map(o=>o.public_order_id||o.order_number||String(o.id).slice(0,8)).join(', '))+cell(String(c.buyer_id||'').slice(0,8)+'…')+cell(money(c.grand_total))+cell(linked.map(o=>o.status).join(', '))+cell(date(c.created_at))+'<td><button type="button" class="secondary-btn" data-cod-select="'+safe(c.id)+'" data-cod-amount="'+safe(c.grand_total)+'">Chagua</button></td></tr>';
+  }).join(''):'<tr><td colspan="7" class="empty-state">Hakuna COD zilizokamilika zinazosubiri uthibitisho.</td></tr>';
+  document.querySelectorAll('[data-cod-select]').forEach(button=>button.onclick=()=>{
+   $('zpmCodCheckout').value=button.dataset.codSelect;
+   $('zpmCodAmount').value=button.dataset.codAmount;
+   $('zpmCodReference').focus();
+  });
   transactionPage=0;
   const rows=groupTransactions(orders,checkouts,payments,gateway,codRows);
   const scoped=rows.filter(x=>{const t=new Date(x.date||0).getTime();return t>=new Date(from).getTime()&&t<new Date(to).getTime();});
