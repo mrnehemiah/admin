@@ -31,3 +31,9 @@
 .zune-product-action-form textarea{min-height:100px;resize:vertical;line-height:1.5}
 .zune-product-action-form .field-label{margin-top:13px}
 @media(max-width:560px){.zune-admin-products-grid{grid-template-columns:1fr;padding:8px}.zune-admin-product-image{height:190px}.zune-product-detail{padding:15px;max-height:calc(100vh - 20px)}.zune-product-info-grid{grid-template-columns:1fr}.zune-product-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}.zune-product-gallery img{height:100px}}
+
+.zune-products-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:10px}
+.zune-products-pagination b{color:var(--text)}
+.zune-products-pagination-actions{display:flex;align-items:center;gap:10px}
+.zune-products-pagination button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:560px){.zune-products-pagination{align-items:stretch}.zune-products-pagination-actions{justify-content:space-between}.zune-products-pagination-actions button{flex:1}}
