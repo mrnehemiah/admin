@@ -19,5 +19,9 @@ assert.ok(html.includes('js/settings-workspace.js?v=1'), 'Workspace behavior mus
 assert.ok(js.includes('data-settings-panel') && js.includes('zune:page-changed'), 'Workspace navigation must support panel switching and router changes');
 assert.ok(css.includes('.settings-local-sidebar') && css.includes('@media(max-width:760px)'), 'Workspace needs independent sidebar and responsive layout');
 assert.ok(source.includes('2FA') && source.includes('Imezimwa kwa sasa'), 'Current no-2FA policy must remain visible');
-assert.ok(source.includes('3%') && source.includes('Read-only'), 'Commission must remain read-only until backend calculation is safely wired');
+assert.ok(source.includes('Admin editable') && source.includes('Inasomwa live kwenye Finance Center'), 'Commission rates must point to the live Admin Finance Center controls');
+const financeHtml = html.slice(html.indexOf('data-section="commissions"'), html.indexOf('data-section="disputes"'));
+const financeJs = fs.readFileSync('js/zune-payment-center.js', 'utf8');
+assert.ok(financeHtml.includes('zcmSellerRateInput') && financeHtml.includes('zcmDriverRateInput') && financeHtml.includes('saveCommissionRatesBtn'), 'Seller and driver commission controls must be present');
+assert.ok(financeJs.includes('zune_admin_update_commission_rates'), 'Commission controls must use the Admin-only audited Supabase RPC');
 console.log('ZUNE System Settings workspace checks passed: ' + uniqueTabs.length + ' tabs, matching panels, critical controls and responsive assets.');

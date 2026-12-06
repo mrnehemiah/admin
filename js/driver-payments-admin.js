@@ -5,7 +5,8 @@ const money=v=>'TSh '+Number(v||0).toLocaleString('en-TZ',{maximumFractionDigits
 const date=v=>v?new Date(v).toLocaleString('sw-TZ'):'—';
 const methods={mpesa:'M-Pesa',airtel_money:'Airtel Money',mixx_by_yas:'Mixx by Yas',halopesa:'HaloPesa',bank:'Benki',cash:'Cash',manual:'Manual'};
 const statuses={pending:'Inasubiri',processing:'Inachakatwa',paid:'Imelipwa',rejected:'Imekataliwa'};
-let deliveries=[],drivers=[],payments=[],active=null,busy=false;
+let deliveries=[],drivers=[],payments=[],active=null,busy=false,driverRate=0.03;
+const driverCommission=fee=>Math.round(Number(fee||0)*driverRate*100)/100;
 function toast(m,t='success'){window.ZUNE_LAYOUT?.toast?window.ZUNE_LAYOUT.toast(m,t):window.alert(m)}
 function pill(s){return '<span class="badge-pill '+(s==='paid'?'success':s==='rejected'?'danger':'warning')+'">'+esc(statuses[s]||s||'—')+'</span>'}
 function render(){
@@ -31,12 +32,16 @@ async function load(){
  try{
   if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
   const client=db();if(!client)throw new Error('Supabase haijaunganishwa.');
-  const [a,b,c]=await Promise.all([
+  const [a,b,c,r]=await Promise.all([
    client.from('order_deliveries').select('id,assigned_driver_id,status,delivery_fee,driver_payout_amount,payout_status,buyer_confirmed_at,created_at').eq('status','completed').not('assigned_driver_id','is',null).not('buyer_confirmed_at','is',null).order('created_at',{ascending:false}).limit(250),
    client.from('zune_driver_payment_records').select('id,driver_id,delivery_id,amount,deduction,net_amount,payment_method,payment_phone,transaction_reference,status,admin_note,created_at,paid_at').order('created_at',{ascending:false}).limit(250),
-   client.from('delivery_driver_profiles').select('user_id,full_name,phone_number,status').limit(500)
+   client.from('delivery_driver_profiles').select('user_id,full_name,phone_number,status').limit(500),
+   client.from('commission_rules').select('scope,scope_id,rate,is_active,effective_from,effective_until').eq('scope','driver').is('scope_id',null).eq('is_active',true).lte('effective_from',new Date().toISOString()).order('effective_from',{ascending:false}).limit(10)
   ]);
-  if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;
+  if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;if(r.error)throw r.error;
+  const activeRate=(r.data||[]).find(x=>!x.effective_until||new Date(x.effective_until).getTime()>Date.now());
+  driverRate=activeRate?Number(activeRate.rate):0.03;
+  const rateLabel=$('zdpDriverRate');if(rateLabel)rateLabel.textContent=(driverRate*100).toFixed(2)+'%';
   deliveries=a.data||[];payments=b.data||[];drivers=c.data||[];render();$('zdpNotice').hidden=true;
  }catch(e){console.error(e);$('zdpNotice').hidden=false;$('zdpNotice').textContent='Imeshindikana kupakia taarifa: '+(e.message||e);$('zdpDeliveryRows').innerHTML='<tr><td colspan="10">'+esc(e.message||e)+'</td></tr>'}
  finally{busy=false;if(btn){btn.disabled=false;btn.innerHTML='<i data-lucide="refresh-cw" aria-hidden="true"></i><span>Refresh</span>';if(window.lucide?.createIcons)window.lucide.createIcons({attrs:{'stroke-width':1.9}})}}
@@ -45,7 +50,7 @@ function openModal(id){
  const d=deliveries.find(x=>x.id===id);if(!d)return;if(d.payout_status==='on_hold_dispute'){toast('Malipo yamesimamishwa kwa mgogoro wa oda mpaka Admin autatue.','warning');return;}const p=payments.find(x=>x.delivery_id===id);if(p?.status==='paid'){toast('Malipo yaliyokamilika yamefungwa na hayawezi kuhaririwa. Tumia utaratibu rasmi wa marekebisho.','warning');return;}const dr=drivers.find(x=>x.user_id===d.assigned_driver_id)||{};active=d;
  $('zdpModalTitle').textContent=(p?'Hariri malipo':'Weka malipo')+' · '+(dr.full_name||'Dereva');
  $('zdpModalDelivery').textContent='Delivery '+id+' · Ada ya delivery: '+money(d.delivery_fee);
- $('zdpAmount').value=p?.amount??d.driver_payout_amount??'';$('zdpDeduction').value=(p?.deduction??Math.round(Number($('zdpAmount').value||0)*0.03*100)/100);$('zdpDeduction').readOnly=true;
+ $('zdpAmount').value=p?.amount??d.driver_payout_amount??'';$('zdpDeduction').value=driverCommission(d.delivery_fee).toFixed(2);$('zdpDeduction').readOnly=true;$('zdpDriverRate').textContent=(driverRate*100).toFixed(2)+'%';
  $('zdpMethod').value=p?.payment_method||'manual';$('zdpPhone').value=p?.payment_phone||dr.phone_number||'';
  $('zdpReference').value=p?.transaction_reference||'';$('zdpStatus').value=p?.status||'pending';
  $('zdpReason').value='';$('zdpPaidConfirm').checked=false;$('zdpPaidConfirmWrap').hidden=$('zdpStatus').value!=='paid';
@@ -53,7 +58,7 @@ function openModal(id){
 }
 function closeModal(){if($('zdpModal'))$('zdpModal').hidden=true;active=null}
 async function save(e){
- e.preventDefault();if(!active)return;const amount=Number($('zdpAmount').value),deduction=Math.round(Number($('zdpAmount').value||0)*0.03*100)/100,status=$('zdpStatus').value,reason=$('zdpReason').value.trim();
+ e.preventDefault();if(!active)return;const amount=Number($('zdpAmount').value),deduction=driverCommission(active.delivery_fee),status=$('zdpStatus').value,reason=$('zdpReason').value.trim();
  if(!Number.isFinite(amount)||amount<=0){toast('Kiasi cha dereva si sahihi.','error');return}$('zdpDeduction').value=deduction.toFixed(2);
  if(reason.length<5){toast('Sababu ya Admin iwe na angalau herufi 5.','warning');return}
  if(status==='paid'&&!$('zdpPaidConfirm').checked){toast('Thibitisha kuwa fedha zimetumwa kabla ya kuweka Imelipwa.','warning');return}
@@ -72,7 +77,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('zdpDeliveryRows')?.addEventListener('click',e=>{const b=e.target.closest('[data-driver-payout]');if(b)openModal(b.dataset.driverPayout)});
  $('zdpClose')?.addEventListener('click',closeModal);$('zdpCancel')?.addEventListener('click',closeModal);
  $('zdpForm')?.addEventListener('submit',save);
- $('zdpAmount')?.addEventListener('input',()=>{$('zdpDeduction').value=(Math.round(Number($('zdpAmount').value||0)*0.03*100)/100).toFixed(2)});
+ $('zdpAmount')?.addEventListener('input',()=>{if(active)$('zdpDeduction').value=driverCommission(active.delivery_fee).toFixed(2)});
  $('zdpStatus')?.addEventListener('change',()=>{$('zdpPaidConfirmWrap').hidden=$('zdpStatus').value!=='paid'});
  $('zdpModal')?.addEventListener('click',e=>{if(e.target===$('zdpModal'))closeModal()});
 });

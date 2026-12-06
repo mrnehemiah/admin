@@ -541,7 +541,7 @@
 <div class="zdp-modal" id="zdpModal" hidden><div class="zdp-card" role="dialog" aria-modal="true" aria-labelledby="zdpModalTitle"><div class="panel-heading"><div><h3 id="zdpModalTitle">Rekodi malipo ya dereva</h3><p id="zdpModalDelivery"></p></div><button class="secondary-btn" id="zdpClose" type="button">✕</button></div>
 <form id="zdpForm"><div class="zdp-grid">
 <div class="zdp-field"><label for="zdpAmount">Kiasi cha dereva (TZS)</label><input id="zdpAmount" type="number" min="1" step="0.01" required></div>
-<div class="zdp-field"><label for="zdpDeduction">Makato ya moja kwa moja (3%) · TZS</label><input id="zdpDeduction" type="number" min="0" step="0.01" value="0" readonly required><small class="zdp-muted">3% hukatwa kiotomatiki kutoka mapato ghafi na kuingizwa Admin Wallet baada ya malipo kuthibitishwa. Huwezi kubadilisha kiwango hiki.</small></div>
+<div class="zdp-field"><label for="zdpDeduction">Commission ya delivery fee · TZS</label><input id="zdpDeduction" type="number" min="0" step="0.01" value="0" readonly required><small class="zdp-muted">Kiwango kinachotumika: <strong id="zdpDriverRate">3%</strong>. Hukokotolewa kwa delivery fee na kuingizwa Admin Wallet baada ya payout kuthibitishwa.</small></div>
 <div class="zdp-field"><label for="zdpMethod">Njia ya malipo</label><select id="zdpMethod" required><option value="manual">Manual / Cash</option><option value="mpesa">M-Pesa</option><option value="airtel_money">Airtel Money</option><option value="mixx_by_yas">Mixx by Yas</option><option value="halopesa">HaloPesa</option><option value="bank">Benki</option><option value="cash">Cash</option></select></div>
 <div class="zdp-field"><label for="zdpPhone">Namba ya malipo</label><input id="zdpPhone" type="tel" maxlength="30" placeholder="07..."></div>
 <div class="zdp-field"><label for="zdpReference">Transaction ID / Reference</label><input id="zdpReference" maxlength="120" placeholder="Namba ya muamala"></div>
@@ -554,10 +554,10 @@
       <section class="page-section" id="walletPage" data-section="wallet"><div class="section-intro"><div><h2>Wallet & Transactions</h2><p>Salio, miamala, withdrawals na ledger.</p></div></div><div class="metrics-grid compact-metrics"><article class="metric-card"><span>Admin Wallet — Net Balance</span><strong id="walletTotalBalance">TZS —</strong></article><article class="metric-card"><span>Withdrawals pending</span><strong id="pendingWithdrawals">—</strong></article><article class="metric-card"><span>Transactions</span><strong id="walletTransactionCount">—</strong></article></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Mtumiaji</th><th>Aina</th><th>Kiasi</th><th>Status</th><th>Tarehe</th></tr></thead><tbody id="walletTransactionsBody"><tr><td colspan="6" class="empty-state">Inasubiri wallet transactions...</td></tr></tbody></table></div></div></section>
 
       <section class="page-section" id="commissionsPage" data-section="commissions">
-        <div class="section-intro"><div><h2>Automatic Commissions & Seller Earnings</h2><p>Commission huhesabiwa moja kwa moja baada ya malipo ya oda kuthibitishwa. Seller allocations na order payment records hazibadilishwi hapa.</p></div><button class="secondary-btn" type="button" id="refreshCommissionsBtn">↻ Refresh</button></div>
+        <div class="section-intro"><div><h2>Seller & Driver Commissions</h2><p>Commission huhesabiwa moja kwa moja baada ya malipo ya oda kuthibitishwa. Seller allocations na order payment records hazibadilishwi hapa.</p></div><button class="secondary-btn" type="button" id="refreshCommissionsBtn">↻ Refresh</button></div>
         <div class="commission-mode-panel">
-          <div class="commission-mode-copy"><span class="commission-mode-kicker"><span class="commission-live-dot"></span> AUTOMATIC MODE ACTIVE</span><h3>Commission inarekodiwa baada ya malipo kuthibitishwa</h3><p>Payment status ikifika <strong>Paid</strong>, ZUNE hutumia commission iliyohifadhiwa kwenye oda na kuandika ledger bila kuhitaji Admin kuidhinisha kila oda. Mapato ya seller hubaki Reserved hadi oda ikamilike. Rekodi za zamani zisizolingana na malipo huwekewa alama ya ukaguzi bila kubadilishwa.</p></div>
-          <div class="commission-mode-rate"><small>GLOBAL COMMISSION RATE</small><strong id="zcmGlobalRate">—</strong><span>Kanuni inayotumika sasa</span></div>
+          <div class="commission-mode-copy"><span class="commission-mode-kicker"><span class="commission-live-dot"></span> AUTOMATIC MODE ACTIVE</span><h3>Seller na Driver commission zinaendeshwa kwa viwango tofauti</h3><p><strong>Seller:</strong> commission hutumika baada ya malipo ya oda kuthibitishwa; mapato hubaki Reserved hadi oda ikamilike. <strong>Driver:</strong> commission hukokotolewa kama asilimia ya delivery fee wakati Admin anarekodi payout baada ya delivery kuthibitishwa. Driver payouts zinaendelea kuwa na uthibitisho wa Admin na audit trail. Rekodi za zamani hazibadilishwi.</p></div>
+          <div class="commission-mode-rate"><small>SELLER COMMISSION RATE</small><strong id="zcmGlobalRate">—</strong><span>Kanuni inayotumika sasa</span></div>
         </div>
         <div class="commission-metrics-grid">
           <article class="commission-metric"><small>Gross sales kwenye ledger</small><strong id="zcmGrossTotal">TZS —</strong><span>Jumla ya mauzo yaliyoingizwa</span></article>
@@ -568,7 +568,15 @@
           <article class="commission-metric"><small>Legacy entries za ukaguzi</small><strong id="zcmLegacyReviewCount">—</strong><span>Ledger ipo lakini payment haijathibitishwa</span></article>
         </div>
         <div class="panel commission-rules-panel">
-          <div class="panel-heading"><div><p class="eyebrow">AUTOMATIC RATE CONFIGURATION</p><h3>Commission rules</h3><p class="muted">Kanuni zinazoonekana hapa ni za kusoma; mabadiliko ya rate yanaendelea kufanywa kupitia utaratibu wa Admin uliopo.</p></div></div>
+          <div class="panel-heading"><div><p class="eyebrow">ADMIN RATE CONTROL</p><h3>Badilisha commission rates</h3><p class="muted">Seller commission na Driver commission vina viwango tofauti. Mabadiliko mapya yanatumika kwa oda na payout zitakazoshughulikiwa baada ya muda wa kuanza; rekodi za zamani hazibadilishwi.</p></div></div>
+          <div class="commission-editor-grid">
+            <label class="commission-editor-field" for="zcmSellerRateInput"><span>Seller Commission (%)</span><input id="zcmSellerRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="3"><small>Hukokotolewa kwenye thamani ya bidhaa/mauzo ya oda.</small></label>
+            <label class="commission-editor-field" for="zcmDriverRateInput"><span>Driver Commission (%)</span><input id="zcmDriverRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="3"><small>Hukokotolewa kwenye delivery fee, si thamani ya bidhaa.</small></label>
+          </div>
+          <div class="commission-editor-actions"><span class="muted">Kila mabadiliko huhifadhiwa kwenye Admin Settings Audit.</span><button class="primary-btn" id="saveCommissionRatesBtn" type="button">Hifadhi viwango</button></div>
+        </div>
+        <div class="panel commission-rules-panel">
+          <div class="panel-heading"><div><p class="eyebrow">RATE HISTORY</p><h3>Commission rules</h3><p class="muted">Historia ya Seller Commission na Driver Commission, pamoja na tarehe ya kuanza na hali ya kila kanuni.</p></div></div>
           <div class="table-wrap"><table><thead><tr><th>Scope</th><th>Rule</th><th>Scope ID</th><th>Rate</th><th>Effective from</th><th>Status</th></tr></thead><tbody id="zcmRulesBody"><tr><td colspan="6" class="empty-state">Inasubiri commission rules...</td></tr></tbody></table></div>
         </div>
         <div class="panel zune-finance-section commission-ledger-panel" id="zuneFinanceSellerEarnings">
@@ -581,7 +589,7 @@
 
       <section class="page-section" id="support-ticketsPage" data-section="support-tickets"><div class="section-intro"><div><h2>Support Tickets</h2><p>Simamia maswali na maombi ya msaada.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>Ticket</th><th>Mtumiaji</th><th>Mada</th><th>Kipaumbele</th><th>Status</th><th>Kitendo</th></tr></thead><tbody id="supportTicketsBody"><tr><td colspan="6" class="empty-state">Inasubiri support tickets...</td></tr></tbody></table></div></div></section>
 
-      <section class="page-section" id="reportsPage" data-section="reports"><div class="section-intro"><div><h2>Reports & Analytics</h2><p>Ripoti za mauzo, commission, sellers na matumizi ya mfumo.</p></div><button class="secondary-btn" id="exportReportsBtn" type="button">↓ Export Excel</button></div><div class="reports-grid"><article class="panel"><h3>Mauzo</h3><strong id="reportSales">TZS —</strong><p class="muted">Jumla ya mauzo yaliyorekodiwa.</p></article><article class="panel"><h3>Commission (3%)</h3><strong id="reportCommission">TZS —</strong><p class="muted">Mapato ya commission ya ZUNE.</p></article><article class="panel"><h3>Orders</h3><strong id="reportOrders">—</strong><p class="muted">Idadi ya maagizo.</p></article></div><div class="panel"><div class="panel-heading"><h3>Ripoti za kina</h3></div><div id="reportsContent" class="report-content">Ripoti zitaonekana baada ya data kuunganishwa.</div></div></section>
+      <section class="page-section" id="reportsPage" data-section="reports"><div class="section-intro"><div><h2>Reports & Analytics</h2><p>Ripoti za mauzo, commission, sellers na matumizi ya mfumo.</p></div><button class="secondary-btn" id="exportReportsBtn" type="button">↓ Export Excel</button></div><div class="reports-grid"><article class="panel"><h3>Mauzo</h3><strong id="reportSales">TZS —</strong><p class="muted">Jumla ya mauzo yaliyorekodiwa.</p></article><article class="panel"><h3>Commission ya ZUNE</h3><strong id="reportCommission">TZS —</strong><p class="muted">Mapato ya commission ya ZUNE.</p></article><article class="panel"><h3>Orders</h3><strong id="reportOrders">—</strong><p class="muted">Idadi ya maagizo.</p></article></div><div class="panel"><div class="panel-heading"><h3>Ripoti za kina</h3></div><div id="reportsContent" class="report-content">Ripoti zitaonekana baada ya data kuunganishwa.</div></div></section>
 
       <section class="page-section" id="audit-logsPage" data-section="audit-logs">
         <div class="section-intro"><div><h2>Admin Audit & Activity Center</h2><p>Historia ya matukio ya Admin Mkuu yenye actor, action, target, sababu, maelezo, muda na matokeo.</p><small id="auditLoadState" class="muted">Inaunganisha...</small></div><button class="secondary-btn" id="exportAuditBtn" type="button">↓ Export Excel</button></div>
@@ -827,7 +835,7 @@
       </section>
       <section class="settings-workspace-panel" data-settings-panel="commission">
         <div class="settings-panel-heading"><div><p class="eyebrow">BUSINESS RULES</p><h3>Commission & Fees</h3><p class="muted">Muhtasari wa sera ya commission na ada.</p></div></div>
-        <article class="panel settings-card"><div class="settings-facts"><div><span>Seller commission</span><strong class="settings-commission-current">3%</strong></div><div><span>Editing status</span><strong>Read-only</strong></div><div><span>Enforcement</span><strong>Backend calculation</strong></div></div><p class="notice-box">Commission inaendelea kuwa read-only. Hatutawezesha kubadilisha kiwango mpaka commission calculation ya backend na audit RPC viwe vimethibitishwa pamoja.</p><a class="secondary-btn settings-inline-link" href="#payments" data-page="payments">Fungua Finance Center →</a></article>
+        <article class="panel settings-card"><div class="settings-facts"><div><span>Seller commission</span><strong>Inasomwa live</strong></div><div><span>Driver commission</span><strong>Inasomwa live kwenye Finance Center</strong></div><div><span>Editing status</span><strong>Admin editable</strong></div><div><span>Enforcement</span><strong>Backend calculation</strong></div></div><p class="notice-box">Seller na Driver commission rates sasa husimamiwa kwenye Finance Center; mabadiliko yana audit trail na hutumika kwa miamala mipya.</p><a class="secondary-btn settings-inline-link" href="#payments" data-page="payments">Fungua Finance Center →</a></article>
       </section>
       <section class="settings-workspace-panel" data-settings-panel="notifications">
         <div class="settings-panel-heading"><div><p class="eyebrow">COMMUNICATION PREFERENCES</p><h3>Notifications</h3><p class="muted">Usimamizi wa taarifa za mfumo na kampeni.</p></div></div>
@@ -965,7 +973,7 @@
 <script src="js/orders.js?v=product-variants-orders-1"></script>
 <script src="js/wallet.js"></script>
 <script src="js/transactions.js"></script>
-<script src="js/zune-payment-center.js?v=20261206-seller-payouts-1"></script>
+<script src="js/zune-payment-center.js?v=20261206-dual-commission-rates-1"></script>
 <script src="js/zune-finance-sidebar.js?v=20261206-seller-payouts-1"></script>
 <script src="js/driver-payments-admin.js?v=5"></script>
 <script src="js/disputes.js"></script>
