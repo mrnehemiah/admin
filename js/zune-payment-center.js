@@ -304,6 +304,7 @@ function init(){
  if(from&&!from.value)from.value=new Date(Date.now()-30*86400000).toISOString().slice(0,10);
  if(to&&!to.value)to.value=new Date().toISOString().slice(0,10);
  $('refreshZunePayments')?.addEventListener('click',load);
+ $('refreshCommissionsBtn')?.addEventListener('click',load);
  $('zpmApplyFilters')?.addEventListener('click',load);
  $('zpmSearch')?.addEventListener('input',()=>{transactionPage=0;renderTransactions(window.__zunePaymentRows||[]);});
  $('zpmStatusFilter')?.addEventListener('change',()=>{transactionPage=0;renderTransactions(window.__zunePaymentRows||[]);});
@@ -312,6 +313,6 @@ function init(){
  if(location.hash==='#payments')load();
 }
 document.addEventListener('DOMContentLoaded',init);
-document.addEventListener('zune:page-changed',e=>{if(e.detail?.page==='payments')load();});
+document.addEventListener('zune:page-changed',e=>{if(e.detail?.page==='payments'||e.detail?.page==='commissions')load();});
 window.ZUNE_PAYMENT_CENTER={load,loadProviderSettings};
 })();
