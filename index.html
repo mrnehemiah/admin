@@ -556,7 +556,7 @@
       <section class="page-section" id="commissionsPage" data-section="commissions">
         <div class="section-intro"><div><h2>Automatic Commissions & Seller Earnings</h2><p>Commission huhesabiwa moja kwa moja baada ya malipo ya oda kuthibitishwa. Seller allocations na order payment records hazibadilishwi hapa.</p></div><button class="secondary-btn" type="button" id="refreshCommissionsBtn">↻ Refresh</button></div>
         <div class="commission-mode-panel">
-          <div class="commission-mode-copy"><span class="commission-mode-kicker"><span class="commission-live-dot"></span> AUTOMATIC MODE ACTIVE</span><h3>Commission inarekodiwa baada ya malipo kuthibitishwa</h3><p>Payment status ikifika <strong>Paid</strong>, ZUNE hutumia commission iliyohifadhiwa kwenye oda na kuandika ledger bila kuhitaji Admin kuidhinisha kila oda. Mapato ya seller hubaki Reserved hadi oda ikamilike.</p></div>
+          <div class="commission-mode-copy"><span class="commission-mode-kicker"><span class="commission-live-dot"></span> AUTOMATIC MODE ACTIVE</span><h3>Commission inarekodiwa baada ya malipo kuthibitishwa</h3><p>Payment status ikifika <strong>Paid</strong>, ZUNE hutumia commission iliyohifadhiwa kwenye oda na kuandika ledger bila kuhitaji Admin kuidhinisha kila oda. Mapato ya seller hubaki Reserved hadi oda ikamilike. Rekodi za zamani zisizolingana na malipo huwekewa alama ya ukaguzi bila kubadilishwa.</p></div>
           <div class="commission-mode-rate"><small>GLOBAL COMMISSION RATE</small><strong id="zcmGlobalRate">—</strong><span>Kanuni inayotumika sasa</span></div>
         </div>
         <div class="commission-metrics-grid">
@@ -564,14 +564,15 @@
           <article class="commission-metric"><small>Commission ya ZUNE</small><strong id="zcmCommissionTotal">TZS —</strong><span>Commission iliyorekodiwa</span></article>
           <article class="commission-metric"><small>Seller net earnings</small><strong id="zcmSellerNetTotal">TZS —</strong><span>Baada ya commission</span></article>
           <article class="commission-metric"><small>Reserved earnings</small><strong id="zcmReservedTotal">TZS —</strong><span>Zinasubiri oda kukamilika</span></article>
-          <article class="commission-metric"><small>Available earnings</small><strong id="zcmAvailableTotal">TZS —</strong><span>Zinastahili kuingia payout flow</span></article>
+          <article class="commission-metric"><small>Available earnings</small><strong id="zcmAvailableTotal">TZS —</strong><span>Oda zilizolipwa na kukamilika</span></article>
+          <article class="commission-metric"><small>Legacy entries za ukaguzi</small><strong id="zcmLegacyReviewCount">—</strong><span>Ledger ipo lakini payment haijathibitishwa</span></article>
         </div>
         <div class="panel commission-rules-panel">
           <div class="panel-heading"><div><p class="eyebrow">AUTOMATIC RATE CONFIGURATION</p><h3>Commission rules</h3><p class="muted">Kanuni zinazoonekana hapa ni za kusoma; mabadiliko ya rate yanaendelea kufanywa kupitia utaratibu wa Admin uliopo.</p></div></div>
           <div class="table-wrap"><table><thead><tr><th>Scope</th><th>Rule</th><th>Scope ID</th><th>Rate</th><th>Effective from</th><th>Status</th></tr></thead><tbody id="zcmRulesBody"><tr><td colspan="6" class="empty-state">Inasubiri commission rules...</td></tr></tbody></table></div>
         </div>
         <div class="panel zune-finance-section commission-ledger-panel" id="zuneFinanceSellerEarnings">
-          <div class="panel-heading"><div><p class="eyebrow">SELLER EARNINGS LEDGER</p><h3>Mapato ya wauzaji na commission</h3><p class="muted">Rekodi zilizopo zinaonyeshwa bila kubadilisha order payments au seller allocations.</p></div></div>
+          <div class="panel-heading"><div><p class="eyebrow">SELLER EARNINGS LEDGER</p><h3>Mapato ya wauzaji na commission</h3><p class="muted">Rekodi zinaonyeshwa kama zilivyo; hali za legacy zisizolingana na malipo zinawekewa tahadhari kwenye mwonekano tu.</p></div></div>
           <div class="table-wrap"><table><thead><tr><th>Order</th><th>Seller</th><th>Mauzo ghafi</th><th>Rate</th><th>Commission</th><th>Seller Net</th><th>Status</th></tr></thead><tbody id="zpmAllocations"><tr><td colspan="7" class="empty-state">Inasubiri commission ledger...</td></tr></tbody></table></div>
         </div>
       </section>

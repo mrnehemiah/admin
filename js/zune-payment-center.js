@@ -19,7 +19,7 @@ async function readAll(table,cols,orderBy='created_at',cap=5000){
  return out;
 }
 async function safeLoad(label,loader,fallback,errors){try{return await loader();}catch(error){errors.push(label+': '+(error?.message||String(error)));return fallback;}}
-function showLoadWarnings(errors){let host=$('zpmLoadWarnings');if(!host){host=document.createElement('div');host.id='zpmLoadWarnings';host.className='notice-box';const page=document.querySelector('[data-section="payments"]');const intro=page?.querySelector('.section-intro');if(intro)intro.insertAdjacentElement('afterend',host);else page?.prepend(host);}if(!host)return;host.hidden=!errors.length;host.textContent=errors.length?'Baadhi ya taarifa hazikupatikana; sehemu nyingine zimeendelea kupakiwa. '+errors.join(' | '):'';}
+function showLoadWarnings(errors){let host=$('zpmLoadWarnings');if(!host){host=document.createElement('div');host.id='zpmLoadWarnings';host.className='notice-box';const page=document.querySelector('[data-section="'+(window.ZUNE_ROUTER?.current||'payments')+'"]')||document.querySelector('[data-section="payments"]');const intro=page?.querySelector('.section-intro');if(intro)intro.insertAdjacentElement('afterend',host);else page?.prepend(host);}if(!host)return;host.hidden=!errors.length;host.textContent=errors.length?'Baadhi ya taarifa hazikupatikana; sehemu nyingine zimeendelea kupakiwa. '+errors.join(' | '):'';}
 const norm=s=>String(s||'').toLowerCase();
 const isPaid=s=>['paid','succeeded','success'].includes(norm(s));
 const isFailed=s=>['failed','rejected','cancelled','canceled','expired'].includes(norm(s));
@@ -76,16 +76,17 @@ function groupTransactions(orders,checkouts,payments,gateway,codCollections){
 }
 async function load(){
  if(!window.zuneSupabase){['zpmTransactions','zpmAllocations','zpmEvents','zpmRefunds','zpmDisputes','zpmCodRows','zpmAuditRows','zpmManualRows','zpmSellerPayoutRequests','zpmSellerPayoutMethods'].forEach((id,i)=>empty(id,[7,7,6,7,7,6,6,7,8,8][i],'Supabase haijaunganishwa.'));return;}
- const btn=$('refreshZunePayments');if(btn){btn.disabled=true;btn.innerHTML='<i data-lucide="loader-circle" aria-hidden="true"></i><span>Inapakia...</span>';}
+ const btn=$('refreshZunePayments')||$('refreshCommissionsBtn');if(btn){btn.disabled=true;btn.innerHTML='<i data-lucide="loader-circle" aria-hidden="true"></i><span>Inapakia...</span>';}
  try{
   const {from,to}=period();
   const loadErrors=[];
-  const [orders,checkouts,payments,gateway,allocations,events,manual,disputes,refundResult,finance,codResult,auditResult,payoutQueueResult,payoutMethodResult]=await Promise.all([
+  const [orders,checkouts,payments,gateway,allocations,commissionRules,events,manual,disputes,refundResult,finance,codResult,auditResult,payoutQueueResult,payoutMethodResult]=await Promise.all([
    safeLoad('Oda',()=>readAll('orders','id,checkout_id,buyer_id,total_price,status,payment_method,payment_status,payment_reference,public_order_id,order_number,created_at'),[],loadErrors),
    safeLoad('Checkouts',()=>readAll('order_checkouts','id,buyer_id,grand_total,payment_method,status,created_at'),[],loadErrors),
    safeLoad('Payments',()=>readAll('payments','id,order_id,buyer_id,amount,payment_method,transaction_reference,payment_status,created_at,updated_at'),[],loadErrors),
    safeLoad('Gateway transactions',()=>readAll('zune_order_payment_transactions','id,checkout_id,buyer_id,provider_code,provider_reference,amount,currency,network_code,status,created_at,paid_at'),[],loadErrors),
    safeLoad('Seller earnings',()=>readAll('zune_seller_earnings_ledger','id,order_id,seller_id,gross_amount,commission_rate,commission_amount,net_amount,status,created_at'),[],loadErrors),
+   safeLoad('Commission rules',()=>readAll('commission_rules','id,name,scope,scope_id,rate,is_active,effective_from,effective_until,created_at'),[],loadErrors),
    safeLoad('Gateway events',()=>readAll('zune_payment_provider_events','id,provider_code,provider_event_id,payment_reference,processing_status,received_at,error_message','received_at',5000),[],loadErrors),
    safeLoad('Manual payments',()=>readAll('payment_transactions','id,user_id,purpose,network_code,amount,currency,reference_code,provider_transaction_id,payer_phone,status,verification_source,submitted_at,created_at,updated_at','created_at',5000),[],loadErrors),
    safeLoad('Disputes',()=>readAll('transaction_disputes','id,case_number,order_id,payment_id,buyer_id,seller_id,issue_type,description,amount,currency,status,resolution,admin_notes,created_at,updated_at','created_at',2000),[],loadErrors),
@@ -127,7 +128,32 @@ async function load(){
   if($('zpmNetCollected'))$('zpmNetCollected').textContent=money(finance?.net_collected_tzs);
   if($('zpmPeriodLabel'))$('zpmPeriodLabel').textContent='Kipindi: '+date(from)+' — '+date(to);
   renderTransactions(scoped);
-  $('zpmAllocations').innerHTML=allocations.length?allocations.slice(0,200).map(x=>'<tr>'+cell(orders.find(o=>o.id===x.order_id)?.public_order_id||orders.find(o=>o.id===x.order_id)?.order_number||String(x.order_id).slice(0,8))+cell(String(x.seller_id).slice(0,8)+'…')+cell(money(x.gross_amount))+cell((Number(x.commission_rate||0)*100).toFixed(2)+'%')+cell(money(x.commission_amount))+cell(money(x.net_amount))+cell(x.status)+'</tr>').join(''):'<tr><td colspan="7" class="empty-state">Hakuna seller earnings.</td></tr>';
+  const ledgerGross=allocations.reduce((sum,x)=>sum+Number(x.gross_amount||0),0);
+  const ledgerCommission=allocations.reduce((sum,x)=>sum+Number(x.commission_amount||0),0);
+  const ledgerNet=allocations.reduce((sum,x)=>sum+Number(x.net_amount||0),0);
+  const orderMap=new Map(orders.map(o=>[o.id,o]));
+  const verifiedLedger=allocations.filter(x=>orderMap.get(x.order_id)?.payment_status==='paid');
+  const ledgerReserved=verifiedLedger.filter(x=>norm(x.status)==='reserved').reduce((sum,x)=>sum+Number(x.net_amount||0),0);
+  const ledgerAvailable=verifiedLedger.filter(x=>norm(x.status)==='available'&&orderMap.get(x.order_id)?.status==='completed').reduce((sum,x)=>sum+Number(x.net_amount||0),0);
+  const legacyReviewCount=allocations.filter(x=>orderMap.get(x.order_id)?.payment_status!=='paid').length;
+  [['zcmGrossTotal',ledgerGross],['zcmCommissionTotal',ledgerCommission],['zcmSellerNetTotal',ledgerNet],['zcmReservedTotal',ledgerReserved],['zcmAvailableTotal',ledgerAvailable]].forEach(([id,value])=>{if($(id))$(id).textContent=money(value);});
+  if($('zcmLegacyReviewCount'))$('zcmLegacyReviewCount').textContent=String(legacyReviewCount);
+  const now=Date.now();
+  const activeRules=commissionRules.filter(r=>r.is_active&&new Date(r.effective_from).getTime()<=now&&(!r.effective_until||new Date(r.effective_until).getTime()>now));
+  const globalRule=activeRules.filter(r=>r.scope==='global'&&!r.scope_id).sort((a,b)=>new Date(b.effective_from)-new Date(a.effective_from))[0];
+  if($('zcmGlobalRate'))$('zcmGlobalRate').textContent=globalRule?(Number(globalRule.rate)*100).toFixed(2)+'%':'Haijawekwa';
+  const scopeRank={seller:0,category:1,global:2};
+  $('zcmRulesBody').innerHTML=commissionRules.length?[...commissionRules].sort((a,b)=>(scopeRank[a.scope]??9)-(scopeRank[b.scope]??9)||new Date(b.effective_from)-new Date(a.effective_from)).map(r=>{
+   const starts=new Date(r.effective_from).getTime(),ends=r.effective_until?new Date(r.effective_until).getTime():null;
+   const active=!!r.is_active&&starts<=now&&(!ends||ends>now);
+   const status=active?'Active':!r.is_active?'Disabled':starts>now?'Scheduled':'Expired';
+   const scope=r.scope==='seller'?'Seller':r.scope==='category'?'Category':'Global';
+   return '<tr>'+cell(scope)+cell(r.name)+cell(r.scope_id||'—')+cell((Number(r.rate)*100).toFixed(2)+'%')+cell(date(r.effective_from))+cell(status)+'</tr>';
+  }).join(''):'<tr><td colspan="6" class="empty-state">Hakuna commission rules.</td></tr>';
+  $('zpmAllocations').innerHTML=allocations.length?allocations.slice(0,200).map(x=>{
+   const order=orderMap.get(x.order_id),status=order?.payment_status!=='paid'?'Needs review · payment pending':x.status;
+   return '<tr>'+cell(order?.public_order_id||order?.order_number||String(x.order_id).slice(0,8))+cell(String(x.seller_id).slice(0,8)+'…')+cell(money(x.gross_amount))+cell((Number(x.commission_rate||0)*100).toFixed(2)+'%')+cell(money(x.commission_amount))+cell(money(x.net_amount))+cell(status)+'</tr>';
+  }).join(''):'<tr><td colspan="7" class="empty-state">Hakuna seller earnings.</td></tr>';
 
   const payoutRequests=Array.isArray(payoutQueueResult)?payoutQueueResult:(payoutQueueResult?.requests||[]);
   const payoutMethods=Array.isArray(payoutMethodResult)?payoutMethodResult:(payoutMethodResult?.methods||[]);
