@@ -75,5 +75,8 @@ function init(){const s=document.querySelector('[data-section="supabase-manageme
  if(location.hash==='#supabase-management')load(s,'overview');
 }
 async function runSql(s){const q=$('#smSql').value.trim(),out=$('#smSqlResult');out.innerHTML='';try{if(!q)throw new Error('Andika SELECT query kwanza.');const d=await invoke('read_query',{query:q});out.innerHTML=table(Object.keys((d.rows||[])[0]||{}), (d.rows||[]).map(r=>Object.values(r).map(v=>esc(typeof v==='object'?JSON.stringify(v):v))));}catch(e){out.innerHTML='<p class="sm-error">'+esc(e.message)+'</p>';}}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+function activateIfVisible(){const s=document.querySelector('[data-section="supabase-management"]');if(!s)return;const visible=s.classList.contains('active')||location.hash==='#supabase-management';if(visible){if(!s.dataset.enterpriseReady)init();if(!state.cache.overview&&!state.busy){state.busy=true;load(s,'overview').finally(()=>{state.busy=false;});}}}
+window.addEventListener('hashchange',activateIfVisible);
+document.addEventListener('click',e=>{if(e.target.closest('[data-page="supabase-management"]'))setTimeout(activateIfVisible,0);});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{init();activateIfVisible();});else{init();activateIfVisible();}
 })();
