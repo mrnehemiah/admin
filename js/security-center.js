@@ -37,7 +37,7 @@
     }
     const name=profile.full_name||user.email||'Admin Mkuu';
     set('scAdminName',name);set('scAdminRole','Admin Mkuu · verified');
-    set('scSessionState','Authenticated session verified');
+    set('scSessionState','Authenticated session verified');set('scSessionMode','VERIFIED');
     return {user,profile};
   }
   function renderPosture(d) {
