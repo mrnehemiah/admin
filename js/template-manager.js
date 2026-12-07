@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const client = () => window.ZUNE_CORE?.db?.() || window.zuneSupabase;
-  const state = { rows: [], editing: null, busy: false, previewId: null };
+  const state = { rows: [], editing: null, busy: false, previewId: null, activeThemeId: null };
   const allowedAudiences = ['customer', 'seller'];
   const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const toast = (message, type='info') => window.ZUNE_LAYOUT?.toast?.(message, type);
@@ -15,6 +15,8 @@
     history: Array.isArray(managerMeta(row).history) ? managerMeta(row).history : []
   });
   const audienceLabel = value => value === 'seller' ? 'Seller Storefront' : 'Customer Marketplace';
+  const themePresets = {classic:{primary:'#087a55',accent:'#d9b66c',page:'#f4f7f5',surface:'#ffffff',text:'#17251f',muted:'#74827a',radius:'16px',font:'Manrope',cards:'soft'},emerald:{primary:'#087a55',accent:'#f0c66d',page:'#f1f7f3',surface:'#ffffff',text:'#14251d',muted:'#6f8176',radius:'20px',font:'Manrope',cards:'elevated'},midnight:{primary:'#16243b',accent:'#8fd9c0',page:'#edf1f7',surface:'#ffffff',text:'#172033',muted:'#707d91',radius:'14px',font:'DM Sans',cards:'sharp'},luxury:{primary:'#242124',accent:'#c9a96e',page:'#f5f2ed',surface:'#fffdfa',text:'#272321',muted:'#857b70',radius:'8px',font:'Manrope',cards:'luxury'},minimal:{primary:'#30343b',accent:'#8b929c',page:'#f7f8fa',surface:'#ffffff',text:'#20242a',muted:'#858b94',radius:'10px',font:'DM Sans',cards:'flat'},boutique:{primary:'#713f5d',accent:'#d69aaf',page:'#fbf2f6',surface:'#ffffff',text:'#34212c',muted:'#8b7380',radius:'22px',font:'Manrope',cards:'elevated'},deals:{primary:'#b52c2c',accent:'#f0a33b',page:'#fff6ee',surface:'#ffffff',text:'#2b2020',muted:'#8c7470',radius:'12px',font:'DM Sans',cards:'bold'},stories:{primary:'#245b55',accent:'#d8b878',page:'#f3f5ef',surface:'#ffffff',text:'#202b27',muted:'#77827b',radius:'18px',font:'Manrope',cards:'editorial'} };
+  function ensureVisualControls(){const grid=$('officialTemplateForm')?.querySelector('.form-grid');if(!grid||$('officialTemplateThemePreset'))return;const wrap=document.createElement('div');wrap.className='form-field full-width template-visual-controls';wrap.innerHTML='<div class="template-visual-heading"><strong>Muonekano halisi wa Marketplace</strong><small>Badilisha rangi, fonti, corners na product cards.</small></div><div class="template-visual-grid"><label>Design preset<select id="officialTemplateThemePreset"><option value="classic">ZUNE Classic</option><option value="emerald">Emerald Premium</option><option value="midnight">Midnight Tech</option><option value="luxury">Luxury Editorial</option><option value="minimal">Minimal Clean</option><option value="boutique">Boutique Fashion</option><option value="deals">Deals & Offers</option><option value="stories">Visual Stories</option></select></label><label>Primary color<input id="officialThemePrimary" type="color"></label><label>Accent color<input id="officialThemeAccent" type="color"></label><label>Page background<input id="officialThemePage" type="color"></label><label>Card surface<input id="officialThemeSurface" type="color"></label><label>Text color<input id="officialThemeText" type="color"></label><label>Muted text<input id="officialThemeMuted" type="color"></label><label>Card corners<select id="officialThemeRadius"><option>8px</option><option>10px</option><option>12px</option><option>14px</option><option>16px</option><option>18px</option><option>20px</option><option>22px</option><option>24px</option></select></label><label>Font family<select id="officialThemeFont"><option>Manrope</option><option>DM Sans</option><option>Arial</option></select></label><label>Product cards<select id="officialThemeCards"><option value="soft">Soft shadow</option><option value="elevated">3D Elevated</option><option value="sharp">Sharp modern</option><option value="flat">Minimal flat</option><option value="luxury">Luxury border</option><option value="bold">Bold deals</option><option value="editorial">Editorial</option></select></label></div>';const reason=$('officialTemplateReason')?.closest('.form-field');if(reason)grid.insertBefore(wrap,reason);else grid.appendChild(wrap);const setPreset=key=>{const p=themePresets[key]||themePresets.classic;Object.entries({officialThemePrimary:p.primary,officialThemeAccent:p.accent,officialThemePage:p.page,officialThemeSurface:p.surface,officialThemeText:p.text,officialThemeMuted:p.muted,officialThemeRadius:p.radius,officialThemeFont:p.font,officialThemeCards:p.cards}).forEach(([id,v])=>{if($(id))$(id).value=v;});};$('officialTemplateThemePreset').addEventListener('change',e=>setPreset(e.target.value));wrap._setPreset=setPreset;}
   const statusLabel = value => ({published:'Imechapishwa', hidden:'Imefichwa', draft:'Draft'})[value] || value || 'Haijulikani';
   const setStatus = (message, ok=false) => {
     const el = $('templateManagerStatus');
@@ -56,6 +58,8 @@
         .eq('asset_kind', 'theme').eq('scope', 'official').order('updated_at', {ascending:false});
       if (error) throw error;
       state.rows = data || [];
+      const activeResult = await database().from('zune_marketplace_theme_settings').select('theme_asset_id').eq('id',1).maybeSingle();
+      if (!activeResult.error) state.activeThemeId = activeResult.data?.theme_asset_id || null;
       render();
       setStatus('Admin amethibitishwa · ' + state.rows.length + ' official templates', true);
     } catch (error) {
@@ -84,6 +88,7 @@
     });
     $('officialTemplateGrid').innerHTML = filtered.length ? filtered.map(row => {
       const meta = metaOf(row);
+      const isActive = state.activeThemeId === row.id;
       const statusClass = row.status === 'published' ? 'success' : row.status === 'hidden' ? 'danger' : 'warning';
       const preview = row.preview_url
         ? '<img src="' + escapeHTML(row.preview_url) + '" alt="Preview ' + escapeHTML(row.title) + '" loading="lazy" referrerpolicy="no-referrer">'
@@ -93,8 +98,8 @@
         '<div class="official-template-preview">' + preview + '<button class="template-preview-open" type="button" data-template-preview="' + escapeHTML(row.id) + '">Preview</button></div>' +
         '<div class="official-template-body"><div class="official-template-head"><div><h3>' + escapeHTML(row.title) + '</h3><span class="official-template-key">' + escapeHTML(meta.key || 'Built-in template') + '</span></div><span class="badge-pill ' + statusClass + '">' + escapeHTML(statusLabel(row.status)) + '</span></div>' +
         '<p>' + escapeHTML(row.description || 'Hakuna maelezo yaliyowekwa.') + '</p>' +
-        '<div class="official-template-meta"><span class="template-tag">' + escapeHTML(audienceLabel(meta.audience)) + '</span><span class="template-tag">Version ' + Number(row.version || 1) + '</span>' + featured + '<span class="template-tag">' + meta.history.length + ' history</span></div>' +
-        '<div class="official-template-actions"><button class="secondary-btn" type="button" data-template-edit="' + escapeHTML(row.id) + '">Hariri</button><button class="secondary-btn" type="button" data-template-history="' + escapeHTML(row.id) + '">Versions</button><button class="warning-btn" type="button" data-template-toggle="' + escapeHTML(row.id) + '">' + (row.status === 'published' ? 'Ficha' : 'Chapisha') + '</button></div></div></article>';
+        '<div class="official-template-meta"><span class="template-tag">' + escapeHTML(audienceLabel(meta.audience)) + '</span><span class="template-tag">Version ' + Number(row.version || 1) + '</span>' + featured + (isActive ? '<span class="template-tag template-active-tag">LIVE ON MARKETPLACE</span>' : '') + '<span class="template-tag">' + meta.history.length + ' history</span></div>' +
+        '<div class="official-template-actions"><button class="secondary-btn" type="button" data-template-edit="' + escapeHTML(row.id) + '">Hariri</button><button class="secondary-btn" type="button" data-template-history="' + escapeHTML(row.id) + '">Versions</button>' + (meta.audience === 'customer' ? '<button class="primary-btn" type="button" data-template-apply="' + escapeHTML(row.id) + '" ' + (row.status !== 'published' ? 'disabled' : '') + '>' + (isActive ? 'Inatumika sasa' : 'Tumia Marketplace') + '</button>' : '') + '<button class="warning-btn" type="button" data-template-toggle="' + escapeHTML(row.id) + '">' + (row.status === 'published' ? 'Ficha' : 'Chapisha') + '</button></div></div></article>';
     }).join('') : '<div class="panel template-empty">Hakuna template inayolingana na kichujio hiki.</div>';
     const summary = $('templateManagerSummary');
     if (summary) summary.textContent = published + ' published · ' + hidden + ' hidden · ' + drafts + ' draft';
@@ -122,6 +127,9 @@
     $('officialTemplateDescription').value = row?.description || '';
     $('officialTemplateReleaseNotes').value = meta.release || '';
     $('officialTemplateFeatured').checked = !!row?.is_featured;
+    ensureVisualControls();
+    const visual=row?.config?.admin_manager?.marketplace_theme||{}; const preset=visual.preset||'classic'; $('officialTemplateThemePreset').value=preset; const p=themePresets[preset]||themePresets.classic;
+    const values={officialThemePrimary:visual.primary||p.primary,officialThemeAccent:visual.accent||p.accent,officialThemePage:visual.page||p.page,officialThemeSurface:visual.surface||p.surface,officialThemeText:visual.text||p.text,officialThemeMuted:visual.muted||p.muted,officialThemeRadius:visual.radius||p.radius,officialThemeFont:visual.font||p.font,officialThemeCards:visual.cards||p.cards}; Object.entries(values).forEach(([id,v])=>{if($(id))$(id).value=v;});
     $('officialTemplateReason').value = '';
     $('officialTemplateModal').classList.add('show');
     $('officialTemplateModal').setAttribute('aria-hidden', 'false');
@@ -191,11 +199,9 @@
       const config = {...(old?.config || {})};
       const oldMeta = metaOf(old || {});
       const history = old ? oldMeta.history.concat([snapshot(old)]).slice(-20) : [];
-      config.admin_manager = {
-        ...(config.admin_manager || {}), audience, template_key:key,
-        release_notes:$('officialTemplateReleaseNotes').value.trim(),
-        history
-      };
+      const visual={preset:$('officialTemplateThemePreset').value,primary:$('officialThemePrimary').value,accent:$('officialThemeAccent').value,page:$('officialThemePage').value,surface:$('officialThemeSurface').value,text:$('officialThemeText').value,muted:$('officialThemeMuted').value,radius:$('officialThemeRadius').value,font:$('officialThemeFont').value,cards:$('officialThemeCards').value};
+      for(const color of [visual.primary,visual.accent,visual.page,visual.surface,visual.text,visual.muted]) if(!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Rangi ya template si sahihi.');
+      config.admin_manager = {...(config.admin_manager || {}), audience, template_key:key, marketplace_theme:visual, release_notes:$('officialTemplateReleaseNotes').value.trim(), history};
       const layout = {...(old?.layout || {})};
       layout.admin_manager = {...(layout.admin_manager || {}), audience, template_key:key};
       const payload = {
@@ -239,6 +245,7 @@
       const row = state.rows.find(item => item.id === id);
       if (!row) return;
       const next = row.status === 'published' ? 'hidden' : 'published';
+      if (next === 'hidden' && state.activeThemeId === row.id) throw new Error('Template hii inatumika sasa kwenye Marketplace. Washa template nyingine kwanza.');
       const reason = window.prompt('Andika sababu ya ' + (next === 'hidden' ? 'kuficha' : 'kuchapisha') + ' template hii:');
       if (reason === null) return;
       if (reason.trim().length < 5) throw new Error('Sababu lazima iwe na angalau herufi 5.');
@@ -250,6 +257,9 @@
       toast(audited ? (next === 'published' ? 'Template imechapishwa.' : 'Template imefichwa.') : 'Hali imebadilika lakini Audit Trail haikuthibitishwa.', audited ? 'success' : 'warning');
       await load();
     } catch (error) { toast(error.message || 'Imeshindikana kubadilisha hali.', 'error'); }
+  }
+  async function applyToMarketplace(id) {
+    try { const actorId=await ensureAdmin(); const row=state.rows.find(item=>item.id===id); if(!row||row.status!=='published'||metaOf(row).audience!=='customer') throw new Error('Chagua Customer Marketplace template iliyochapishwa.'); const reason=window.prompt('Sababu ya kubadilisha muonekano wa ZUNE Marketplace:'); if(reason===null)return; if(reason.trim().length<5)throw new Error('Sababu lazima iwe na angalau herufi 5.'); const {data,error}=await database().from('zune_marketplace_theme_settings').upsert({id:1,theme_asset_id:row.id,updated_by:actorId,updated_at:now()},{onConflict:'id'}).select('id,theme_asset_id,updated_at').single(); if(error)throw error; state.activeThemeId=data.theme_asset_id; const audited=await audit('marketplace_theme_activated',row,reason.trim(),{theme_id:row.id,title:row.title,version:row.version}); toast(audited?'Template imewashwa kwenye ZUNE Marketplace.':'Template imewashwa, lakini Audit Trail haikuthibitishwa.',audited?'success':'warning'); render(); } catch(error){toast(error.message||'Imeshindikana kutumia template.','error');}
   }
   async function rollback(id, reversedIndex) {
     try {
@@ -301,10 +311,12 @@
       const toggle = event.target.closest('[data-template-toggle]');
       const preview = event.target.closest('[data-template-preview]');
       const history = event.target.closest('[data-template-history]');
+      const apply = event.target.closest('[data-template-apply]');
       if (edit) openEditor(state.rows.find(row => row.id === edit.dataset.templateEdit) || null);
       if (toggle) toggleStatus(toggle.dataset.templateToggle);
       if (preview) openPreview(preview.dataset.templatePreview);
       if (history) openHistory(history.dataset.templateHistory);
+      if (apply) applyToMarketplace(apply.dataset.templateApply);
     });
     $('templateSearch')?.addEventListener('input', render);
     document.addEventListener('click', event => {
@@ -315,5 +327,5 @@
     load();
   });
   document.addEventListener('zune:page-changed', event => { if (event.detail?.page === 'template-manager') load(); });
-  window.ZUNE_TEMPLATE_MANAGER = { refresh:load };
+  window.ZUNE_TEMPLATE_MANAGER = { refresh:load, applyToMarketplace };
 })();
