@@ -95,7 +95,7 @@ async function loadRateLabels(){
  const rateFor=scope=>rows.find(r=>r.scope===scope);
  const seller=rateFor('global'),driver=rateFor('driver');
  const sellerLabel=seller?(Number(seller.rate)*100).toFixed(2)+'%':'Haijawekwa';
- const driverLabel=driver?(Number(driver.rate)*100).toFixed(2)+'%':'3.00% (fallback)';
+ const driverLabel=driver?(Number(driver.rate)*100).toFixed(2)+'%':'Haijawekwa';
  if($('zcmDashboardSellerRate'))$('zcmDashboardSellerRate').textContent=sellerLabel;
  if($('zcmGlobalRate'))$('zcmGlobalRate').textContent=sellerLabel;
  if($('zdpDriverRate'))$('zdpDriverRate').textContent=driverLabel;
