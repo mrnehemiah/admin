@@ -154,6 +154,18 @@ async function load(){
   $('zpmCommission').textContent=money(finance?.commission_tzs);
   if($('zpmRefunded'))$('zpmRefunded').textContent=money(finance?.refunded_tzs);
   if($('zpmNetCollected'))$('zpmNetCollected').textContent=money(finance?.net_collected_tzs);
+  const financeMetrics=[
+   ['zpmPendingCheckouts',finance?.pending_checkout_count??'—'],
+   ['zpmPendingCheckoutAmount',money(finance?.pending_checkout_tzs)],
+   ['zpmUnpaidOrders',finance?.pending_order_count??'—'],
+   ['zpmFailedPayments',finance?.failed_payment_count??'—'],
+   ['zpmFailedAmount',money(finance?.failed_payment_tzs)],
+   ['zpmCodConfirmed',finance?.cod_confirmed_count??'—'],
+   ['zpmCodConfirmedAmount',money(finance?.cod_confirmed_tzs)],
+   ['zpmManualPending',finance?.manual_pending_count??'—']
+  ];
+  financeMetrics.forEach(([id,value])=>{if($(id))$(id).textContent=String(value);});
+
   if($('zpmPeriodLabel'))$('zpmPeriodLabel').textContent='Kipindi: '+date(from)+' — '+date(to);
   renderTransactions(scoped);
   const ledgerGross=allocations.reduce((sum,x)=>sum+Number(x.gross_amount||0),0);
