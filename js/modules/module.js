@@ -197,16 +197,16 @@
   function init(meta) {
     state.meta = meta || window.MODULE_META || null;
     if (!state.meta) return;
-    $('refreshBtn')?.addEventListener('click', load, { once: true });
-    $('searchBox')?.addEventListener('input', render, { once: true });
-    $('statusFilter')?.addEventListener('change', render, { once: true });
-    $('exportBtn')?.addEventListener('click', exportRows, { once: true });
+    $('refreshBtn')?.addEventListener('click', load);
+    $('searchBox')?.addEventListener('input', render);
+    $('statusFilter')?.addEventListener('change', render);
+    $('exportBtn')?.addEventListener('click', exportRows);
     const add = $('addBtn');
     if (add) add.hidden = true;
     load();
   }
 
-  document.addEventListener('DOMContentLoaded', () => init(window.MODULE_META));
+  
   window.ZuneModule = { init, refresh: load };
   window.ZUNE_ADMIN_MODULE = { init, refresh: load };
 })();
