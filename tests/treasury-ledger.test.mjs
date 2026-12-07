@@ -77,6 +77,7 @@ for (const marker of [
 
 assert.ok(wallet.includes("p_admin_confirmed: adminConfirmed"), "Wallet must send the explicit Admin confirmation flag");
 assert.ok(wallet.includes("p_confirmation_note: confirmationNote"), "Wallet must send the Admin confirmation note");
+assert.ok(wallet.includes("Finance Ledger connected · no journal entries yet"), "Empty Finance Ledger must not be reported as if it already contains balanced journals");
 assert.ok(html.includes('id="ztwAdminConfirmed"'), "Admin confirmation checkbox missing");
 assert.ok(html.includes('id="ztwAdminConfirmationNote"'), "Admin confirmation evidence note missing");
 assert.ok(!html.includes('id="ztwJournalAmount" type="number" min="0.01" max='), "Unapproved business amount cap must not be enforced");
