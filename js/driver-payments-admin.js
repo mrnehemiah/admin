@@ -46,7 +46,8 @@ async function load(){
    fetchAll(()=>client.from('order_deliveries').select('id,assigned_driver_id,status,delivery_fee,driver_payout_amount,payout_status,buyer_confirmed_at,created_at').eq('status','completed').not('assigned_driver_id','is',null).not('buyer_confirmed_at','is',null).order('created_at',{ascending:false})),
    fetchAll(()=>client.from('zune_driver_payment_records').select('id,driver_id,delivery_id,amount,deduction,net_amount,payment_method,payment_phone,transaction_reference,status,admin_note,created_at,paid_at').order('created_at',{ascending:false})),
    fetchAll(()=>client.from('delivery_driver_profiles').select('user_id,full_name,phone_number,status')),
-   client.from('commission_rules').select('scope,scope_id,rate,is_active,effective_from,effective_until').eq('scope','driver').is('scope_id',null).eq('is_active',true).lte('effective_from',new Date().toISOString()).order('effective_from',{ascending:false}).limit(10)
+   client.from('commission_rules').select('scope,scope_id,rate,commission_mode,fixed_amount,is_active,effective_from,effective_until').order('effective_from',{ascending:false}),
+   client.from('zune_driver_commission_group_members').select('driver_id,group_id')
   ]);
   if(r.error)throw r.error;if(g.error)throw g.error;
   driverRules=r.data||[];driverGroupMembers=g.data||[];
