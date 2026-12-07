@@ -102,11 +102,10 @@ END;
 $function$;
 
 
+DROP TRIGGER IF EXISTS zune_order_commission_recognition ON public.orders;
 DROP TRIGGER IF EXISTS zune_order_commission_recognition_insert ON public.orders;
 DROP TRIGGER IF EXISTS zune_order_commission_recognition_update ON public.orders;
-CREATE TRIGGER zune_order_commission_recognition_insert
-AFTER INSERT ON public.orders
-FOR EACH ROW EXECUTE FUNCTION public.zune_record_order_commission();
-CREATE TRIGGER zune_order_commission_recognition_update
-AFTER UPDATE OF payment_status,status ON public.orders
+DROP TRIGGER IF EXISTS zune_order_commission_after_payment ON public.orders;
+CREATE TRIGGER zune_order_commission_after_payment
+AFTER INSERT OR UPDATE OF payment_status,status ON public.orders
 FOR EACH ROW EXECUTE FUNCTION public.zune_record_order_commission();
