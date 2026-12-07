@@ -1,169 +1,318 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const db = () => window.ZUNE_CORE?.db?.() || window.zuneSupabase;
-  const state = { rows: [], editing: null, busy: false };
-  const allowedAudiences = ['customer','seller'];
+  const client = () => window.ZUNE_CORE?.db?.() || window.zuneSupabase;
+  const state = { rows: [], editing: null, busy: false, previewId: null };
+  const allowedAudiences = ['customer', 'seller'];
   const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const toast = (message, type='info') => window.ZUNE_LAYOUT?.toast?.(message,type);
-  const setStatus = (message, ok=false) => {
-    const el=$('templateManagerStatus');
-    if(el){el.textContent=message;el.className='badge-pill '+(ok?'success':'warning');}
-  };
-  const audienceLabel = value => value==='seller'?'Seller Storefront':'Customer Marketplace';
+  const toast = (message, type='info') => window.ZUNE_LAYOUT?.toast?.(message, type);
+  const now = () => new Date().toISOString();
+  const managerMeta = row => row?.config?.admin_manager || {};
   const metaOf = row => ({
-    audience: row.config?.audience || row.layout?.audience || 'customer',
-    key: row.config?.template_key || row.layout?.template_key || '',
-    release: row.config?.release_notes || row.layout?.release_notes || ''
+    audience: managerMeta(row).audience || row?.config?.audience || row?.layout?.audience || 'customer',
+    key: managerMeta(row).template_key || row?.config?.template_key || row?.config?.template_id || row?.layout?.template_key || row?.layout?.template_id || '',
+    release: managerMeta(row).release_notes || row?.config?.release_notes || row?.layout?.release_notes || '',
+    history: Array.isArray(managerMeta(row).history) ? managerMeta(row).history : []
   });
-  async function ensureAdmin(){
-    if(window.ZUNE_AUTH_READY) await window.ZUNE_AUTH_READY;
-    if(!window.ZUNE_CURRENT_USER?.id) throw new Error('Session ya Admin Mkuu haijathibitishwa.');
-    const {data,error}=await db().from('profiles').select('role,account_status').eq('id',window.ZUNE_CURRENT_USER.id).maybeSingle();
-    if(error) throw error;
-    if(String(data?.role||'').toLowerCase()!=='admin'||/suspended|blocked|disabled|removed/i.test(String(data.account_status||''))) throw new Error('Admin Mkuu pekee ndiye anayeruhusiwa kusimamia templates.');
-    return window.ZUNE_CURRENT_USER.id;
+  const audienceLabel = value => value === 'seller' ? 'Seller Storefront' : 'Customer Marketplace';
+  const statusLabel = value => ({published:'Imechapishwa', hidden:'Imefichwa', draft:'Draft'})[value] || value || 'Haijulikani';
+  const setStatus = (message, ok=false) => {
+    const el = $('templateManagerStatus');
+    if (el) { el.textContent = message; el.className = 'badge-pill ' + (ok ? 'success' : 'warning'); }
+  };
+  function database() {
+    const db = client();
+    if (!db) throw new Error('Supabase haijaunganishwa.');
+    return db;
   }
-  async function load(){
-    if(state.busy)return;
-    state.busy=true;setStatus('Inapakia official template registry…');
-    try{
+  async function ensureAdmin() {
+    if (window.ZUNE_AUTH_READY) await window.ZUNE_AUTH_READY;
+    const db = database();
+    const { data: auth, error: authError } = await db.auth.getUser();
+    if (authError || !auth?.user?.id) throw new Error('Session ya Admin haijathibitishwa. Ingia tena.');
+    const { data, error } = await db.from('profiles').select('role,account_status').eq('id', auth.user.id).maybeSingle();
+    if (error) throw error;
+    if (String(data?.role || '').toLowerCase() !== 'admin' || String(data?.account_status || 'active').toLowerCase() !== 'active') {
+      throw new Error('Admin Mkuu pekee ndiye anayeruhusiwa kusimamia templates.');
+    }
+    window.ZUNE_CURRENT_USER = auth.user;
+    return auth.user.id;
+  }
+  async function audit(action, row, reason, details={}) {
+    if (!window.ZUNE_CORE?.audit) throw new Error('Admin Audit Center haipatikani; kitendo hakijahifadhiwa.');
+    const result = await window.ZUNE_CORE.audit(action, 'official_template', row?.id || null, reason, details);
+    if (!result?.ok) throw new Error('Template imehifadhiwa lakini Audit Trail haikuthibitishwa. Kagua Admin Audit Center.');
+  }
+  async function load() {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus('Inaunganisha official template library…');
+    const grid = $('officialTemplateGrid');
+    if (grid) grid.innerHTML = '<div class="panel template-empty">Inapakia templates rasmi…</div>';
+    try {
       await ensureAdmin();
-      const {data,error}=await db().from('zune_theme_assets')
+      const { data, error } = await database().from('zune_theme_assets')
         .select('id,title,description,preview_url,config,layout,component_code,version,is_featured,status,published_at,updated_at,created_at')
-        .eq('asset_kind','theme').eq('scope','official').order('updated_at',{ascending:false});
-      if(error)throw error;
-      state.rows=data||[];
+        .eq('asset_kind', 'theme').eq('scope', 'official').order('updated_at', {ascending:false});
+      if (error) throw error;
+      state.rows = data || [];
       render();
-      setStatus('Admin Mkuu amethibitishwa · registry imeunganishwa',true);
-    }catch(error){
-      setStatus('Ufikiaji umefungwa: '+(error.message||'Imeshindikana'));
-      $('officialTemplateGrid').innerHTML='<div class="panel template-empty">Imeshindikana kusoma official templates. Hakiki session na RLS ya zune_theme_assets.</div>';
-      toast(error.message||'Imeshindikana kupakia templates.','error');
-    }finally{state.busy=false;}
+      setStatus('Admin amethibitishwa · ' + state.rows.length + ' official templates', true);
+    } catch (error) {
+      setStatus('Ufikiaji haujakamilika');
+      if (grid) grid.innerHTML = '<div class="panel template-empty">Imeshindikana kupakia official templates: ' + escapeHTML(error.message) + '</div>';
+      toast(error.message || 'Imeshindikana kupakia templates.', 'error');
+    } finally { state.busy = false; }
   }
-  function render(){
-    const rows=state.rows;
-    const visible=rows.filter(row=>row.status==='published').length;
-    $('templateTotalCount').textContent=rows.length;
-    $('templatePublishedCount').textContent=visible;
-    $('templateHiddenCount').textContent=rows.length-visible;
-    const audience=$('templateAudienceFilter').value,status=$('templateStatusFilter').value;
-    const filtered=rows.filter(row=>{
-      const meta=metaOf(row);
-      return (audience==='all'||meta.audience===audience)&&(status==='all'||row.status===status);
+  function render() {
+    const rows = state.rows;
+    const published = rows.filter(row => row.status === 'published').length;
+    const hidden = rows.filter(row => row.status === 'hidden').length;
+    const drafts = rows.filter(row => row.status === 'draft').length;
+    $('templateTotalCount').textContent = rows.length;
+    $('templatePublishedCount').textContent = published;
+    $('templateHiddenCount').textContent = hidden;
+    const audience = $('templateAudienceFilter').value;
+    const status = $('templateStatusFilter').value;
+    const query = ($('templateSearch')?.value || '').trim().toLowerCase();
+    const filtered = rows.filter(row => {
+      const meta = metaOf(row);
+      const text = [row.title, row.description, meta.key, audienceLabel(meta.audience)].join(' ').toLowerCase();
+      return (audience === 'all' || meta.audience === audience) &&
+        (status === 'all' || row.status === status) && (!query || text.includes(query));
     });
-    $('officialTemplateGrid').innerHTML=filtered.length?filtered.map(row=>{
-      const meta=metaOf(row);
-      const statusClass=row.status==='published'?'success':row.status==='hidden'?'danger':'warning';
-      const preview=row.preview_url?'<img src="'+escapeHTML(row.preview_url)+'" alt="Preview '+escapeHTML(row.title)+'" loading="lazy">':'<span>ZUNE</span>';
-      return '<article class="official-template-card"><div class="official-template-preview">'+preview+'</div><div class="official-template-body"><div class="official-template-head"><div><h3>'+escapeHTML(row.title)+'</h3><span class="official-template-key">'+escapeHTML(meta.key||'template-key-haijawekwa')+'</span></div><span class="badge-pill '+statusClass+'">'+escapeHTML(row.status)+'</span></div><p>'+escapeHTML(row.description||'Hakuna maelezo yaliyowekwa.')+'</p><div class="official-template-meta"><span class="template-tag">'+escapeHTML(audienceLabel(meta.audience))+'</span><span class="template-tag">Version '+Number(row.version||1)+'</span>'+(row.is_featured?'<span class="template-tag">★ Featured</span>':'')+'</div><div class="official-template-actions"><button class="secondary-btn" type="button" data-template-edit="'+row.id+'">Hariri / Update</button><button class="warning-btn" type="button" data-template-toggle="'+row.id+'">'+(row.status==='published'?'Ficha template':'Chapisha template')+'</button></div></div></article>';
-    }).join(''):'<div class="panel template-empty">Hakuna template kwenye kichujio hiki. Bonyeza “Ongeza template” kuunda official template.</div>';
+    $('officialTemplateGrid').innerHTML = filtered.length ? filtered.map(row => {
+      const meta = metaOf(row);
+      const statusClass = row.status === 'published' ? 'success' : row.status === 'hidden' ? 'danger' : 'warning';
+      const preview = row.preview_url
+        ? '<img src="' + escapeHTML(row.preview_url) + '" alt="Preview ' + escapeHTML(row.title) + '" loading="lazy" referrerpolicy="no-referrer">'
+        : '<span class="template-preview-mark">ZUNE</span>';
+      const featured = row.is_featured ? '<span class="template-tag">★ Featured</span>' : '';
+      return '<article class="official-template-card">' +
+        '<div class="official-template-preview">' + preview + '<button class="template-preview-open" type="button" data-template-preview="' + escapeHTML(row.id) + '">Preview</button></div>' +
+        '<div class="official-template-body"><div class="official-template-head"><div><h3>' + escapeHTML(row.title) + '</h3><span class="official-template-key">' + escapeHTML(meta.key || 'Built-in template') + '</span></div><span class="badge-pill ' + statusClass + '">' + escapeHTML(statusLabel(row.status)) + '</span></div>' +
+        '<p>' + escapeHTML(row.description || 'Hakuna maelezo yaliyowekwa.') + '</p>' +
+        '<div class="official-template-meta"><span class="template-tag">' + escapeHTML(audienceLabel(meta.audience)) + '</span><span class="template-tag">Version ' + Number(row.version || 1) + '</span>' + featured + '<span class="template-tag">' + meta.history.length + ' history</span></div>' +
+        '<div class="official-template-actions"><button class="secondary-btn" type="button" data-template-edit="' + escapeHTML(row.id) + '">Hariri</button><button class="secondary-btn" type="button" data-template-history="' + escapeHTML(row.id) + '">Versions</button><button class="warning-btn" type="button" data-template-toggle="' + escapeHTML(row.id) + '">' + (row.status === 'published' ? 'Ficha' : 'Chapisha') + '</button></div></div></article>';
+    }).join('') : '<div class="panel template-empty">Hakuna template inayolingana na kichujio hiki.</div>';
+    const summary = $('templateManagerSummary');
+    if (summary) summary.textContent = published + ' published · ' + hidden + ' hidden · ' + drafts + ' draft';
   }
-  function openEditor(row=null){
-    state.editing=row;
+  function snapshot(row) {
+    return {
+      title: row.title, description: row.description, preview_url: row.preview_url,
+      config: row.config || {}, layout: row.layout || {}, component_code: row.component_code || {},
+      version: Number(row.version || 1), status: row.status, is_featured: !!row.is_featured,
+      published_at: row.published_at || null, saved_at: now()
+    };
+  }
+  function openEditor(row=null) {
+    state.editing = row;
     $('officialTemplateForm').reset();
-    $('officialTemplateId').value=row?.id||'';
-    $('officialTemplateModalTitle').textContent=row?'Hariri official template':'Ongeza official template';
-    const meta=row?metaOf(row):{};
-    $('officialTemplateAudience').value=meta.audience||'customer';
-    $('officialTemplateKey').value=meta.key||'';
-    $('officialTemplateTitle').value=row?.title||'';
-    $('officialTemplatePreview').value=row?.preview_url||'';
-    $('officialTemplateVersion').value=row?.version||1;
-    $('officialTemplateStatus').value=row?.status||'published';
-    $('officialTemplateDescription').value=row?.description||'';
-    $('officialTemplateReleaseNotes').value=meta.release||'';
-    $('officialTemplateFeatured').checked=!!row?.is_featured;
-    $('officialTemplateReason').value='';
+    $('officialTemplateId').value = row?.id || '';
+    $('officialTemplateModalTitle').textContent = row ? 'Hariri official template' : 'Ongeza official template';
+    const meta = row ? metaOf(row) : {};
+    $('officialTemplateAudience').value = meta.audience || 'customer';
+    $('officialTemplateKey').value = meta.key || '';
+    $('officialTemplateTitle').value = row?.title || '';
+    $('officialTemplatePreview').value = row?.preview_url || '';
+    $('officialTemplateVersion').value = row?.version || 1;
+    $('officialTemplateStatus').value = row?.status || 'draft';
+    $('officialTemplateDescription').value = row?.description || '';
+    $('officialTemplateReleaseNotes').value = meta.release || '';
+    $('officialTemplateFeatured').checked = !!row?.is_featured;
+    $('officialTemplateReason').value = '';
     $('officialTemplateModal').classList.add('show');
-    $('officialTemplateModal').setAttribute('aria-hidden','false');
+    $('officialTemplateModal').setAttribute('aria-hidden', 'false');
   }
-  function closeEditor(){
+  function closeEditor() {
     $('officialTemplateModal').classList.remove('show');
-    $('officialTemplateModal').setAttribute('aria-hidden','true');
+    $('officialTemplateModal').setAttribute('aria-hidden', 'true');
   }
-  async function writeAudit(actorId,action,rowId,reason,details){
-    if(!window.ZUNE_CORE?.audit) return false;
-    const result=await window.ZUNE_CORE.audit(action,'official_template',rowId,reason,details);
-    return !!result?.ok;
+  function ensureAuxiliaryModal() {
+    if ($('templateAuxModal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'templateAuxModal';
+    modal.className = 'modal-backdrop';
+    modal.setAttribute('aria-hidden', 'true');
+    modal.innerHTML = '<div class="modal-card template-aux-card" role="dialog" aria-modal="true"><div class="modal-heading"><h3 id="templateAuxTitle">Template details</h3><button class="icon-btn" type="button" data-template-aux-close aria-label="Funga">×</button></div><div id="templateAuxBody"></div></div>';
+    modal.addEventListener('click', event => { if (event.target === modal || event.target.closest('[data-template-aux-close]')) closeAuxiliaryModal(); });
+    document.body.appendChild(modal);
   }
-  async function save(event){
+  function closeAuxiliaryModal() {
+    const modal = $('templateAuxModal');
+    if (modal) { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
+  }
+  function openPreview(id) {
+    const row = state.rows.find(item => item.id === id);
+    if (!row) return;
+    ensureAuxiliaryModal();
+    $('templateAuxTitle').textContent = 'Preview · ' + row.title;
+    $('templateAuxBody').innerHTML = '<div class="template-live-preview">' +
+      (row.preview_url ? '<img src="' + escapeHTML(row.preview_url) + '" alt="Template preview" referrerpolicy="no-referrer">' : '<div class="template-preview-placeholder">ZUNE</div>') +
+      '<div class="template-preview-details"><span class="template-tag">' + escapeHTML(audienceLabel(metaOf(row).audience)) + '</span><span class="template-tag">Version ' + Number(row.version || 1) + '</span><h4>' + escapeHTML(row.title) + '</h4><p>' + escapeHTML(row.description || 'Hakuna maelezo yaliyowekwa.') + '</p><p><strong>Release notes:</strong> ' + escapeHTML(metaOf(row).release || 'Hakuna release notes.') + '</p><p class="notice-box">Hii ni preview ya taarifa na picha ya template. Live rendering ndani ya Marketplace itategemea public template registry.</p></div></div>';
+    $('templateAuxModal').classList.add('show');
+    $('templateAuxModal').setAttribute('aria-hidden', 'false');
+  }
+  function openHistory(id) {
+    const row = state.rows.find(item => item.id === id);
+    if (!row) return;
+    ensureAuxiliaryModal();
+    const history = metaOf(row).history.slice().reverse();
+    $('templateAuxTitle').textContent = 'Version history · ' + row.title;
+    $('templateAuxBody').innerHTML = '<div class="template-history-current"><strong>Current version ' + Number(row.version || 1) + '</strong><span class="badge-pill success">' + escapeHTML(statusLabel(row.status)) + '</span></div>' +
+      (history.length ? history.map((item, index) => '<article class="template-history-item"><div><strong>Version ' + Number(item.version || 1) + '</strong><small>' + escapeHTML(item.saved_at ? new Date(item.saved_at).toLocaleString() : 'Tarehe haipo') + '</small><p>' + escapeHTML(item.title || '') + ' · ' + escapeHTML(item.status || '') + '</p></div><button class="secondary-btn" type="button" data-template-rollback="' + index + '" data-template-id="' + escapeHTML(row.id) + '">Rollback</button></article>').join('') : '<p class="template-empty">Hakuna historia ya matoleo bado. Historia itaanza kuhifadhiwa baada ya mabadiliko yajayo.</p>') +
+      '<p class="notice-box">Rollback huunda version mpya yenye maudhui ya toleo lililochaguliwa; historia iliyopo haiwekwi juu wala kufutwa.</p>';
+    $('templateAuxModal').classList.add('show');
+    $('templateAuxModal').setAttribute('aria-hidden', 'false');
+  }
+  async function save(event) {
     event.preventDefault();
-    const button=$('saveOfficialTemplateBtn');
-    if(button.disabled)return;
-    button.disabled=true;button.textContent='Inahifadhi…';
-    try{
-      const actorId=await ensureAdmin();
-      const audience=$('officialTemplateAudience').value;
-      const key=$('officialTemplateKey').value.trim().toLowerCase();
-      const title=$('officialTemplateTitle').value.trim();
-      const reason=$('officialTemplateReason').value.trim();
-      if(!allowedAudiences.includes(audience))throw new Error('Audience si sahihi.');
-      if(!/^[a-z0-9-]{2,40}$/.test(key))throw new Error('Template key itumie herufi ndogo, namba na hyphen pekee.');
-      if(title.length<2)throw new Error('Jina la template halijakamilika.');
-      if(reason.length<5)throw new Error('Sababu ya mabadiliko lazima iwe na angalau herufi 5.');
-      const old=state.editing;
-      const version=Math.max(1,Number($('officialTemplateVersion').value)||1);
-      const status=$('officialTemplateStatus').value;
-      const config={...(old?.config||{}),audience,template_key:key,release_notes:$('officialTemplateReleaseNotes').value.trim(),notify_version:version};
-      const payload={
-        asset_kind:'theme',scope:'official',owner_id:null,status,title,
+    const button = $('saveOfficialTemplateBtn');
+    if (button.disabled) return;
+    button.disabled = true;
+    button.textContent = 'Inahifadhi…';
+    try {
+      const actorId = await ensureAdmin();
+      const db = database();
+      const audience = $('officialTemplateAudience').value;
+      const key = $('officialTemplateKey').value.trim().toLowerCase();
+      const title = $('officialTemplateTitle').value.trim();
+      const reason = $('officialTemplateReason').value.trim();
+      const version = Math.max(1, Number($('officialTemplateVersion').value) || 1);
+      const status = $('officialTemplateStatus').value;
+      if (!allowedAudiences.includes(audience)) throw new Error('Audience si sahihi.');
+      if (!/^[a-z0-9-]{2,40}$/.test(key)) throw new Error('Template key itumie herufi ndogo, namba na hyphen pekee.');
+      if (title.length < 2 || reason.length < 5) throw new Error('Jina na sababu ya mabadiliko havijakamilika.');
+      if (!['published','hidden','draft'].includes(status)) throw new Error('Hali ya template si sahihi.');
+      const old = state.editing;
+      if (old && version < Number(old.version || 1)) throw new Error('Version mpya haiwezi kuwa ndogo kuliko version iliyopo. Tumia Rollback kurejesha toleo la zamani.');
+      const config = {...(old?.config || {})};
+      const oldMeta = metaOf(old || {});
+      const history = old ? oldMeta.history.concat([snapshot(old)]).slice(-20) : [];
+      config.admin_manager = {
+        ...(config.admin_manager || {}), audience, template_key:key,
+        release_notes:$('officialTemplateReleaseNotes').value.trim(),
+        history
+      };
+      const layout = {...(old?.layout || {})};
+      layout.admin_manager = {...(layout.admin_manager || {}), audience, template_key:key};
+      const payload = {
+        asset_kind:'theme', scope:'official', owner_id:null, status, title,
         description:$('officialTemplateDescription').value.trim(),
-        preview_url:$('officialTemplatePreview').value.trim()||null,
-        config,layout:{...(old?.layout||{}),audience,template_key:key},
-        component_code:old?.component_code||{},version,is_featured:$('officialTemplateFeatured').checked,
-        moderation_note:null,reviewed_by:actorId,reviewed_at:new Date().toISOString(),
-        published_at:status==='published'?(old?.published_at||new Date().toISOString()):old?.published_at||null,
-        updated_at:new Date().toISOString()
+        preview_url:$('officialTemplatePreview').value.trim() || null,
+        config, layout, component_code:old?.component_code || {},
+        version, is_featured:$('officialTemplateFeatured').checked,
+        reviewed_by:actorId, reviewed_at:now(),
+        published_at:status === 'published' ? (old?.published_at || now()) : (old?.published_at || null),
+        updated_at:now()
       };
       let saved;
-      if(old){
-        const {data,error}=await db().from('zune_theme_assets').update(payload).eq('id',old.id).eq('scope','official').select('id,title,status,version').single();
-        if(error)throw error;saved=data;
-      }else{
-        const {data,error}=await db().from('zune_theme_assets').insert(payload).select('id,title,status,version').single();
-        if(error)throw error;saved=data;
+      if (old) {
+        const result = await db.from('zune_theme_assets').update(payload).eq('id', old.id).eq('asset_kind','theme').eq('scope','official').select('id,title,status,version').single();
+        if (result.error) throw result.error;
+        saved = result.data;
+      } else {
+        const result = await db.from('zune_theme_assets').insert(payload).select('id,title,status,version').single();
+        if (result.error) throw result.error;
+        saved = result.data;
       }
-      const audited=await writeAudit(actorId,old?'official_template_updated':'official_template_created',saved.id,reason,{title:saved.title,status:saved.status,version:saved.version,audience,template_key:key,release_notes:config.release_notes});
-      toast(audited?'Official template imehifadhiwa na audit record imeandikwa.':'Template imehifadhiwa, lakini audit log haikuthibitishwa; kagua Admin Audit Center. ',audited?'success':'warning');
-      closeEditor();await load();
-    }catch(error){console.error('Template manager save:',error);toast(error.message||'Imeshindikana kuhifadhi template.','error');}
-    finally{button.disabled=false;button.textContent='Hifadhi template';}
+      await audit(old ? 'official_template_updated' : 'official_template_created', saved, reason, {
+        title:saved.title, status:saved.status, version:saved.version, audience, template_key:key,
+        release_notes:config.admin_manager.release_notes
+      });
+      toast('Official template imehifadhiwa na Audit Trail imethibitishwa.', 'success');
+      closeEditor();
+      await load();
+    } catch (error) {
+      console.error('Template Manager:', error);
+      toast(error.message || 'Imeshindikana kuhifadhi template.', 'error');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Hifadhi template';
+    }
   }
-  async function toggleStatus(id){
-    try{
-      const actorId=await ensureAdmin();
-      const row=state.rows.find(item=>item.id===id);if(!row)return;
-      const next=row.status==='published'?'hidden':'published';
-      const reason=window.prompt('Andika sababu ya '+(next==='hidden'?'kuficha':'kuchapisha')+' template hii (angalau herufi 5):');
-      if(reason===null)return;
-      if(reason.trim().length<5)throw new Error('Sababu lazima iwe na angalau herufi 5.');
-      const {error}=await db().from('zune_theme_assets').update({
-        status:next,reviewed_by:actorId,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
-      }).eq('id',id).eq('scope','official');
-      if(error)throw error;
-      const audited=await writeAudit(actorId,next==='published'?'official_template_published':'official_template_hidden',id,reason.trim(),{previous_status:row.status,new_status:next,title:row.title});
-      toast(audited?(next==='published'?'Template imechapishwa.':'Template imefichwa.'):'Mabadiliko yamehifadhiwa lakini audit log haikuthibitishwa.',audited?'success':'warning');await load();
-    }catch(error){toast(error.message||'Imeshindikana kubadilisha hali ya template.','error');}
+  async function toggleStatus(id) {
+    try {
+      const actorId = await ensureAdmin();
+      const row = state.rows.find(item => item.id === id);
+      if (!row) return;
+      const next = row.status === 'published' ? 'hidden' : 'published';
+      const reason = window.prompt('Andika sababu ya ' + (next === 'hidden' ? 'kuficha' : 'kuchapisha') + ' template hii:');
+      if (reason === null) return;
+      if (reason.trim().length < 5) throw new Error('Sababu lazima iwe na angalau herufi 5.');
+      const { data, error } = await database().from('zune_theme_assets').update({
+        status:next, reviewed_by:actorId, reviewed_at:now(), updated_at:now()
+      }).eq('id',id).eq('asset_kind','theme').eq('scope','official').select('id,title,status,version').single();
+      if (error) throw error;
+      await audit(next === 'published' ? 'official_template_published' : 'official_template_hidden', data, reason.trim(), {previous_status:row.status,new_status:next,title:row.title});
+      toast(next === 'published' ? 'Template imechapishwa.' : 'Template imefichwa.', 'success');
+      await load();
+    } catch (error) { toast(error.message || 'Imeshindikana kubadilisha hali.', 'error'); }
   }
-  document.addEventListener('DOMContentLoaded',()=>{
-    $('newOfficialTemplateBtn')?.addEventListener('click',()=>openEditor());
-    $('closeOfficialTemplateModal')?.addEventListener('click',closeEditor);
-    $('cancelOfficialTemplateBtn')?.addEventListener('click',closeEditor);
-    $('officialTemplateForm')?.addEventListener('submit',save);
-    $('refreshOfficialTemplatesBtn')?.addEventListener('click',load);
-    $('templateAudienceFilter')?.addEventListener('change',render);
-    $('templateStatusFilter')?.addEventListener('change',render);
-    $('officialTemplateGrid')?.addEventListener('click',event=>{
-      const edit=event.target.closest('[data-template-edit]');
-      const toggle=event.target.closest('[data-template-toggle]');
-      if(edit)openEditor(state.rows.find(row=>row.id===edit.dataset.templateEdit)||null);
-      if(toggle)toggleStatus(toggle.dataset.templateToggle);
+  async function rollback(id, reversedIndex) {
+    try {
+      const actorId = await ensureAdmin();
+      const row = state.rows.find(item => item.id === id);
+      if (!row) return;
+      const history = metaOf(row).history.slice().reverse();
+      const selected = history[Number(reversedIndex)];
+      if (!selected) throw new Error('Version uliyochagua haipatikani.');
+      const reason = window.prompt('Sababu ya rollback (angalau herufi 5):');
+      if (reason === null) return;
+      if (reason.trim().length < 5) throw new Error('Sababu ya rollback lazima iwe na angalau herufi 5.');
+      const currentSnapshot = snapshot(row);
+      const config = {...(selected.config || {})};
+      const preservedHistory = metaOf(row).history.concat([currentSnapshot]).slice(-20);
+      config.admin_manager = {
+        ...(config.admin_manager || {}),
+        audience: selected.config?.admin_manager?.audience || selected.config?.audience || 'customer',
+        template_key: selected.config?.admin_manager?.template_key || selected.config?.template_key || selected.config?.template_id || '',
+        release_notes: selected.config?.admin_manager?.release_notes || '',
+        history:preservedHistory
+      };
+      const payload = {
+        title:selected.title, description:selected.description || '', preview_url:selected.preview_url || null,
+        config, layout:selected.layout || {}, component_code:selected.component_code || {},
+        status:selected.status || 'draft', is_featured:!!selected.is_featured,
+        version:Number(row.version || 1) + 1, reviewed_by:actorId, reviewed_at:now(),
+        published_at:selected.status === 'published' ? now() : (selected.published_at || null), updated_at:now()
+      };
+      const {data,error} = await database().from('zune_theme_assets').update(payload)
+        .eq('id',id).eq('asset_kind','theme').eq('scope','official').select('id,title,status,version').single();
+      if (error) throw error;
+      await audit('official_template_rollback', data, reason.trim(), {restored_from_version:selected.version,new_version:data.version});
+      closeAuxiliaryModal();
+      toast('Rollback imekamilika kama version mpya ' + data.version + '.', 'success');
+      await load();
+    } catch (error) { toast(error.message || 'Rollback imeshindikana.', 'error'); }
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    $('newOfficialTemplateBtn')?.addEventListener('click', () => openEditor());
+    $('closeOfficialTemplateModal')?.addEventListener('click', closeEditor);
+    $('cancelOfficialTemplateBtn')?.addEventListener('click', closeEditor);
+    $('officialTemplateForm')?.addEventListener('submit', save);
+    $('refreshOfficialTemplatesBtn')?.addEventListener('click', load);
+    $('templateAudienceFilter')?.addEventListener('change', render);
+    $('templateStatusFilter')?.addEventListener('change', render);
+    $('officialTemplateGrid')?.addEventListener('click', event => {
+      const edit = event.target.closest('[data-template-edit]');
+      const toggle = event.target.closest('[data-template-toggle]');
+      const preview = event.target.closest('[data-template-preview]');
+      const history = event.target.closest('[data-template-history]');
+      if (edit) openEditor(state.rows.find(row => row.id === edit.dataset.templateEdit) || null);
+      if (toggle) toggleStatus(toggle.dataset.templateToggle);
+      if (preview) openPreview(preview.dataset.templatePreview);
+      if (history) openHistory(history.dataset.templateHistory);
     });
-    $('officialTemplateModal')?.addEventListener('click',event=>{if(event.target===$('officialTemplateModal'))closeEditor();});
+    $('templateSearch')?.addEventListener('input', render);
+    document.addEventListener('click', event => {
+      const rollbackButton = event.target.closest('[data-template-rollback]');
+      if (rollbackButton) rollback(rollbackButton.dataset.templateId, rollbackButton.dataset.templateRollback);
+    });
+    $('officialTemplateModal')?.addEventListener('click', event => { if (event.target === $('officialTemplateModal')) closeEditor(); });
     load();
   });
-  document.addEventListener('zune:page-changed',event=>{if(event.detail?.page==='template-manager')load();});
-  window.ZUNE_TEMPLATE_MANAGER={refresh:load};
+  document.addEventListener('zune:page-changed', event => { if (event.detail?.page === 'template-manager') load(); });
+  window.ZUNE_TEMPLATE_MANAGER = { refresh:load };
 })();
