@@ -6,6 +6,8 @@ const hardening = readFileSync(new URL("../supabase/migrations/20261207025037_zu
 const wallet = readFileSync(new URL("../js/wallet.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const bridge = readFileSync(new URL("../supabase/migrations/20261207030600_zune_finance_treasury_bridge.sql", import.meta.url), "utf8");
+const confirmation = readFileSync(new URL("../supabase/migrations/20261207031146_zune_treasury_admin_confirmation_v1.sql", import.meta.url), "utf8");
+const bridgeConfirmation = readFileSync(new URL("../supabase/migrations/20261207031326_zune_treasury_finance_bridge_confirmation_v1.sql", import.meta.url), "utf8");
 
 for (const marker of [
   "private.zune_treasury_accounts",
@@ -55,4 +57,28 @@ assert.ok(bridge.includes("zune_admin_treasury_post_journal_connected"), "Financ
 assert.ok(bridge.includes("zune_admin_finance_ledger_dashboard"), "Finance dashboard RPC missing");
 assert.ok(bridge.includes("unmirrored_treasury_journals"), "Legacy reconciliation counter missing");
 assert.ok(html.includes('id="ztwFinanceBridgeStatus"'), "Finance bridge status UI missing");
+
+for (const marker of [
+  "p_admin_confirmed boolean",
+  "p_confirmation_note text",
+  "Explicit Admin confirmation is required",
+  "confirmation_note",
+  "revoke execute on function public.zune_admin_treasury_post_journal(text,text,text,text,jsonb)"
+]) assert.ok(confirmation.includes(marker), "Missing explicit Admin confirmation guard: " + marker);
+
+for (const marker of [
+  "p_admin_confirmed boolean",
+  "p_confirmation_note text",
+  "public.zune_admin_treasury_post_journal(",
+  "p_admin_confirmed,p_confirmation_note",
+  "external_payment_executed',false",
+  "revoke all on function public.zune_admin_treasury_post_journal_connected(text,text,text,text,jsonb)"
+]) assert.ok(bridgeConfirmation.includes(marker), "Missing confirmed Treasury-to-Finance bridge control: " + marker);
+
+assert.ok(wallet.includes("p_admin_confirmed: adminConfirmed"), "Wallet must send the explicit Admin confirmation flag");
+assert.ok(wallet.includes("p_confirmation_note: confirmationNote"), "Wallet must send the Admin confirmation note");
+assert.ok(html.includes('id="ztwAdminConfirmed"'), "Admin confirmation checkbox missing");
+assert.ok(html.includes('id="ztwAdminConfirmationNote"'), "Admin confirmation evidence note missing");
+assert.ok(!html.includes('id="ztwJournalAmount" type="number" min="0.01" max='), "Unapproved business amount cap must not be enforced");
+
 console.log("ZUNE Master Treasury and unified Finance Ledger checks passed.");
