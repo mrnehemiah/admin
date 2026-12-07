@@ -167,6 +167,8 @@ declare
   v_row public.zune_return_requests%rowtype;
   v_refund jsonb;
   v_refund_id uuid;
+  v_original_method text;
+  v_original_reference text;
 begin
   if v_admin is null or not public.zune_current_session_valid() or not public.zune_is_admin() then
     raise exception 'Active Admin Mkuu session required' using errcode='42501';
@@ -191,9 +193,33 @@ begin
     update public.zune_return_requests set status='received',admin_note=btrim(p_reason),
       reviewed_by=v_admin,reviewed_at=now(),updated_at=now() where id=p_return_id;
   elsif p_action='create_refund' and v_row.status='received' and v_row.refund_request_id is null then
+    -- Reuse the actual recorded payment method/reference when available.
+    -- Cash on Delivery and records without a payment reference remain wallet-only.
+    select t.provider_code,coalesce(t.provider_reference,t.provider_transaction_id)
+      into v_original_method,v_original_reference
+    from public.zune_order_payment_transactions t
+    where t.checkout_id=v_row.order_id
+      and t.status in ('succeeded','paid','success')
+    order by coalesce(t.paid_at,t.created_at) desc
+    limit 1;
+    if v_original_method is null then
+      select p.payment_method,p.transaction_reference
+        into v_original_method,v_original_reference
+      from public.payments p
+      where p.order_id=v_row.order_id and p.payment_status='paid'
+      order by coalesce(p.updated_at,p.created_at) desc
+      limit 1;
+    end if;
+    if v_original_method is null then
+      select o.payment_method,o.payment_reference
+        into v_original_method,v_original_reference
+      from public.orders o where o.id=v_row.order_id;
+    end if;
     v_refund := public.admin_create_wallet_refund_request(
       v_row.buyer_id,v_row.order_id,null,v_row.requested_refund_amount,
-      null,false,'return-refund:'||v_row.id::text,
+      v_original_method,
+      (v_original_reference is not null and lower(coalesce(v_original_method,'')) not in ('cash_on_delivery','cod')),
+      'return-refund:'||v_row.id::text,
       'Approved product return '||v_row.id::text||': '||btrim(p_reason)
     );
     v_refund_id := (v_refund->>'refund_id')::uuid;
