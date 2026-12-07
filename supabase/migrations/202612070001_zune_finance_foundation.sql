@@ -94,6 +94,8 @@ create trigger zune_finance_journals_immutable
 before update or delete on public.zune_finance_journals
 for each row execute function public.zune_finance_block_mutation();
 
+revoke all on function public.zune_finance_block_mutation() from public, anon, authenticated;
+
 alter table public.zune_finance_accounts enable row level security;
 alter table public.zune_finance_journals enable row level security;
 alter table public.zune_finance_journal_lines enable row level security;
@@ -101,7 +103,7 @@ alter table public.zune_finance_journal_lines enable row level security;
 drop policy if exists zune_finance_accounts_admin_read on public.zune_finance_accounts;
 create policy zune_finance_accounts_admin_read on public.zune_finance_accounts
 for select to authenticated
-using (public.zune_current_session_valid() and public.zune_is_admin());
+using ((select public.zune_current_session_valid()) and (select public.zune_is_admin()));
 
 drop policy if exists zune_finance_journals_admin_read on public.zune_finance_journals;
 create policy zune_finance_journals_admin_read on public.zune_finance_journals
@@ -228,5 +230,3 @@ grant select on public.zune_finance_accounts, public.zune_finance_journals,
 
 revoke all on function public.zune_admin_post_finance_journal(text,text,text,text,jsonb,jsonb) from public, anon;
 grant execute on function public.zune_admin_post_finance_journal(text,text,text,text,jsonb,jsonb) to authenticated;
-
-commit;
