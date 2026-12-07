@@ -5,8 +5,8 @@ const money=v=>'TSh '+Number(v||0).toLocaleString('en-TZ',{maximumFractionDigits
 const date=v=>v?new Date(v).toLocaleString('sw-TZ'):'—';
 const methods={mpesa:'M-Pesa',airtel_money:'Airtel Money',mixx_by_yas:'Mixx by Yas',halopesa:'HaloPesa',bank:'Benki',cash:'Cash',manual:'Manual'};
 const statuses={pending:'Inasubiri',processing:'Inachakatwa',paid:'Imelipwa',rejected:'Imekataliwa'};
-let deliveries=[],drivers=[],payments=[],active=null,busy=false,driverRate=null,driverRules=[],driverGroupMembers=[];
-function driverCommission(fee,driverId){const now=Date.now(),activeRules=driverRules.filter(r=>r.is_active&&new Date(r.effective_from).getTime()<=now&&(!r.effective_until||new Date(r.effective_until).getTime()>now));const group=driverGroupMembers.find(x=>x.driver_id===driverId)?.group_id;const rule=activeRules.find(r=>r.scope==='driver'&&r.scope_id===driverId)||activeRules.find(r=>r.scope==='driver_group'&&r.scope_id===group)||activeRules.find(r=>r.scope==='driver'&&!r.scope_id);if(!rule)return Math.round(Number(fee||0)*Number(driverRate??0.03)*100)/100;return rule.commission_mode==='fixed'?Number(rule.fixed_amount||0):Math.round(Number(fee||0)*Number(rule.rate||0)*100)/100;}
+let deliveries=[],drivers=[],payments=[],active=null,busy=false,driverRate=null,driverRules=[],driverGroupMembers=[],driverGroups=[];
+function driverCommission(fee,driverId){const now=Date.now(),activeRules=driverRules.filter(r=>r.is_active&&new Date(r.effective_from).getTime()<=now&&(!r.effective_until||new Date(r.effective_until).getTime()>now));const assigned=driverGroupMembers.find(x=>x.driver_id===driverId)?.group_id;const group=driverGroups.find(x=>x.id===assigned&&x.is_active)?.id;const rule=activeRules.find(r=>r.scope==='driver'&&r.scope_id===driverId)||activeRules.find(r=>r.scope==='driver_group'&&r.scope_id===group)||activeRules.find(r=>r.scope==='driver'&&!r.scope_id);if(!rule)return Math.round(Number(fee||0)*Number(driverRate??0.03)*100)/100;return rule.commission_mode==='fixed'?Number(rule.fixed_amount||0):Math.round(Number(fee||0)*Number(rule.rate||0)*100)/100;}
 function toast(m,t='success'){window.ZUNE_LAYOUT?.toast?window.ZUNE_LAYOUT.toast(m,t):window.alert(m)}
 async function fetchAll(makeQuery,pageSize=500){
  const out=[];
@@ -42,15 +42,16 @@ async function load(){
  try{
   if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
   const client=db();if(!client)throw new Error('Supabase haijaunganishwa.');
-  const [a,b,c,r,g]=await Promise.all([
+  const [a,b,c,r,g,h]=await Promise.all([
    fetchAll(()=>client.from('order_deliveries').select('id,assigned_driver_id,status,delivery_fee,driver_payout_amount,payout_status,buyer_confirmed_at,created_at').eq('status','completed').not('assigned_driver_id','is',null).not('buyer_confirmed_at','is',null).order('created_at',{ascending:false})),
    fetchAll(()=>client.from('zune_driver_payment_records').select('id,driver_id,delivery_id,amount,deduction,net_amount,payment_method,payment_phone,transaction_reference,status,admin_note,created_at,paid_at').order('created_at',{ascending:false})),
    fetchAll(()=>client.from('delivery_driver_profiles').select('user_id,full_name,phone_number,status')),
    client.from('commission_rules').select('scope,scope_id,rate,commission_mode,fixed_amount,is_active,effective_from,effective_until').order('effective_from',{ascending:false}),
-   client.from('zune_driver_commission_group_members').select('driver_id,group_id')
+   client.from('zune_driver_commission_group_members').select('driver_id,group_id'),
+   client.from('zune_driver_commission_groups').select('id,is_active')
   ]);
-  if(r.error)throw r.error;if(g.error)throw g.error;
-  driverRules=r.data||[];driverGroupMembers=g.data||[];
+  if(r.error)throw r.error;if(g.error)throw g.error;if(h.error)throw h.error;
+  driverRules=r.data||[];driverGroupMembers=g.data||[];driverGroups=h.data||[];
   const now=Date.now(),activeRate=driverRules.find(x=>x.scope==='driver'&&!x.scope_id&&x.is_active&&new Date(x.effective_from).getTime()<=now&&(!x.effective_until||new Date(x.effective_until).getTime()>now));
   driverRate=activeRate?Number(activeRate.rate):null;
   const rateLabel=$('zdpDriverRate');if(rateLabel)rateLabel.textContent=activeRate?(activeRate.commission_mode==='fixed'?'Fixed TZS '+Number(activeRate.fixed_amount||0).toLocaleString('en-TZ'):(Number(activeRate.rate)*100).toFixed(2)+'%'):(driverRules.some(x=>x.is_active)?'Hybrid rates active':'Haijawekwa');
