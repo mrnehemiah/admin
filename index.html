@@ -555,7 +555,7 @@
       <section class="page-section" id="walletPage" data-section="wallet">
   <div class="section-intro ztw-intro">
     <div><p class="ztw-eyebrow">ZUNE TREASURY CONTROL</p><h2>Master Wallet</h2><p>Udhibiti wa fedha za ZUNE, akaunti za kampuni, approvals, ledger na reconciliation.</p></div>
-    <div class="ztw-intro-actions"><span class="ztw-status ztw-status-warn"><i data-lucide="shield-alert"></i> Treasury backend setup required</span><button class="secondary-btn" id="ztwRefresh" type="button"><i data-lucide="refresh-cw"></i> Refresh</button></div>
+    <div class="ztw-intro-actions"><span class="ztw-status ztw-status-warn" id="ztwBackendStatus"><i data-lucide="shield-alert"></i> Treasury backend setup required</span><button class="secondary-btn" id="ztwRefresh" type="button"><i data-lucide="refresh-cw"></i> Refresh</button></div>
   </div>
 
   <div class="ztw-hero">
@@ -567,21 +567,21 @@
       <div class="ztw-hero-meta"><span><i data-lucide="lock"></i> Protected ledger</span><span><i data-lucide="book-open-check"></i> Double-entry design</span></div>
     </div>
     <div class="ztw-hero-side">
-      <div><span>Net inflow</span><strong id="ztwNetInflow">—</strong></div>
-      <div><span>Reserved funds</span><strong id="ztwReserved">—</strong></div>
-      <div><span>Pending approvals</span><strong id="ztwPendingApprovals">—</strong></div>
+      <div><span>Clearing balance</span><strong id="ztwNetInflow">—</strong></div>
+      <div><span>Refund reserve</span><strong id="ztwReserved">—</strong></div>
+      <div><span>Approval model</span><strong id="ztwPendingApprovals">—</strong></div>
     </div>
   </div>
 
   <div class="ztw-metrics">
     <article class="ztw-metric"><span><i data-lucide="landmark"></i> Treasury accounts</span><strong id="ztwAccountCount">—</strong><small>Akaunti za kampuni</small></article>
-    <article class="ztw-metric"><span><i data-lucide="arrow-down-left"></i> Total inflows</span><strong id="ztwTotalInflows">—</strong><small>Fedha zilizoingia</small></article>
-    <article class="ztw-metric"><span><i data-lucide="arrow-up-right"></i> Total outflows</span><strong id="ztwTotalOutflows">—</strong><small>Fedha zilizotoka</small></article>
+    <article class="ztw-metric"><span><i data-lucide="arrow-down-left"></i> Journal debits</span><strong id="ztwTotalInflows">—</strong><small>Fedha zilizoingia</small></article>
+    <article class="ztw-metric"><span><i data-lucide="arrow-up-right"></i> Journal credits</span><strong id="ztwTotalOutflows">—</strong><small>Fedha zilizotoka</small></article>
     <article class="ztw-metric"><span><i data-lucide="receipt-text"></i> Historical records</span><strong id="ztwLegacyCount">—</strong><small>Rekodi za wallet ya zamani</small></article>
   </div>
 
   <div class="ztw-section-head"><div><p class="ztw-eyebrow">ACCOUNT STRUCTURE</p><h3>Treasury Accounts</h3><p>Akaunti tofauti kwa mapato, matumizi, akiba na settlement.</p></div><span class="ztw-status ztw-status-warn">Awaiting ledger setup</span></div>
-  <div class="ztw-account-grid">
+  <div class="ztw-account-grid" id="ztwAccountGrid">
     <article class="ztw-account-card ztw-account-main"><span class="ztw-account-icon"><i data-lucide="landmark"></i></span><div><strong>Main Treasury</strong><small>Fedha kuu za ZUNE</small></div><b>Haijaunganishwa</b></article>
     <article class="ztw-account-card"><span class="ztw-account-icon"><i data-lucide="trending-up"></i></span><div><strong>Revenue</strong><small>Mapato ya ZUNE</small></div><b>Haijaunganishwa</b></article>
     <article class="ztw-account-card"><span class="ztw-account-icon"><i data-lucide="percent"></i></span><div><strong>Commission</strong><small>Mapato ya commission</small></div><b>Haijaunganishwa</b></article>
@@ -603,11 +603,11 @@
       <div class="ztw-inline-note"><i data-lucide="info"></i><span>Hakuna kitendo cha kifedha kinachoweza kutekelezwa kutoka ukurasa huu kwa sasa. Tunazuia vitufe visifanye miamala isiyoungwa mkono na ledger salama.</span></div>
     </article>
     <article class="ztw-panel">
-      <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">HYBRID AUTHORIZATION</p><h3>Approval Thresholds</h3><p>Viwango ulivyothibitisha kwa Admin Wallet.</p></div><i data-lucide="shield-check"></i></div>
-      <div class="ztw-threshold-row"><span>Hadi TZS 100,000</span><strong>Admin Mkuu</strong></div>
-      <div class="ztw-threshold-row"><span>TZS 100,001 – 1,000,000</span><strong>Uthibitisho wa ziada</strong></div>
-      <div class="ztw-threshold-row"><span>Zaidi ya TZS 1,000,000</span><strong>Waidhinishaji wawili</strong></div>
-      <div class="ztw-inline-note ztw-inline-warn"><i data-lucide="alert-triangle"></i><span>Database kwa sasa ina Admin Mkuu mmoja tu. Two-step approval itahitaji kuanzisha na kuthibitisha Finance Approver wa pili kabla ya kutoa fedha.</span></div>
+      <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">ADMIN-ONLY GOVERNANCE</p><h3>Uidhinishaji wa Treasury</h3><p>Udhibiti wa Master Wallet unabaki kwa Admin Mkuu pekee.</p></div><i data-lucide="shield-check"></i></div>
+      <div class="ztw-threshold-row"><span>Msimamizi wa Master Wallet</span><strong>Admin Mkuu pekee</strong></div>
+      <div class="ztw-threshold-row"><span>Uthibitishaji wa session</span><strong>Unahitajika</strong></div>
+      <div class="ztw-threshold-row"><span>Journal iliyorekodiwa</span><strong>Append-only</strong></div>
+      <div class="ztw-inline-note"><i data-lucide="info"></i><span>Viwango vya kiasi na idhini ya watu wawili havijawekwa. Havitatekelezwa mpaka vithibitishwe rasmi.</span></div>
     </article>
   </div>
 
@@ -618,7 +618,7 @@
     </article>
     <article class="ztw-panel">
       <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">SECURITY & GOVERNANCE</p><h3>Wallet Safeguards</h3><p>Kanuni za usalama wa fedha.</p></div><i data-lucide="lock-keyhole"></i></div>
-      <div class="ztw-check-list"><div><i data-lucide="book-lock"></i><span>Append-only financial journal</span><b>Required</b></div><div><i data-lucide="users"></i><span>Maker–Checker approval</span><b>Required</b></div><div><i data-lucide="fingerprint"></i><span>Step-up authentication</span><b>Required</b></div><div><i data-lucide="clipboard-list"></i><span>Immutable audit trail</span><b>Required</b></div></div>
+      <div class="ztw-check-list"><div><i data-lucide="book-lock"></i><span>Append-only financial journal</span><b>Active</b></div><div><i data-lucide="shield-check"></i><span>Admin Mkuu authorization</span><b>Active</b></div><div><i data-lucide="fingerprint"></i><span>Session validation</span><b>Active</b></div><div><i data-lucide="clipboard-list"></i><span>Admin activity audit</span><b>Active</b></div></div>
     </article>
   </div>
 
