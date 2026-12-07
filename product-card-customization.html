@@ -1,20 +1,80 @@
 <!doctype html>
-<html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071c18"><title>Product Card Customization | ZUNE PREMIUM ADMIN</title>
-<link rel="stylesheet" href="./css/admin.css"><link rel="stylesheet" href="./css/product-card-customization.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./js/config.js"></script><script defer src="./js/supabase.js"></script><script defer src="./js/auth.js"></script><script defer src="./js/app.js"></script><script defer src="./js/product-card-customization.js"></script></head>
+<html lang="sw">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071c18">
+<title>Product Card Control Center | ZUNE Admin</title>
+<link rel="stylesheet" href="./css/admin.css">
+<link rel="stylesheet" href="./css/product-card-customization.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="./js/config.js"></script><script defer src="./js/supabase.js"></script>
+<script defer src="./js/auth.js"></script><script defer src="./js/app.js"></script>
+<script defer src="./js/product-card-customization.js"></script>
+</head>
 <body>
-<section id="loginScreen" class="zpc-login hidden"><form id="loginForm"><h1>ZUNE Admin</h1><p>Ingia kwa akaunti ya Admin Mkuu.</p><input id="loginEmail" type="email" autocomplete="username" placeholder="Email" required><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password" required><p id="loginError" role="alert"></p><button type="submit">Ingia</button></form></section>
+<section id="loginScreen" class="zpc-login hidden">
+ <form id="loginForm"><h1>ZUNE Admin</h1><p>Ingia kwa akaunti ya Admin Mkuu.</p>
+ <input id="loginEmail" type="email" autocomplete="username" placeholder="Email" required>
+ <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password" required>
+ <p id="loginError" role="alert"></p><button type="submit">Ingia</button></form>
+</section>
 <div class="app-shell" id="appShell">
-<aside class="sidebar" id="adminSidebar"><a class="brand" href="./index.html"><span class="brand-mark">Z</span><span class="brand-copy"><strong>ZUNE</strong><small>PREMIUM ADMIN</small></span></a><nav class="side-nav"><p class="nav-caption">MARKETPLACE</p><a class="nav-link" href="./index.html#products">Bidhaa</a><a class="nav-link active" href="./product-card-customization.html">Product Card Customization</a><a class="nav-link" href="./index.html#settings">Settings</a></nav></aside>
-<main class="main-area"><header class="topbar"><a href="./index.html">← Rudi Admin</a><strong>Product Card Customization Center</strong><button id="zpc-logout" class="secondary-btn">Toka</button></header>
-<section class="zpc-wrap"><div class="zpc-heading"><div><p class="eyebrow">MARKETPLACE EXPERIENCE CONTROL</p><h1>Product Card Customization</h1><p>Simamia vipengele vinavyoonekana kwenye Product Card ya Marketplace. Mabadiliko yanahifadhiwa kwenye Supabase na yana audit trail.</p></div><span id="zpc-status" class="zpc-status">Inathibitisha...</span></div>
-<div id="zpc-error" class="zpc-error" hidden></div>
-<div class="zpc-layout"><section class="zpc-panel"><div class="zpc-panel-head"><div><h2>Vipengele vya Product Card</h2><p>Washa au zima vitendo vinavyoonekana kwa wanunuzi.</p></div><button id="zpc-refresh" class="secondary-btn">Refresh</button></div>
-<div class="zpc-toggles" id="zpc-toggles"></div>
-<div class="zpc-fields"><label>Low Stock Threshold<input id="zpc-threshold" type="number" min="1" max="1000" value="5"></label><label>Mpangilio wa Desktop<select id="zpc-desktop"><option value="premium">Premium</option><option value="compact">Compact</option></select></label><label>Mpangilio wa Mobile<select id="zpc-mobile"><option value="compact">Compact</option><option value="premium">Premium</option></select></label><label>Muonekano wa badges<select id="zpc-badges"><option value="smart">Smart / Conditional</option><option value="all">All enabled badges</option><option value="minimal">Minimal</option></select></label></div>
-<label class="zpc-reason">Sababu ya mabadiliko<input id="zpc-reason" maxlength="300" placeholder="Mfano: Kuboresha matumizi ya simu..." required></label>
-<div class="zpc-actions"><button id="zpc-reset" class="secondary-btn">Reset to Default</button><button id="zpc-save" class="primary-btn" disabled>Hifadhi Mipangilio</button></div></section>
-<aside class="zpc-panel"><div class="zpc-panel-head"><div><h2>Live Preview</h2><p>Muonekano wa mfano wa settings ulizochagua.</p></div><span class="zpc-live">LIVE</span></div><div id="zpc-preview" class="zpc-preview"></div><div class="zpc-note">Preview ni mfano wa muonekano. Bidhaa halisi, bei, stock, seller verification na picha hutoka Marketplace database.</div></aside></div>
-<section class="zpc-panel"><div class="zpc-panel-head"><div><h2>Product Reports</h2><p>Ripoti zilizotumwa na wanunuzi kuhusu bidhaa.</p></div><button id="zpc-reports-refresh" class="secondary-btn">Refresh</button></div><div class="zpc-table-wrap"><table><thead><tr><th>Tarehe</th><th>Bidhaa</th><th>Sababu</th><th>Hali</th><th>Kitendo</th></tr></thead><tbody id="zpc-reports-body"><tr><td colspan="5">Inapakia...</td></tr></tbody></table></div></section>
-<section class="zpc-panel zpc-audit"><div class="zpc-panel-head"><div><h2>Audit Log</h2><p>Historia ya mabadiliko ya Product Card settings.</p></div></div><div class="zpc-table-wrap"><table><thead><tr><th>Tarehe</th><th>Admin</th><th>Sababu</th><th>Mabadiliko</th></tr></thead><tbody id="zpc-audit-body"><tr><td colspan="4">Inapakia...</td></tr></tbody></table></div></section>
-</section></main></div></body></html>
+ <aside class="sidebar" id="adminSidebar">
+  <a class="brand" href="./index.html"><span class="brand-mark">Z</span><span class="brand-copy"><strong>ZUNE</strong><small>PREMIUM ADMIN</small></span></a>
+  <nav class="side-nav"><p class="nav-caption">MARKETPLACE</p>
+   <a class="nav-link" href="./index.html#products">Bidhaa</a>
+   <a class="nav-link active" href="./product-card-customization.html">Product Card Control</a>
+   <a class="nav-link" href="./index.html#settings">Settings</a>
+  </nav>
+ </aside>
+ <main class="main-area">
+  <header class="topbar"><div class="topbar-left"><a class="back-link" href="./index.html">← Rudi Admin</a><strong>Product Card Control Center</strong></div><button id="zpc-logout" class="secondary-btn">Toka</button></header>
+  <section class="zpc-wrap">
+   <div class="zpc-heading"><div><p class="eyebrow">MARKETPLACE EXPERIENCE CONTROL</p><h1>Product Card Control Center</h1>
+    <p>Dhibiti muonekano, taarifa na vitendo vya Product Cards kwenye ZUNE Marketplace. Preview hubadilika papo hapo; hifadhi huenda Supabase na kurekodi audit trail.</p>
+   </div><span id="zpc-status" class="zpc-status">Inaunganisha...</span></div>
+   <div id="zpc-error" class="zpc-error" role="alert" hidden></div>
+   <div class="zpc-metrics">
+    <article class="zpc-metric"><span>Ripoti za bidhaa</span><strong id="zpc-report-count">—</strong><small>Jumla ya ripoti</small></article>
+    <article class="zpc-metric"><span>Pending</span><strong id="zpc-pending-count">—</strong><small>Zinasubiri hatua</small></article>
+    <article class="zpc-metric"><span>Card events</span><strong id="zpc-event-count">—</strong><small>Matukio yaliyorekodiwa</small></article>
+    <article class="zpc-metric"><span>Last update</span><strong id="zpc-last-update">—</strong><small>Mabadiliko ya mwisho</small></article>
+   </div>
+   <div class="zpc-layout">
+    <section class="zpc-panel">
+     <div class="zpc-panel-head"><div><h2>Muonekano na vitendo</h2><p>Chagua vipengele vitakavyoonekana kwa mnunuzi.</p></div><button id="zpc-refresh" class="secondary-btn">↻ Refresh</button></div>
+     <div class="zpc-group"><h3>Product Card</h3><div class="zpc-toggles" id="zpc-toggles"></div></div>
+     <div class="zpc-group"><h3>Seller na badges</h3><div class="zpc-toggles" id="zpc-badge-toggles"></div></div>
+     <div class="zpc-fields">
+      <label>Low Stock Threshold<input id="zpc-threshold" type="number" min="1" max="1000"></label>
+      <label>Desktop layout<select id="zpc-desktop"><option value="premium">Premium</option><option value="compact">Compact</option></select></label>
+      <label>Mobile layout<select id="zpc-mobile"><option value="compact">Compact</option><option value="premium">Premium</option></select></label>
+      <label>Badge display<select id="zpc-badges"><option value="smart">Smart / Conditional</option><option value="all">All enabled badges</option><option value="minimal">Minimal</option></select></label>
+      <label>Picha ya bidhaa<select id="zpc-image-ratio"><option value="square">Square 1:1</option><option value="portrait">Portrait 4:5</option><option value="landscape">Landscape 4:3</option></select></label>
+      <label>Urefu wa jina<select id="zpc-title-lines"><option value="1">Mstari 1</option><option value="2">Mistari 2</option><option value="3">Mistari 3</option></select></label>
+      <label>Card corners<select id="zpc-radius"><option value="soft">Soft</option><option value="rounded">Rounded</option><option value="sharp">Sharp</option></select></label>
+      <label>Card density<select id="zpc-density"><option value="balanced">Balanced</option><option value="spacious">Spacious</option><option value="dense">Dense</option></select></label>
+     </div>
+     <label class="zpc-reason">Sababu ya mabadiliko<input id="zpc-reason" maxlength="300" placeholder="Mfano: Kuboresha matumizi ya Product Card..." required></label>
+     <div class="zpc-actions"><button id="zpc-reset" class="secondary-btn">Rudisha Default</button><button id="zpc-save" class="primary-btn" disabled>Hifadhi Mipangilio</button></div>
+     <p class="zpc-footnote">Mabadiliko ya settings ni ya Marketplace nzima. Reset huandaa default kwenye preview tu; hayahifadhiwi mpaka ubofye Hifadhi.</p>
+    </section>
+    <aside class="zpc-panel zpc-preview-panel">
+     <div class="zpc-panel-head"><div><h2>Live Preview</h2><p>Muonekano wa mfano wa chaguo zako.</p></div><span class="zpc-live">LIVE</span></div>
+     <div class="zpc-preview-stage"><div id="zpc-preview" class="zpc-preview"></div></div>
+     <div class="zpc-preview-legend"><span><i class="zpc-dot green"></i> Verified</span><span><i class="zpc-dot gold"></i> Offer</span><span><i class="zpc-dot orange"></i> Stock alert</span></div>
+     <p class="zpc-note">Preview ni mfano. Picha, bei, stock, rating na seller halisi vitatoka kwenye Marketplace database.</p>
+    </aside>
+   </div>
+   <section class="zpc-panel">
+    <div class="zpc-panel-head"><div><h2>Product Reports</h2><p>Ripoti za bidhaa zilizowasilishwa na wanunuzi.</p></div><button id="zpc-reports-refresh" class="secondary-btn">Refresh ripoti</button></div>
+    <div class="zpc-table-wrap"><table><thead><tr><th>Tarehe</th><th>Bidhaa</th><th>Sababu</th><th>Hali</th><th>Badilisha hali</th></tr></thead><tbody id="zpc-reports-body"><tr><td colspan="5">Inapakia ripoti...</td></tr></tbody></table></div>
+   </section>
+   <section class="zpc-panel">
+    <div class="zpc-panel-head"><div><h2>Audit Log</h2><p>Rekodi ya nani alibadilisha nini na kwa sababu gani.</p></div></div>
+    <div class="zpc-table-wrap"><table><thead><tr><th>Tarehe</th><th>Admin ID</th><th>Sababu</th><th>Fields zilizobadilika</th></tr></thead><tbody id="zpc-audit-body"><tr><td colspan="4">Inapakia audit log...</td></tr></tbody></table></div>
+   </section>
+  </section>
+ </main>
+</div>
+</body></html>
