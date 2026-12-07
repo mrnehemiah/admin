@@ -8,7 +8,7 @@
   store_profile_update: 'Mabadiliko ya taarifa za duka'
  };
  const CHANNELS = [['in_app','In-app'],['push','Push'],['email','Email']];
- const esc = value => window.ZUNE_LAYOUT?.esc(String(value ?? '')) ?? String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch]));
+ const esc = value => { const raw=String(value ?? ''); return window.ZUNE_LAYOUT?.esc(raw) ?? raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;'); };
  let mounted = false, busy = false;
  const $ = id => document.getElementById(id);
  function mount() {
