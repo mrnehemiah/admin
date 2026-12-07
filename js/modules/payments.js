@@ -28,6 +28,7 @@ queryRows('payment_transactions','id,purpose,network_code,amount,reference_code,
 queryRows('zune_order_payment_transactions','id,checkout_id,provider_code,provider_reference,amount,status,paid_at,created_at,updated_at'),
 queryRows('payments','id,order_id,amount,payment_method,transaction_reference,payment_status,created_at,updated_at'),
 rpc('list_refunds',{status:'all',limit:200}),
+c().rpc('zune_admin_list_return_requests'),
 rpc('list_payouts',{status:'all',limit:250}),
 rpc('list_payout_methods',{status:'pending',limit:250}),
 rpc('list_cod',{limit:250}),
@@ -39,6 +40,7 @@ networks=settings?.networks||[];renderNetworks();renderSettings(settings?.settin
 manualPayments=manual||[];renderManual();
 orderPayments=[...(orderTx||[]),...(legacyPayments||[]).map(p=>({...p,checkout_id:p.order_id,provider_code:p.payment_method,provider_reference:p.transaction_reference,status:p.payment_status}))].sort((a,b)=>new Date(b.paid_at||b.created_at||0)-new Date(a.paid_at||a.created_at||0));renderOrderPayments();
 refunds=Array.isArray(refundData)?refundData:[];renderRefunds();
+returns=Array.isArray(returnData)?returnData:(returnData?.data||[]);renderReturns();
 payouts=Array.isArray(payoutData)?payoutData:[];renderPayouts();
 payoutMethods=Array.isArray(payoutMethodData)?payoutMethodData:[];renderPayoutMethods();
 const summaryHost=$('refundPayoutSummary');if(summaryHost){
