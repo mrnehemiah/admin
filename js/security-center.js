@@ -175,7 +175,8 @@
       else{state.logins=[];set('scLoginMode','UNAVAILABLE');set('scFailedLogins','—');const body=$('scLoginBody');if(body){body.replaceChildren();empty(body,4,'Login history haipatikani kwa sasa.');}}
       if(results[3].status==='rejected'){state.cases=[];set('scCasesMode','UNAVAILABLE');const body=$('scCasesBody');if(body){body.replaceChildren();empty(body,7,'Incident queue haipatikani: '+val(results[3].reason?.message));}}
       set('scLastRefresh',date(new Date().toISOString()));
-      set('scOverallMode','DATA LOADED');
+      const partial = results.slice(1).some(r => r.status === 'rejected' || (r.status === 'fulfilled' && r.value?.error));
+      set('scOverallMode',partial?'PARTIAL DATA':'LIVE DATA');
     }catch(e){
       set('scOverallMode','CHECK CONNECTION');
       toast(e.message||String(e),true);console.error('ZUNE Security Center refresh:',e);
