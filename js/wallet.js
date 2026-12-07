@@ -24,7 +24,7 @@
       return;
     }
     body.innerHTML = rows.map(row => '<tr>' +
-      '<td>' + core().cfg && '' + '</td>' +
+      '<td>' + ui().esc(row.reference || '—') + '</td>' +
       '<td>' + ui().esc(row.transaction_type || '—') + '</td>' +
       '<td>' + ui().esc(row.direction || '—') + '</td>' +
       '<td>' + ui().esc(fmtMoney(row.amount)) + '</td>' +
@@ -32,11 +32,6 @@
       '<td>' + ui().esc(row.payment_reference || '—') + '</td>' +
       '<td>' + ui().esc(ui().date(row.created_at)) + '</td>' +
       '</tr>').join('');
-    body.querySelectorAll('tr').forEach((tr,index) => {
-      const refCell = tr.children[0];
-      const row = rows[index];
-      refCell.textContent = row.reference || '—';
-    });
   }
 
   function exportLegacy() {
