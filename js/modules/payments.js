@@ -38,8 +38,7 @@ networks=settings?.networks||[];renderNetworks();renderSettings(settings?.settin
 manualPayments=manual||[];renderManual();
 orderPayments=[...(orderTx||[]),...(legacyPayments||[]).map(p=>({...p,checkout_id:p.order_id,provider_code:p.payment_method,provider_reference:p.transaction_reference,status:p.payment_status}))].sort((a,b)=>new Date(b.paid_at||b.created_at||0)-new Date(a.paid_at||a.created_at||0));renderOrderPayments();
 refunds=Array.isArray(refundData)?refundData:[];renderRefunds();
-payouts=Array.isArray(payoutData)?payoutData:[];renderPayouts();payoutMethods=Array.isArray(payoutMethodData)?payoutMethodData:[];renderPayoutMethods();
-const confirmed=new Set((Array.isArray(codConfirmed)?codConfirmed:[]).map(x=>x.checkout_id));
+payouts=Array.isArray(payoutData)?payoutData:[];renderPayouts();const confirmed=new Set((Array.isArray(codConfirmed)?codConfirmed:[]).map(x=>x.checkout_id));
 codPending=(checkouts||[]).filter(x=>!confirmed.has(x.id));renderCod();
 audit=Array.isArray(auditData)?auditData:[];renderAudit();renderFinance(finance);
 $('gatewayState').textContent='Not configured — ready for future integration';
