@@ -561,7 +561,7 @@
   <div class="ztw-hero">
     <div class="ztw-hero-main">
       <div class="ztw-hero-label"><span class="ztw-brand-mark">Z</span><span>ZUNE MASTER TREASURY</span><span class="ztw-live-pill">ADMIN ONLY</span></div>
-      <p class="ztw-muted-light">Master Treasury Available Balance</p>
+      <p class="ztw-muted-light">Main Treasury Cash Balance</p>
       <strong id="ztwMasterBalance">Haijaunganishwa</strong>
       <small id="ztwMasterNote">Salio halitaonyeshwa mpaka Treasury Ledger mpya ithibitishwe. Marketing Wallet si salio la kampuni.</small>
       <div class="ztw-hero-meta"><span><i data-lucide="lock"></i> Protected ledger</span><span><i data-lucide="book-open-check"></i> Double-entry design</span></div>
@@ -595,12 +595,11 @@
     <article class="ztw-panel">
       <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">CONTROL CENTER</p><h3>Financial Actions</h3><p>Vitendo vitafunguliwa baada ya backend ya Treasury na approvals kukamilika.</p></div><i data-lucide="sliders-horizontal"></i></div>
       <div class="ztw-action-grid">
-        <button type="button" disabled title="Treasury backend haijaunganishwa"><i data-lucide="plus-circle"></i><span>Receive funds</span><small>Deposit</small></button>
-        <button type="button" disabled title="Treasury backend haijaunganishwa"><i data-lucide="arrow-up-circle"></i><span>Withdraw</span><small>Payout</small></button>
-        <button type="button" disabled title="Treasury backend haijaunganishwa"><i data-lucide="arrow-left-right"></i><span>Transfer</span><small>Internal</small></button>
-        <button type="button" disabled title="Treasury backend haijaunganishwa"><i data-lucide="file-check-2"></i><span>Reconcile</span><small>Verify</small></button>
+        <button type="button" id="ztwOpenJournal"><i data-lucide="book-plus"></i><span>Record journal</span><small>Admin entry</small></button>
+        <button type="button" disabled title="Bank/provider payout integration haijaunganishwa"><i data-lucide="arrow-up-circle"></i><span>Execute payout</span><small>Provider API</small></button>
+        <button type="button" disabled title="Reconciliation workflow bado inaandaliwa"><i data-lucide="file-check-2"></i><span>Reconcile</span><small>Verify</small></button>
       </div>
-      <div class="ztw-inline-note"><i data-lucide="info"></i><span>Hakuna kitendo cha kifedha kinachoweza kutekelezwa kutoka ukurasa huu kwa sasa. Tunazuia vitufe visifanye miamala isiyoungwa mkono na ledger salama.</span></div>
+      <div class="ztw-inline-note"><i data-lucide="info"></i><span>Record journal huhifadhi entry ya uhasibu baada ya Admin kuthibitisha muamala. Haitumi fedha benki wala kwa payment provider.</span></div>
     </article>
     <article class="ztw-panel">
       <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">ADMIN-ONLY GOVERNANCE</p><h3>Uidhinishaji wa Treasury</h3><p>Udhibiti wa Master Wallet unabaki kwa Admin Mkuu pekee.</p></div><i data-lucide="shield-check"></i></div>
@@ -622,10 +621,40 @@
     </article>
   </div>
 
+    <div class="ztw-section-head"><div><p class="ztw-eyebrow">MASTER TREASURY JOURNAL</p><h3>Journal History</h3><p>Entries mpya za double-entry zilizoidhinishwa na Admin Mkuu.</p></div></div>
+  <div class="ztw-panel ztw-history-panel">
+    <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Source</th><th>Maelezo</th><th>Entries</th><th>Tarehe</th></tr></thead><tbody id="ztwJournalHistoryBody"><tr><td colspan="5" class="empty-state">Inapakia Treasury journal...</td></tr></tbody></table></div>
+  </div>
+
   <div class="ztw-section-head"><div><p class="ztw-eyebrow">LEGACY HISTORY</p><h3>Existing Admin Wallet Transactions</h3><p>Historia ya jedwali la zamani itaendelea kuonekana bila kuichukulia kama Treasury Ledger mpya.</p></div><button class="secondary-btn" id="ztwExportLegacy" type="button"><i data-lucide="download"></i> Export CSV</button></div>
   <div class="ztw-panel ztw-history-panel">
     <div class="ztw-filterbar"><input id="ztwSearch" type="search" placeholder="Tafuta reference, aina au maelezo..." aria-label="Tafuta miamala"><select id="ztwStatusFilter" aria-label="Chuja kwa status"><option value="">Status zote</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="failed">Failed</option></select><span id="ztwHistoryCount">Inapakia historia...</span></div>
     <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Aina</th><th>Direction</th><th>Kiasi</th><th>Status</th><th>Payment Ref</th><th>Tarehe</th></tr></thead><tbody id="walletTransactionsBody"><tr><td colspan="7" class="empty-state">Inapakia rekodi za zamani...</td></tr></tbody></table></div>
+  </div>
+  <div class="ztw-journal-modal" id="ztwJournalModal" hidden>
+    <div class="ztw-journal-dialog" role="dialog" aria-modal="true" aria-labelledby="ztwJournalTitle">
+      <form id="ztwJournalForm">
+        <div class="ztw-journal-head"><div><p class="ztw-eyebrow">ADMIN ONLY</p><h3 id="ztwJournalTitle">Record Treasury Journal</h3><p>Ingiza entry iliyothibitishwa; hii siyo malipo ya moja kwa moja.</p></div><button type="button" class="ztw-journal-close" id="ztwJournalClose" aria-label="Funga">×</button></div>
+        <label>Payment method
+          <select id="ztwSourceMethod" required>
+            <option value="mobile_money">Mobile Money</option><option value="bank_payment">Bank Payments</option>
+            <option value="payment_gateway">Payment Gateway</option><option value="cash_on_delivery">Cash on Delivery</option>
+            <option value="card">Cards</option><option value="internal_transfer">Internal Transfer</option>
+            <option value="manual_adjustment">Manual Adjustment</option>
+          </select>
+        </label>
+        <label>Unique reference <input id="ztwJournalReference" maxlength="100" placeholder="Auto-generated if blank"></label>
+        <label>Bank / provider reference <input id="ztwSourceReference" maxlength="120" placeholder="Provider transaction ID or bank reference"></label>
+        <div class="ztw-journal-two">
+          <label>Debit account <select id="ztwDebitAccount" required></select></label>
+          <label>Credit account <select id="ztwCreditAccount" required></select></label>
+        </div>
+        <label>Amount (TZS) <input id="ztwJournalAmount" type="number" min="0.01" max="100000000000" step="0.01" inputmode="decimal" required></label>
+        <label>Reason / description <textarea id="ztwJournalMemo" minlength="5" maxlength="500" rows="3" required placeholder="Eleza kwa nini entry hii inarekodiwa..."></textarea></label>
+        <div class="ztw-inline-note"><i data-lucide="shield-check"></i><span>Debits lazima zilingane na credits. Reference haiwezi kutumika mara mbili kwa taarifa tofauti.</span></div>
+        <div class="ztw-journal-actions"><button type="button" class="secondary-btn" id="ztwJournalCancel">Cancel</button><button type="submit" class="primary-btn" id="ztwJournalSubmit">Save journal entry</button></div>
+      </form>
+    </div>
   </div>
   <div class="ztw-marketing-separation"><i data-lucide="info"></i><div><strong>Marketing Wallet ni tofauti na Master Treasury</strong><p id="ztwMarketingBalance">Salio la coupon/marketing fund litaonyeshwa hapa kama taarifa tofauti; halitachanganywa na fedha za kampuni.</p></div></div>
 </section>
