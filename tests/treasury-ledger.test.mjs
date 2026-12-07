@@ -81,4 +81,4 @@ assert.ok(html.includes('id="ztwAdminConfirmed"'), "Admin confirmation checkbox 
 assert.ok(html.includes('id="ztwAdminConfirmationNote"'), "Admin confirmation evidence note missing");
 assert.ok(!html.includes('id="ztwJournalAmount" type="number" min="0.01" max='), "Unapproved business amount cap must not be enforced");
 
-console.log("ZUNE Master Treasury and unified Finance Ledger checks passed.");
+console.log("ZUNE Master Treasury, explicit Admin confirmation and unified Finance Ledger checks passed.");
