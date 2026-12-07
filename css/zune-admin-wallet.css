@@ -1,0 +1,83 @@
+/* ZUNE Admin Master Wallet — isolated page styles */
+#walletPage{--ztw-ink:#173c32;--ztw-green:#137b55;--ztw-muted:#6b7c76}
+#walletPage .ztw-intro{align-items:flex-start;gap:16px}
+#walletPage .ztw-eyebrow{margin:0 0 6px;color:#16845c;font-size:10px;font-weight:800;letter-spacing:.14em}
+#walletPage .ztw-intro h2{margin:0 0 5px}
+#walletPage .ztw-intro p:not(.ztw-eyebrow){margin:0;color:var(--text-muted,#68756f)}
+#walletPage .ztw-intro-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#walletPage .ztw-status{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 10px;font-size:11px;font-weight:750;white-space:nowrap}
+#walletPage .ztw-status svg{width:14px;height:14px}
+#walletPage .ztw-status-warn{background:#fff4df;color:#8b5a0b;border:1px solid #f2dfb9}
+#walletPage .ztw-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,.8fr);gap:22px;padding:clamp(20px,3vw,30px);border-radius:22px;background:linear-gradient(125deg,#103c31 0%,#145c43 58%,#1d7652 100%);color:#fff;box-shadow:0 18px 42px rgba(12,65,46,.17);margin:18px 0}
+#walletPage .ztw-hero-main{min-width:0}
+#walletPage .ztw-hero-label{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:800;letter-spacing:.13em;color:#d8f3e6}
+#walletPage .ztw-brand-mark{display:grid;place-items:center;width:28px;height:28px;border:1px solid rgba(255,255,255,.55);border-radius:50%;font-size:15px}
+#walletPage .ztw-live-pill{padding:4px 8px;border:1px solid rgba(255,255,255,.25);border-radius:999px;font-size:9px}
+#walletPage .ztw-muted-light{margin:24px 0 4px;color:#c6e4d7;font-size:12px}
+#walletPage .ztw-hero-main>strong{display:block;font-size:clamp(27px,4vw,42px);letter-spacing:-.04em;line-height:1.2}
+#walletPage .ztw-hero-main>small{display:block;max-width:560px;margin-top:8px;color:#c6e4d7;line-height:1.55}
+#walletPage .ztw-hero-meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:#d8f3e6;font-size:11px}
+#walletPage .ztw-hero-meta span{display:flex;align-items:center;gap:6px}
+#walletPage .ztw-hero-meta svg{width:14px;height:14px}
+#walletPage .ztw-hero-side{display:grid;align-content:center;gap:0;border-left:1px solid rgba(255,255,255,.18);padding-left:22px}
+#walletPage .ztw-hero-side>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+#walletPage .ztw-hero-side>div:last-child{border-bottom:0}
+#walletPage .ztw-hero-side span{color:#c6e4d7;font-size:11px}
+#walletPage .ztw-hero-side strong{font-size:14px;color:#fff}
+#walletPage .ztw-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0 26px}
+#walletPage .ztw-metric{min-width:0;padding:17px;border:1px solid var(--border-color,#e5ebe7);border-radius:15px;background:var(--card-bg,#fff);box-shadow:0 5px 18px rgba(20,50,38,.035)}
+#walletPage .ztw-metric>span{display:flex;align-items:center;gap:7px;color:var(--text-muted,#718078);font-size:11px}
+#walletPage .ztw-metric>span svg{width:15px;height:15px;color:#16845c}
+#walletPage .ztw-metric>strong{display:block;margin:12px 0 3px;font-size:22px;color:var(--text-primary,#18382e);overflow-wrap:anywhere}
+#walletPage .ztw-metric>small{font-size:10px;color:var(--text-muted,#718078)}
+#walletPage .ztw-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:26px 0 13px}
+#walletPage .ztw-section-head h3{margin:0 0 4px;font-size:18px}
+#walletPage .ztw-section-head p:not(.ztw-eyebrow){margin:0;color:var(--text-muted,#718078);font-size:12px}
+#walletPage .ztw-account-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#walletPage .ztw-account-card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:center;padding:15px;border:1px solid var(--border-color,#e5ebe7);border-radius:15px;background:var(--card-bg,#fff);min-width:0}
+#walletPage .ztw-account-card.ztw-account-main{border-color:#a9d9c1;background:linear-gradient(135deg,#f3fbf6,#fff)}
+#walletPage .ztw-account-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#e9f6ef;color:#147c54}
+#walletPage .ztw-account-icon svg{width:20px;height:20px}
+#walletPage .ztw-account-card>div{min-width:0}
+#walletPage .ztw-account-card strong{display:block;font-size:12px;color:var(--text-primary,#18382e)}
+#walletPage .ztw-account-card small{display:block;margin-top:4px;color:var(--text-muted,#718078);font-size:10px;line-height:1.4}
+#walletPage .ztw-account-card>b{grid-column:2;font-size:10px;color:#8b6a2d;font-weight:700}
+#walletPage .ztw-control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+#walletPage .ztw-panel{min-width:0;padding:19px;border:1px solid var(--border-color,#e5ebe7);border-radius:17px;background:var(--card-bg,#fff);box-shadow:0 5px 18px rgba(20,50,38,.035)}
+#walletPage .ztw-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+#walletPage .ztw-panel-heading h3{margin:0 0 4px;font-size:16px}
+#walletPage .ztw-panel-heading p:not(.ztw-eyebrow){margin:0;color:var(--text-muted,#718078);font-size:11px;line-height:1.5}
+#walletPage .ztw-panel-heading>svg{width:22px;height:22px;color:#16845c;flex:none}
+#walletPage .ztw-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#walletPage .ztw-action-grid button{display:grid;grid-template-columns:25px 1fr;align-items:center;gap:3px 8px;text-align:left;padding:12px;border:1px solid var(--border-color,#e5ebe7);border-radius:12px;background:#f8faf9;color:#52635b;opacity:.72;cursor:not-allowed}
+#walletPage .ztw-action-grid button svg{grid-row:span 2;width:20px;height:20px;color:#16845c}
+#walletPage .ztw-action-grid button span{font-size:11px;font-weight:750}
+#walletPage .ztw-action-grid button small{font-size:10px;color:#85938c}
+#walletPage .ztw-inline-note{display:flex;gap:9px;align-items:flex-start;margin-top:14px;padding:11px;border-radius:11px;background:#eff6f2;color:#53675c;font-size:10px;line-height:1.55}
+#walletPage .ztw-inline-note svg{width:15px;height:15px;flex:none;color:#16845c;margin-top:1px}
+#walletPage .ztw-inline-warn{background:#fff7e8;color:#78591f}
+#walletPage .ztw-inline-warn svg{color:#a66a13}
+#walletPage .ztw-threshold-row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--border-color,#edf0ee);font-size:11px}
+#walletPage .ztw-threshold-row:last-of-type{border-bottom:0}
+#walletPage .ztw-threshold-row span{color:var(--text-muted,#718078)}
+#walletPage .ztw-threshold-row strong{color:var(--text-primary,#18382e);text-align:right}
+#walletPage .ztw-check-list{display:grid;gap:0}
+#walletPage .ztw-check-list>div{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid var(--border-color,#edf0ee);font-size:11px}
+#walletPage .ztw-check-list>div:last-child{border-bottom:0}
+#walletPage .ztw-check-list svg{width:16px;height:16px;color:#16845c}
+#walletPage .ztw-check-list span{color:var(--text-primary,#34483e)}
+#walletPage .ztw-check-list b{font-size:10px;color:#98702a}
+#walletPage .ztw-history-panel{padding:0;overflow:hidden}
+#walletPage .ztw-filterbar{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--border-color,#e5ebe7);flex-wrap:wrap}
+#walletPage .ztw-filterbar input{flex:1;min-width:180px}
+#walletPage .ztw-filterbar input,#walletPage .ztw-filterbar select{min-height:39px;padding:8px 11px;border:1px solid var(--border-color,#dce5df);border-radius:9px;background:var(--card-bg,#fff);color:var(--text-primary,#18382e);font:inherit;font-size:12px}
+#walletPage .ztw-filterbar>span{font-size:10px;color:var(--text-muted,#718078)}
+#walletPage .ztw-history-panel .table-wrap{border:0;border-radius:0}
+#walletPage .ztw-history-panel table{min-width:760px}
+#walletPage .ztw-marketing-separation{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:15px;border:1px solid #dbe9f5;border-radius:14px;background:#f3f8fc;color:#37536b}
+#walletPage .ztw-marketing-separation>svg{width:19px;height:19px;flex:none;color:#3977a8}
+#walletPage .ztw-marketing-separation strong{font-size:12px}
+#walletPage .ztw-marketing-separation p{margin:4px 0 0;font-size:11px;line-height:1.5;color:#5c7283}
+@media(max-width:900px){#walletPage .ztw-account-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#walletPage .ztw-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){#walletPage .ztw-hero{grid-template-columns:1fr;gap:15px}#walletPage .ztw-hero-side{border-left:0;border-top:1px solid rgba(255,255,255,.18);padding:8px 0 0}#walletPage .ztw-control-grid{grid-template-columns:1fr}#walletPage .ztw-intro-actions{width:100%;justify-content:space-between}#walletPage .ztw-section-head{align-items:flex-start;flex-direction:column}}
+@media(max-width:460px){#walletPage .ztw-account-grid{grid-template-columns:1fr}#walletPage .ztw-metrics{gap:8px}#walletPage .ztw-metric{padding:13px}#walletPage .ztw-metric>strong{font-size:18px}#walletPage .ztw-threshold-row{align-items:flex-start;flex-direction:column;gap:5px}#walletPage .ztw-threshold-row strong{text-align:left}}
