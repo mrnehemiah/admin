@@ -85,7 +85,7 @@
       const hay=[e.event_type,e.source,e.severity,e.details,e.ip_address,e.user_id].map(val).join(' ').toLowerCase();
       return (!q||hay.includes(q))&&(!sev||String(e.severity||'').toLowerCase()===sev);
     });
-    if(!rows.length)empty(body,5,state.events.length?'Hakuna tukio linalolingana na kichujio.':'Hakuna security events zilizorekodiwa.');
+    if(!rows.length)empty(body,6,state.events.length?'Hakuna tukio linalolingana na kichujio.':'Hakuna security events zilizorekodiwa.');
     rows.forEach(e=>{
       const tr=document.createElement('tr');cell(tr,e.event_type);cell(tr,e.source);
       const severity=cell(tr,'');badge(severity,e.severity,'sc-severity');
@@ -131,7 +131,7 @@
   async function reviewCase(item,decision){
     if(state.reviewing)return;
     const verb=decision==='approve'?'kuidhinisha':'kukataa';
-    if(!window.confirm('Unataka '+verb+' hatua hii ya usalama?\\n\\nAina: '+actionName(item.action_type)+'\\nAkaunti lengwa: '+(item.user_id||'Haijatajwa')+'\\n\\nHatua itatekelezwa na backend baada ya idhini.'))return;
+    if(!window.confirm('Unataka '+verb+' hatua hii ya usalama?\n\nAina: '+actionName(item.action_type)+'\nAkaunti lengwa: '+(item.user_id||'Haijatajwa')+'\n\nHatua itatekelezwa na backend baada ya idhini.'))return;
     const reason=window.prompt('Andika sababu ya uamuzi (herufi 8–500). Itahifadhiwa kwenye audit log:');
     if(reason===null)return;
     if(reason.trim().length<8||reason.trim().length>500){toast('Sababu lazima iwe na herufi 8 hadi 500.',true);return;}
@@ -170,7 +170,7 @@
       ]);
       if(results[0].status==='rejected')throw results[0].reason;
       if(results[1].status==='fulfilled'&&!results[1].value.error){state.events=results[1].value.data||[];renderEvents();}
-      else{state.events=[];set('scEventsMode','UNAVAILABLE');const body=$('scEventsBody');if(body){body.replaceChildren();empty(body,5,'Security events hazijapatikana: '+val(results[1].reason?.message||results[1].value?.error?.message));}}
+      else{state.events=[];set('scEventsMode','UNAVAILABLE');const body=$('scEventsBody');if(body){body.replaceChildren();empty(body,6,'Security events hazijapatikana: '+val(results[1].reason?.message||results[1].value?.error?.message));}}
       if(results[2].status==='fulfilled'&&!results[2].value.error){state.logins=results[2].value.data||[];renderLogins();}
       else{state.logins=[];set('scLoginMode','UNAVAILABLE');set('scFailedLogins','—');const body=$('scLoginBody');if(body){body.replaceChildren();empty(body,4,'Login history haipatikani kwa sasa.');}}
       if(results[3].status==='rejected'){state.cases=[];set('scCasesMode','UNAVAILABLE');const body=$('scCasesBody');if(body){body.replaceChildren();empty(body,7,'Incident queue haipatikani: '+val(results[3].reason?.message));}}
@@ -185,8 +185,8 @@
     const rows=state.events;if(!rows.length){toast('Hakuna security events za ku-export.');return;}
     const fields=['event_type','source','severity','ip_address','details','occurred_at','user_id'];
     const quote=v=>{let s=val(v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
-    const csv=[fields,...rows.map(r=>fields.map(f=>f==='occurred_at'?date(r[f]):val(r[f])))].map(r=>r.map(quote).join(',')).join('\\r\\n');
-    const url=URL.createObjectURL(new Blob(['\\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+    const csv=[fields,...rows.map(r=>fields.map(f=>f==='occurred_at'?date(r[f]):val(r[f])))].map(r=>r.map(quote).join(',')).join('\\r\n');
+    const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
     const a=document.createElement('a');a.href=url;a.download='zune-security-events-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
   }
   document.addEventListener('DOMContentLoaded',()=>{
