@@ -58,7 +58,8 @@ async function onFeeSubmit(e){const form=e.target.closest('form#individualFeeFor
 async function onActionSubmit(e){const form=e.target.closest('form[data-form-action]');if(!form)return;e.preventDefault();const btn=form.querySelector('button[type=submit]');if(btn)btn.disabled=true;const fd=new FormData(form),id=form.dataset.id,reason=String(fd.get('reason')||'').trim(),decision=String(fd.get('decision')||'');try{if(reason.length<5)throw Error('Sababu lazima iwe na angalau herufi 5.');
 switch(form.dataset.formAction){
 case 'review-payment': await rpc('review_payment',{payment_id:id,decision,reason});break;
-case 'review-refund': await rpc('review_refund',{refund_id:id,decision,reason,provider_refund_reference:String(fd.get('reference')||'').trim()||null});break;\ncase 'review-return': {const {data,error}=await c().rpc('zune_admin_update_return_request',{p_return_id:id,p_action:decision,p_reason:reason});if(error)throw error;if(!data?.success)throw Error('Return update haikuthibitishwa.');break;}
+case 'review-refund': await rpc('review_refund',{refund_id:id,decision,reason,provider_refund_reference:String(fd.get('reference')||'').trim()||null});break;
+case 'review-return': {const {data,error}=await c().rpc('zune_admin_update_return_request',{p_return_id:id,p_action:decision,p_reason:reason});if(error)throw error;if(!data?.success)throw Error('Return update haikuthibitishwa.');break;}
 case 'review-payout': await rpc('review_payout',{request_id:id,decision,reason,payout_reference:String(fd.get('reference')||'').trim()||null});break;
 case 'review-payout-method': await rpc('review_payout_method',{method_id:id,decision,reason});break;
 case 'confirm-cod': await rpc('confirm_cod',{checkout_id:id,amount:Number(fd.get('amount')),collection_reference:String(fd.get('reference')||'').trim(),reason});break;
