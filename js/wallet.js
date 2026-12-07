@@ -213,10 +213,11 @@
       const client = core().db();
       if (!client) throw new Error('Supabase haijaunganishwa.');
 
-      const [legacyResult, treasuryResult, marketingResult] = await Promise.allSettled([
+      const [legacyResult, treasuryResult, marketingResult, financeLedgerResult] = await Promise.allSettled([
         core().allRows(core().cfg.TABLES.walletTransactions, 500),
         client.rpc('zune_admin_treasury_dashboard'),
-        client.rpc('zune_admin_finance_dashboard')
+        client.rpc('zune_admin_finance_dashboard'),
+        client.rpc('zune_admin_finance_ledger_dashboard')
       ]);
 
       if (legacyResult.status === 'fulfilled') {
@@ -260,6 +261,26 @@
         renderAccounts([]);
         populateJournalAccounts([]);
         renderJournals([]);
+      }
+
+      if (financeLedgerResult.status === 'fulfilled' && !financeLedgerResult.value.error) {
+        const finance = financeLedgerResult.value.data || {};
+        const setText = (id, value) => { if ($(id)) $(id).textContent = value; };
+        setText('ztwFinanceAccountCount', Number(finance.account_count || 0).toLocaleString());
+        setText('ztwFinanceJournalCount', Number(finance.journal_count || 0).toLocaleString());
+        setText('ztwFinanceDebits', fmtMoney(finance.total_debits));
+        setText('ztwFinanceCredits', fmtMoney(finance.total_credits));
+        setText('ztwFinanceLegacyGap', Number(finance.unmirrored_treasury_journals || 0).toLocaleString());
+        setText('ztwFinanceBalanceStatus', finance.balanced ? 'Balanced' : 'Imbalance detected');
+        const status = $('ztwFinanceBridgeStatus');
+        if (status) {
+          status.textContent = finance.balanced ? 'Finance Ledger connected · double-entry balanced' : 'Finance Ledger requires reconciliation';
+          status.classList.toggle('ztw-status-warn', !finance.balanced);
+        }
+      } else {
+        const reason = financeLedgerResult.status === 'rejected' ? financeLedgerResult.reason?.message : financeLedgerResult.value?.error?.message;
+        const status = $('ztwFinanceBridgeStatus');
+        if (status) { status.textContent = 'Finance Ledger haipatikani: ' + (reason || 'RPC error'); status.classList.add('ztw-status-warn'); }
       }
 
       if (marketingResult.status === 'fulfilled' && !marketingResult.value.error) {
