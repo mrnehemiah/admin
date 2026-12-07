@@ -99,7 +99,7 @@
         '<div class="official-template-body"><div class="official-template-head"><div><h3>' + escapeHTML(row.title) + '</h3><span class="official-template-key">' + escapeHTML(meta.key || 'Built-in template') + '</span></div><span class="badge-pill ' + statusClass + '">' + escapeHTML(statusLabel(row.status)) + '</span></div>' +
         '<p>' + escapeHTML(row.description || 'Hakuna maelezo yaliyowekwa.') + '</p>' +
         '<div class="official-template-meta"><span class="template-tag">' + escapeHTML(audienceLabel(meta.audience)) + '</span><span class="template-tag">Version ' + Number(row.version || 1) + '</span>' + featured + (isActive ? '<span class="template-tag template-active-tag">LIVE ON MARKETPLACE</span>' : '') + '<span class="template-tag">' + meta.history.length + ' history</span></div>' +
-        '<div class="official-template-actions"><button class="secondary-btn" type="button" data-template-edit="' + escapeHTML(row.id) + '">Hariri</button><button class="secondary-btn" type="button" data-template-history="' + escapeHTML(row.id) + '">Versions</button>' + (meta.audience === 'customer' ? '<button class="primary-btn" type="button" data-template-apply="' + escapeHTML(row.id) + '" ' + (row.status !== 'published' ? 'disabled' : '') + '>' + (isActive ? 'Inatumika sasa' : 'Tumia Marketplace') + '</button>' : '') + '<button class="warning-btn" type="button" data-template-toggle="' + escapeHTML(row.id) + '">' + (row.status === 'published' ? 'Ficha' : 'Chapisha') + '</button></div></div></article';
+        '<div class="official-template-actions"><button class="secondary-btn" type="button" data-template-edit="' + escapeHTML(row.id) + '">Hariri</button><button class="secondary-btn" type="button" data-template-history="' + escapeHTML(row.id) + '">Versions</button>' + (meta.audience === 'customer' ? '<button class="primary-btn" type="button" data-template-apply="' + escapeHTML(row.id) + '" ' + (row.status !== 'published' ? 'disabled' : '') + '>' + (isActive ? 'Inatumika sasa' : 'Tumia Marketplace') + '</button>' : '') + '<button class="warning-btn" type="button" data-template-toggle="' + escapeHTML(row.id) + '">' + (row.status === 'published' ? 'Ficha' : 'Chapisha') + '</button></div></div></article>';
     }).join('') : '<div class="panel template-empty">Hakuna template inayolingana na kichujio hiki.</div>';
     const summary = $('templateManagerSummary');
     if (summary) summary.textContent = published + ' published · ' + hidden + ' hidden · ' + drafts + ' draft';
@@ -245,6 +245,7 @@
       const row = state.rows.find(item => item.id === id);
       if (!row) return;
       const next = row.status === 'published' ? 'hidden' : 'published';
+      if (next === 'hidden' && state.activeThemeId === row.id) throw new Error('Template hii inatumika sasa kwenye Marketplace. Washa template nyingine kwanza.');
       const reason = window.prompt('Andika sababu ya ' + (next === 'hidden' ? 'kuficha' : 'kuchapisha') + ' template hii:');
       if (reason === null) return;
       if (reason.trim().length < 5) throw new Error('Sababu lazima iwe na angalau herufi 5.');
