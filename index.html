@@ -99,7 +99,7 @@
   <link rel="stylesheet" href="css/driver-payments-admin.css?v=1">
   <link rel="stylesheet" href="css/zune-finance-menu.css?v=2">
   <link rel="stylesheet" href="css/zune-finance-sidebar.css?v=20261206-seller-payouts-1">
-  <link rel="stylesheet" href="css/zune-admin-wallet.css?v=1">
+  <link rel="stylesheet" href="css/zune-admin-wallet.css?v=20261207-confirmation-1">
   <link rel="stylesheet" href="css/zune-commissions.css?v=20261207-hybrid-1">
   <link rel="stylesheet" href="css/inventory-admin.css?v=20261206-enterprise-1">
   <link rel="stylesheet" href="css/monthly-audit.css?v=20261206-1">
@@ -605,6 +605,8 @@
       <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">ADMIN-ONLY GOVERNANCE</p><h3>Uidhinishaji wa Treasury</h3><p>Udhibiti wa Master Wallet unabaki kwa Admin Mkuu pekee.</p></div><i data-lucide="shield-check"></i></div>
       <div class="ztw-threshold-row"><span>Msimamizi wa Master Wallet</span><strong>Admin Mkuu pekee</strong></div>
       <div class="ztw-threshold-row"><span>Uthibitishaji wa session</span><strong>Unahitajika</strong></div>
+      <div class="ztw-threshold-row"><span>Viwango vya kiasi</span><strong>Not Configured</strong></div>
+      <div class="ztw-threshold-row"><span>Idhini ya watu wawili</span><strong>Not Configured</strong></div>
       <div class="ztw-threshold-row"><span>Journal iliyorekodiwa</span><strong>Append-only</strong></div>
       <div class="ztw-inline-note"><i data-lucide="info"></i><span>Viwango vya kiasi na idhini ya watu wawili havijawekwa. Havitatekelezwa mpaka vithibitishwe rasmi.</span></div>
     </article>
@@ -624,7 +626,7 @@
     <div class="ztw-section-head"><div><p class="ztw-eyebrow">MASTER TREASURY JOURNAL</p><h3>Journal History</h3><p>Journal 20 za hivi karibuni; unaweza kutafuta, kuchuja na kutoa CSV.</p></div><button class="secondary-btn" id="ztwExportJournals" type="button"><i data-lucide="download"></i> Export journals</button></div>
   <div class="ztw-panel ztw-history-panel">
     <div class="ztw-filterbar"><input id="ztwJournalSearch" type="search" placeholder="Tafuta reference, source au maelezo..." aria-label="Tafuta Treasury journals"><select id="ztwJournalMethodFilter" aria-label="Chuja journal kwa chanzo"><option value="">Vyanzo vyote</option><option value="mobile_money">Mobile Money</option><option value="bank_payment">Bank Payments</option><option value="payment_gateway">Payment Gateway</option><option value="cash_on_delivery">Cash on Delivery</option><option value="card">Cards</option><option value="internal_transfer">Internal Transfer</option><option value="manual_adjustment">Manual Adjustment</option></select><span id="ztwJournalCount">Inapakia journal...</span></div>
-    <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Source</th><th>Maelezo</th><th>Entries</th><th>Tarehe</th></tr></thead><tbody id="ztwJournalHistoryBody"><tr><td colspan="5" class="empty-state">Inapakia Treasury journal...</td></tr></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Source</th><th>Maelezo</th><th>Entries</th><th>Admin confirmation</th><th>Tarehe</th></tr></thead><tbody id="ztwJournalHistoryBody"><tr><td colspan="5" class="empty-state">Inapakia Treasury journal...</td></tr></tbody></table></div>
   </div>
 
   <div class="ztw-section-head"><div><p class="ztw-eyebrow">LEGACY HISTORY</p><h3>Existing Admin Wallet Transactions</h3><p>Historia ya jedwali la zamani itaendelea kuonekana bila kuichukulia kama Treasury Ledger mpya.</p></div><button class="secondary-btn" id="ztwExportLegacy" type="button"><i data-lucide="download"></i> Export CSV</button></div>
@@ -650,8 +652,12 @@
           <label>Debit account <select id="ztwDebitAccount" required></select></label>
           <label>Credit account <select id="ztwCreditAccount" required></select></label>
         </div>
-        <label>Amount (TZS) <input id="ztwJournalAmount" type="number" min="0.01" max="100000000000" step="0.01" inputmode="decimal" required></label>
+        <label>Amount (TZS) <input id="ztwJournalAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
         <label>Reason / description <textarea id="ztwJournalMemo" minlength="5" maxlength="500" rows="3" required placeholder="Eleza kwa nini entry hii inarekodiwa..."></textarea></label>
+        <label>Uthibitisho wa Admin (sababu/ushahidi uliokaguliwa)
+          <textarea id="ztwAdminConfirmationNote" minlength="8" maxlength="1000" rows="3" required placeholder="Eleza uthibitisho uliokagua kabla ya kurekodi journal..."></textarea>
+        </label>
+        <label class="ztw-confirm-check"><input id="ztwAdminConfirmed" type="checkbox" required><span>Nathibitisha kuwa nimehakiki muamala na reference/ushahidi wake. Ninaelewa kuwa hatua hii inaandika uhasibu tu na haitumi fedha.</span></label>
         <div class="ztw-inline-note"><i data-lucide="shield-check"></i><span>Debits lazima zilingane na credits. Reference haiwezi kutumika mara mbili kwa taarifa tofauti.</span></div>
         <div class="ztw-journal-actions"><button type="button" class="secondary-btn" id="ztwJournalCancel">Cancel</button><button type="submit" class="primary-btn" id="ztwJournalSubmit">Save journal entry</button></div>
       </form>
@@ -1105,7 +1111,7 @@
 <script src="js/ads.js"></script>
   <script src="js/slides-admin.js?v=20261204-upload-progress-60s"></script>
 <script src="js/orders.js?v=product-variants-orders-1"></script>
-<script src="js/wallet.js?v=20261207-wallet-journal-tools-1"></script>
+<script src="js/wallet.js?v=20261207-treasury-confirmation-1"></script>
 <script src="js/transactions.js"></script>
 <script src="js/zune-payment-center.js?v=20261207-hybrid-1"></script>
 <script src="js/zune-finance-sidebar.js?v=20261206-seller-payouts-1"></script>
