@@ -28,6 +28,21 @@
   }
   document.addEventListener('DOMContentLoaded',()=>{
     document.addEventListener('click',event=>{
+      // Finance menu links are in-page section navigation, not Admin routes.
+      const financeLink=event.target.closest?.('.zune-finance-menu-grid a[href^="#"]');
+      if(financeLink){
+        const targetId=financeLink.getAttribute('href').slice(1);
+        const target=document.getElementById(targetId);
+        if(target){
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          document.querySelectorAll('.zune-finance-menu-grid a').forEach(a=>a.classList.toggle('active',a===financeLink));
+          target.scrollIntoView({behavior:'smooth',block:'start'});
+          target.setAttribute('tabindex','-1');
+          target.focus({preventScroll:true});
+        }
+        return;
+      }
       const link=event.target.closest?.('[data-page]');
       if(!link) return;
       const page=link.dataset.page;
