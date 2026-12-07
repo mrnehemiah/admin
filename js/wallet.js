@@ -164,7 +164,7 @@
     submit.textContent = 'Inahifadhi...';
     try {
       const client = core().db();
-      const result = await client.rpc('zune_admin_treasury_post_journal', {
+      const result = await client.rpc('zune_admin_treasury_post_journal_connected', {
         p_reference: reference,
         p_source_method: method,
         p_source_reference: sourceReference || null,
