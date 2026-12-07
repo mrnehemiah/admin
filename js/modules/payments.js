@@ -38,7 +38,15 @@ networks=settings?.networks||[];renderNetworks();renderSettings(settings?.settin
 manualPayments=manual||[];renderManual();
 orderPayments=[...(orderTx||[]),...(legacyPayments||[]).map(p=>({...p,checkout_id:p.order_id,provider_code:p.payment_method,provider_reference:p.transaction_reference,status:p.payment_status}))].sort((a,b)=>new Date(b.paid_at||b.created_at||0)-new Date(a.paid_at||a.created_at||0));renderOrderPayments();
 refunds=Array.isArray(refundData)?refundData:[];renderRefunds();
-payouts=Array.isArray(payoutData)?payoutData:[];renderPayouts();const confirmed=new Set((Array.isArray(codConfirmed)?codConfirmed:[]).map(x=>x.checkout_id));
+payouts=Array.isArray(payoutData)?payoutData:[];renderPayouts();
+payoutMethods=Array.isArray(payoutMethodData)?payoutMethodData:[];renderPayoutMethods();
+const summaryHost=$('refundPayoutSummary');if(summaryHost){
+ const openRefunds=refunds.filter(x=>['pending','approved','processing'].includes(String(x.status||'').toLowerCase()));
+ const pendingPayouts=payouts.filter(x=>['pending','under_review','approved'].includes(String(x.status||'').toLowerCase()));
+ const unverifiedMethods=payoutMethods.filter(x=>String(x.verification_status||'').toLowerCase()!=='verified');
+ summaryHost.innerHTML='<tr><td>Refund requests</td><td>'+refunds.length+'</td><td>'+openRefunds.length+'</td><td>'+money(openRefunds.reduce((n,x)=>n+Number(x.amount||0),0))+'</td></tr><tr><td>Seller payout requests</td><td>'+payouts.length+'</td><td>'+pendingPayouts.length+'</td><td>'+money(pendingPayouts.reduce((n,x)=>n+Number(x.amount||0),0))+'</td></tr><tr><td>Payout accounts</td><td>'+payoutMethods.length+'</td><td>'+unverifiedMethods.length+'</td><td>—</td></tr>';
+}
+const confirmed=new Set((Array.isArray(codConfirmed)?codConfirmed:[]).map(x=>x.checkout_id));
 codPending=(checkouts||[]).filter(x=>!confirmed.has(x.id));renderCod();
 audit=Array.isArray(auditData)?auditData:[];renderAudit();renderFinance(finance);
 $('gatewayState').textContent='Not configured — ready for future integration';
