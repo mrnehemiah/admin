@@ -34,10 +34,29 @@
       '</tr>').join('');
   }
 
+  function renderAccounts(accounts) {
+    const host = $('ztwAccountGrid');
+    if (!host) return;
+    const icons = {
+      cash:'landmark', clearing:'arrow-left-right', payable:'users',
+      reserve:'shield-check', equity:'building-2', revenue:'trending-up', expense:'briefcase-business'
+    };
+    if (!Array.isArray(accounts) || !accounts.length) {
+      host.innerHTML = '<article class="ztw-account-card"><div><strong>Hakuna akaunti</strong><small>Hakuna akaunti za Treasury zilizopatikana.</small></div></article>';
+      return;
+    }
+    host.innerHTML = accounts.map(account => {
+      const group = clean(account.account_group);
+      return '<article class="ztw-account-card' + (group === 'cash' ? ' ztw-account-main' : '') + '">' +
+        '<span class="ztw-account-icon"><i data-lucide="' + (icons[group] || 'wallet') + '"></i></span>' +
+        '<div><strong>' + ui().esc(account.account_name) + '</strong><small>' + ui().esc(account.account_code + ' · ' + group) + '</small></div>' +
+        '<b>' + ui().esc(fmtMoney(account.balance)) + '</b></article>';
+    }).join('');
+  }
+
   function exportLegacy() {
-    const rows = legacyRows;
     const header = ['Reference','Transaction Type','Direction','Amount','Currency','Status','Description','Payment Reference','Created At'];
-    const values = rows.map(r => [r.reference,r.transaction_type,r.direction,r.amount,r.currency,r.status,r.description,r.payment_reference,r.created_at]);
+    const values = legacyRows.map(r => [r.reference,r.transaction_type,r.direction,r.amount,r.currency,r.status,r.description,r.payment_reference,r.created_at]);
     const csv = [header,...values].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g,'""') + '"').join(',')).join('\r\n');
     const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
     const url = URL.createObjectURL(blob);
@@ -45,28 +64,31 @@
     URL.revokeObjectURL(url);
   }
 
+  function showTreasuryUnavailable(message) {
+    $('ztwMasterBalance').textContent = 'Haipatikani';
+    $('ztwMasterNote').textContent = message || 'Treasury dashboard haijaweza kupakiwa.';
+    $('ztwBackendStatus').innerHTML = '<i data-lucide="alert-triangle"></i> Treasury haijaunganishwa';
+  }
+
   async function load() {
     const refresh = $('ztwRefresh');
     if (refresh) refresh.disabled = true;
-    $('ztwMasterBalance').textContent = 'Haijaunganishwa';
-    $('ztwMasterNote').textContent = 'Treasury Ledger mpya bado haijajengwa. Salio la zamani la Marketing Wallet halitumiki kama salio kuu la kampuni.';
+    $('ztwMasterBalance').textContent = 'Inapakia...';
+    $('ztwMasterNote').textContent = 'Inasoma salio kutoka Master Treasury Ledger; Marketing Wallet haitachanganywa hapa.';
     try {
       if (window.ZUNE_AUTH_READY) await window.ZUNE_AUTH_READY;
       const client = core().db();
       if (!client) throw new Error('Supabase haijaunganishwa.');
 
-      const [legacyResult, marketingResult] = await Promise.allSettled([
+      const [legacyResult, treasuryResult, marketingResult] = await Promise.allSettled([
         core().allRows(core().cfg.TABLES.walletTransactions, 500),
+        client.rpc('zune_admin_treasury_dashboard'),
         client.rpc('zune_admin_finance_dashboard')
       ]);
 
       if (legacyResult.status === 'fulfilled') {
         legacyRows = Array.isArray(legacyResult.value) ? legacyResult.value : [];
         $('ztwLegacyCount').textContent = legacyRows.length.toLocaleString();
-        const inflows = legacyRows.filter(x => /credit|in|deposit|commission/i.test(x.direction || '') && /completed|approved|paid/i.test(x.status || '')).reduce((sum,x)=>sum+Number(x.amount||0),0);
-        const outflows = legacyRows.filter(x => /debit|out|withdraw|expense/i.test(x.direction || '') && /completed|approved|paid/i.test(x.status || '')).reduce((sum,x)=>sum+Number(x.amount||0),0);
-        $('ztwTotalInflows').textContent = fmtMoney(inflows);
-        $('ztwTotalOutflows').textContent = fmtMoney(outflows);
         renderLegacy();
       } else {
         legacyRows = [];
@@ -75,19 +97,41 @@
         core().error('walletTransactionsBody', legacyResult.reason);
       }
 
+      if (treasuryResult.status === 'fulfilled' && !treasuryResult.value.error) {
+        const data = treasuryResult.value.data || {};
+        $('ztwMasterBalance').textContent = fmtMoney(data.cash_balance);
+        $('ztwMasterNote').textContent = 'Salio la Main Treasury Cash kutoka kwenye journal iliyosajiliwa. Fedha za clearing zinaonyeshwa tofauti; miamala isiyorekodiwa haijajumuishwa.';
+        $('ztwNetInflow').textContent = fmtMoney(data.clearing_balance);
+        $('ztwReserved').textContent = fmtMoney(data.refund_reserve_balance);
+        $('ztwPendingApprovals').textContent = 'Admin pekee';
+        $('ztwAccountCount').textContent = Number(data.account_count || 0).toLocaleString();
+        $('ztwTotalInflows').textContent = fmtMoney(data.total_debits);
+        $('ztwTotalOutflows').textContent = fmtMoney(data.total_credits);
+        $('ztwBackendStatus').innerHTML = '<i data-lucide="shield-check"></i> Treasury Ledger connected';
+        $('ztwBackendStatus').classList.remove('ztw-status-warn');
+        renderAccounts(data.accounts || []);
+      } else {
+        const reason = treasuryResult.status === 'rejected'
+          ? treasuryResult.reason?.message
+          : treasuryResult.value?.error?.message;
+        showTreasuryUnavailable(reason || 'RPC ya Treasury haijapatikana.');
+        $('ztwNetInflow').textContent = '—';
+        $('ztwReserved').textContent = '—';
+        $('ztwPendingApprovals').textContent = '—';
+        $('ztwAccountCount').textContent = '—';
+        $('ztwTotalInflows').textContent = '—';
+        $('ztwTotalOutflows').textContent = '—';
+        renderAccounts([]);
+      }
+
       if (marketingResult.status === 'fulfilled' && !marketingResult.value.error) {
         const data = marketingResult.value.data || {};
         $('ztwMarketingBalance').textContent = 'Marketing/Coupon Wallet balance: ' + fmtMoney(data.available_balance || 0) + '. Hii ni akaunti tofauti na Master Treasury.';
       } else {
         $('ztwMarketingBalance').textContent = 'Marketing Wallet balance haikuweza kusomwa. Hii haiathiri Master Treasury.';
       }
-
-      $('ztwAccountCount').textContent = 'Setup';
-      $('ztwNetInflow').textContent = '—';
-      $('ztwReserved').textContent = '—';
-      $('ztwPendingApprovals').textContent = '—';
     } catch (error) {
-      $('ztwMasterNote').textContent = 'Taarifa za sasa hazijapatikana: ' + (error?.message || 'Hitilafu ya mfumo');
+      showTreasuryUnavailable(error?.message || 'Hitilafu ya mfumo');
       $('ztwHistoryCount').textContent = 'Imeshindikana kupakia';
       core()?.error('walletTransactionsBody', error);
     } finally {
@@ -104,5 +148,5 @@
     load();
   });
   document.addEventListener('zune:page-changed', event => { if (event.detail.page === 'wallet') load(); });
-  window.ZUNE_WALLET = {load, renderLegacy};
+  window.ZUNE_WALLET = {load, renderLegacy, renderAccounts};
 })();
