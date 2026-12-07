@@ -2,8 +2,10 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const client = () => window.ZUNE_CORE?.db?.() || window.zuneSupabase;
-  const state = { rows: [], editing: null, busy: false, previewId: null, activeThemeId: null };
+  const state = { rows: [], editing: null, busy: false, previewId: null, activeThemeId: null, activeDeployments: {} };
   const allowedAudiences = ['customer', 'seller'];
+  const surfaces = {marketplace:'Marketplace nzima',storefront:'Muonekano wa maduka',product:'Bidhaa na product cards',seller_dashboard:'ZUNE ACTS · Seller Dashboard',admin_dashboard:'ZUNE Admin Dashboard'};
+  const surfaceAudience = surface => ['seller_dashboard','storefront'].includes(surface) ? 'seller' : 'customer';
   const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const toast = (message, type='info') => window.ZUNE_LAYOUT?.toast?.(message, type);
   const now = () => new Date().toISOString();
@@ -12,12 +14,14 @@
     audience: managerMeta(row).audience || row?.config?.audience || row?.layout?.audience || 'customer',
     key: managerMeta(row).template_key || row?.config?.template_key || row?.config?.template_id || row?.layout?.template_key || row?.layout?.template_id || '',
     release: managerMeta(row).release_notes || row?.config?.release_notes || row?.layout?.release_notes || '',
-    history: Array.isArray(managerMeta(row).history) ? managerMeta(row).history : []
+    history: Array.isArray(managerMeta(row).history) ? managerMeta(row).history : [],
+    surface: managerMeta(row).surface || (managerMeta(row).audience === 'seller' ? 'storefront' : 'marketplace')
   });
   const audienceLabel = value => value === 'seller' ? 'Seller Storefront' : 'Customer Marketplace';
   const themePresets = {classic:{primary:'#087a55',accent:'#d9b66c',page:'#f4f7f5',surface:'#ffffff',text:'#17251f',muted:'#74827a',radius:'16px',font:'Manrope',cards:'soft'},emerald:{primary:'#087a55',accent:'#f0c66d',page:'#f1f7f3',surface:'#ffffff',text:'#14251d',muted:'#6f8176',radius:'20px',font:'Manrope',cards:'elevated'},midnight:{primary:'#16243b',accent:'#8fd9c0',page:'#edf1f7',surface:'#ffffff',text:'#172033',muted:'#707d91',radius:'14px',font:'DM Sans',cards:'sharp'},luxury:{primary:'#242124',accent:'#c9a96e',page:'#f5f2ed',surface:'#fffdfa',text:'#272321',muted:'#857b70',radius:'8px',font:'Manrope',cards:'luxury'},minimal:{primary:'#30343b',accent:'#8b929c',page:'#f7f8fa',surface:'#ffffff',text:'#20242a',muted:'#858b94',radius:'10px',font:'DM Sans',cards:'flat'},boutique:{primary:'#713f5d',accent:'#d69aaf',page:'#fbf2f6',surface:'#ffffff',text:'#34212c',muted:'#8b7380',radius:'22px',font:'Manrope',cards:'elevated'},deals:{primary:'#b52c2c',accent:'#f0a33b',page:'#fff6ee',surface:'#ffffff',text:'#2b2020',muted:'#8c7470',radius:'12px',font:'DM Sans',cards:'bold'},stories:{primary:'#245b55',accent:'#d8b878',page:'#f3f5ef',surface:'#ffffff',text:'#202b27',muted:'#77827b',radius:'18px',font:'Manrope',cards:'editorial'} };
   function previewTheme(row){const v=row?.config?.admin_manager?.marketplace_theme||{};const legacy={catalog:'emerald',compact:'minimal',stories:'stories',minimal:'minimal',boutique:'boutique',editorial:'luxury',deals:'deals',showcase:'emerald',hero:'midnight',classic:'classic'};const key=v.preset||legacy[metaOf(row).key]||'classic';return {...(themePresets[key]||themePresets.classic),...v};}
   function storefrontPreview(t){const safe=(v,f)=>/^#[0-9a-f]{6}$/i.test(String(v))?v:f;const p=safe(t.primary,'#087a55'),a=safe(t.accent,'#d9b66c'),bg=safe(t.page,'#f4f7f5'),s=safe(t.surface,'#fff'),tx=safe(t.text,'#17251f'),m=safe(t.muted,'#74827a');const r=/^(8|10|12|14|16|18|20|22|24)px$/.test(t.radius)?t.radius:'16px';const f=['Manrope','DM Sans','Arial'].includes(t.font)?t.font:'Manrope';const shadow=t.cards==='elevated'?'0 8px 18px #0002':t.cards==='soft'?'0 3px 10px #0001':t.cards==='luxury'?'0 0 0 1px '+a:t.cards==='bold'?'0 5px 0 '+a:'none';return '<div class="storefront-sample" style="--sp:'+p+';--sa:'+a+';--sb:'+bg+';--ss:'+s+';--st:'+tx+';--sm:'+m+';--sr:'+r+';--sf:'+f+';--sh:'+shadow+'"><div class="sample-top"><b>Ⓩ ZUNE</b><span>♡　♧　☰</span></div><div class="sample-search">Tafuta bidhaa… <b>⌕</b></div><div class="sample-hero"><small>GUNDUA ZAIDI</small><strong>Nunua kwa<br>mtindo wako.</strong><span>Ofa na bidhaa mpya kila siku</span><button>Gundua sasa　→</button></div><div class="sample-section"><b>Makundi maarufu</b><div class="sample-chips"><i>Elektroniki</i><i>Fashion</i><i>Nyumbani</i></div></div><div class="sample-section"><div class="sample-row"><b>Bidhaa maarufu</b><small>Angalia zote →</small></div><div class="sample-products"><article><div class="sample-product-art">◈</div><small>SMART TECH</small><b>Wireless Headset</b><strong>TSh 45,000</strong></article><article><div class="sample-product-art second">✦</div><small>STYLE PICKS</small><b>Classic Sneakers</b><strong>TSh 68,000</strong></article></div></div><div class="sample-bottom"><span>⌂<small>Home</small></span><span>⌕<small>Tafuta</small></span><span>♡<small>Saved</small></span><span>♙<small>Akaunti</small></span></div></div>';}
+  function ensureSurfaceControl(){const form=$('officialTemplateForm');if(!form||$('officialTemplateSurface'))return;const field=document.createElement('div');field.className='form-field full-width';field.innerHTML='<label for="officialTemplateSurface">Template itabadilisha eneo gani?</label><select id="officialTemplateSurface" required><option value="marketplace">Marketplace nzima</option><option value="storefront">Muonekano wa maduka</option><option value="product">Bidhaa na product cards</option><option value="seller_dashboard">ZUNE ACTS · Seller Dashboard</option><option value="admin_dashboard">ZUNE Admin Dashboard</option></select><small class="surface-help">Eneo hili ndilo litakaloathiriwa na template. Sehemu nyingine zitabaki na muonekano wake.</small>';const grid=form.querySelector('.form-grid');grid.insertBefore(field,grid.firstChild);}
   function ensureVisualControls(){const grid=$('officialTemplateForm')?.querySelector('.form-grid');if(!grid||$('officialTemplateThemePreset'))return;const wrap=document.createElement('div');wrap.className='form-field full-width template-visual-controls';wrap.innerHTML='<div class="template-visual-heading"><strong>Muonekano halisi wa Marketplace</strong><small>Badilisha rangi, fonti, corners na product cards.</small></div><div class="template-visual-grid"><label>Design preset<select id="officialTemplateThemePreset"><option value="classic">ZUNE Classic</option><option value="emerald">Emerald Premium</option><option value="midnight">Midnight Tech</option><option value="luxury">Luxury Editorial</option><option value="minimal">Minimal Clean</option><option value="boutique">Boutique Fashion</option><option value="deals">Deals & Offers</option><option value="stories">Visual Stories</option></select></label><label>Primary color<input id="officialThemePrimary" type="color"></label><label>Accent color<input id="officialThemeAccent" type="color"></label><label>Page background<input id="officialThemePage" type="color"></label><label>Card surface<input id="officialThemeSurface" type="color"></label><label>Text color<input id="officialThemeText" type="color"></label><label>Muted text<input id="officialThemeMuted" type="color"></label><label>Card corners<select id="officialThemeRadius"><option>8px</option><option>10px</option><option>12px</option><option>14px</option><option>16px</option><option>18px</option><option>20px</option><option>22px</option><option>24px</option></select></label><label>Font family<select id="officialThemeFont"><option>Manrope</option><option>DM Sans</option><option>Arial</option></select></label><label>Product cards<select id="officialThemeCards"><option value="soft">Soft shadow</option><option value="elevated">3D Elevated</option><option value="sharp">Sharp modern</option><option value="flat">Minimal flat</option><option value="luxury">Luxury border</option><option value="bold">Bold deals</option><option value="editorial">Editorial</option></select></label></div>';const reason=$('officialTemplateReason')?.closest('.form-field');if(reason)grid.insertBefore(wrap,reason);else grid.appendChild(wrap);const setPreset=key=>{const p=themePresets[key]||themePresets.classic;Object.entries({officialThemePrimary:p.primary,officialThemeAccent:p.accent,officialThemePage:p.page,officialThemeSurface:p.surface,officialThemeText:p.text,officialThemeMuted:p.muted,officialThemeRadius:p.radius,officialThemeFont:p.font,officialThemeCards:p.cards}).forEach(([id,v])=>{if($(id))$(id).value=v;});};$('officialTemplateThemePreset').addEventListener('change',e=>setPreset(e.target.value));wrap._setPreset=setPreset;}
   const statusLabel = value => ({published:'Imechapishwa', hidden:'Imefichwa', draft:'Draft'})[value] || value || 'Haijulikani';
   const setStatus = (message, ok=false) => {
@@ -62,6 +66,10 @@
       state.rows = data || [];
       const activeResult = await database().from('zune_marketplace_theme_settings').select('theme_asset_id').eq('id',1).maybeSingle();
       if (!activeResult.error) state.activeThemeId = activeResult.data?.theme_asset_id || null;
+      const deployments = await database().from('zune_template_deployments').select('surface,theme_asset_id,is_active');
+      state.activeDeployments = {};
+      if (!deployments.error) (deployments.data||[]).forEach(item=>{if(item.is_active)state.activeDeployments[item.surface]=item.theme_asset_id;});
+      if (!state.activeDeployments.marketplace && state.activeThemeId) state.activeDeployments.marketplace=state.activeThemeId;
       render();
       setStatus('Admin amethibitishwa · ' + state.rows.length + ' official templates', true);
     } catch (error) {
@@ -84,22 +92,22 @@
     const query = ($('templateSearch')?.value || '').trim().toLowerCase();
     const filtered = rows.filter(row => {
       const meta = metaOf(row);
-      const text = [row.title, row.description, meta.key, audienceLabel(meta.audience)].join(' ').toLowerCase();
+      const text = [row.title, row.description, meta.key, audienceLabel(meta.audience), surfaces[meta.surface]||meta.surface].join(' ').toLowerCase();
       return (audience === 'all' || meta.audience === audience) &&
         (status === 'all' || row.status === status) && (!query || text.includes(query));
     });
     $('officialTemplateGrid').innerHTML = filtered.length ? filtered.map(row => {
       const meta = metaOf(row);
-      const isActive = state.activeThemeId === row.id;
+      const surface=meta.surface; const isActive = state.activeDeployments[surface] === row.id;
       const statusClass = row.status === 'published' ? 'success' : row.status === 'hidden' ? 'danger' : 'warning';
-      const preview = storefrontPreview(previewTheme(row));
+      const preview = '<div class="surface-preview-label">'+escapeHTML(surfaces[surface]||'Marketplace')+'</div>'+storefrontPreview(previewTheme(row));
       const featured = row.is_featured ? '<span class="template-tag">★ Featured</span>' : '';
       return '<article class="official-template-card">' +
         '<div class="official-template-preview">' + preview + '<button class="template-preview-open" type="button" data-template-preview="' + escapeHTML(row.id) + '">Preview</button></div>' +
         '<div class="official-template-body"><div class="official-template-head"><div><h3>' + escapeHTML(row.title) + '</h3><span class="official-template-key">' + escapeHTML(meta.key || 'Built-in template') + '</span></div><span class="badge-pill ' + statusClass + '">' + escapeHTML(statusLabel(row.status)) + '</span></div>' +
         '<p>' + escapeHTML(row.description || 'Hakuna maelezo yaliyowekwa.') + '</p>' +
         '<div class="official-template-meta"><span class="template-tag">' + escapeHTML(audienceLabel(meta.audience)) + '</span><span class="template-tag">Version ' + Number(row.version || 1) + '</span>' + featured + (isActive ? '<span class="template-tag template-active-tag">LIVE ON MARKETPLACE</span>' : '') + '<span class="template-tag">' + meta.history.length + ' history</span></div>' +
-        '<div class="official-template-actions"><button class="secondary-btn" type="button" data-template-edit="' + escapeHTML(row.id) + '">Hariri</button><button class="secondary-btn" type="button" data-template-history="' + escapeHTML(row.id) + '">Versions</button>' + (meta.audience === 'customer' ? '<button class="primary-btn" type="button" data-template-apply="' + escapeHTML(row.id) + '" ' + (row.status !== 'published' ? 'disabled' : '') + '>' + (isActive ? 'Inatumika sasa' : 'Tumia Marketplace') + '</button>' : '') + '<button class="warning-btn" type="button" data-template-toggle="' + escapeHTML(row.id) + '">' + (row.status === 'published' ? 'Ficha' : 'Chapisha') + '</button></div></div></article>';
+        '<div class="official-template-actions"><button class="secondary-btn" type="button" data-template-edit="' + escapeHTML(row.id) + '">Hariri</button><button class="secondary-btn" type="button" data-template-history="' + escapeHTML(row.id) + '">Versions</button>' + ('<button class="primary-btn" type="button" data-template-apply="' + escapeHTML(row.id) + '" ' + (row.status !== 'published' ? 'disabled' : '') + '>' + (isActive ? 'Inatumika sasa' : 'Tumia kwenye '+escapeHTML(surfaces[surface]||'eneo')) + '</button>') + '<button class="warning-btn" type="button" data-template-toggle="' + escapeHTML(row.id) + '">' + (row.status === 'published' ? 'Ficha' : 'Chapisha') + '</button></div></div></article>';
     }).join('') : '<div class="panel template-empty">Hakuna template inayolingana na kichujio hiki.</div>';
     const summary = $('templateManagerSummary');
     if (summary) summary.textContent = published + ' published · ' + hidden + ' hidden · ' + drafts + ' draft';
@@ -119,6 +127,7 @@
     $('officialTemplateModalTitle').textContent = row ? 'Hariri official template' : 'Ongeza official template';
     const meta = row ? metaOf(row) : {};
     $('officialTemplateAudience').value = meta.audience || 'customer';
+    ensureSurfaceControl(); $('officialTemplateSurface').value=meta.surface||'marketplace';
     $('officialTemplateKey').value = meta.key || '';
     $('officialTemplateTitle').value = row?.title || '';
     $('officialTemplatePreview').value = row?.preview_url || '';
@@ -127,6 +136,7 @@
     $('officialTemplateDescription').value = row?.description || '';
     $('officialTemplateReleaseNotes').value = meta.release || '';
     $('officialTemplateFeatured').checked = !!row?.is_featured;
+    ensureSurfaceControl();
     ensureVisualControls();
     const visual=row?.config?.admin_manager?.marketplace_theme||{}; const legacyPreset={catalog:'emerald',compact:'minimal',stories:'stories',minimal:'minimal',boutique:'boutique',editorial:'luxury',deals:'deals',showcase:'emerald',hero:'midnight',classic:'classic'}; const preset=visual.preset||legacyPreset[meta.key]||'classic'; $('officialTemplateThemePreset').value=preset; const p=themePresets[preset]||themePresets.classic;
     const values={officialThemePrimary:visual.primary||p.primary,officialThemeAccent:visual.accent||p.accent,officialThemePage:visual.page||p.page,officialThemeSurface:visual.surface||p.surface,officialThemeText:visual.text||p.text,officialThemeMuted:visual.muted||p.muted,officialThemeRadius:visual.radius||p.radius,officialThemeFont:visual.font||p.font,officialThemeCards:visual.cards||p.cards}; Object.entries(values).forEach(([id,v])=>{if($(id))$(id).value=v;});
@@ -179,13 +189,14 @@
     try {
       const actorId = await ensureAdmin();
       const db = database();
-      const audience = $('officialTemplateAudience').value;
+      const surface = $('officialTemplateSurface')?.value || 'marketplace';
+      const audience = surfaceAudience[surface];
       const key = $('officialTemplateKey').value.trim().toLowerCase();
       const title = $('officialTemplateTitle').value.trim();
       const reason = $('officialTemplateReason').value.trim();
       const version = Math.max(1, Number($('officialTemplateVersion').value) || 1);
       const status = $('officialTemplateStatus').value;
-      if (!allowedAudiences.includes(audience)) throw new Error('Audience si sahihi.');
+      if (!allowedAudiences.includes(audience) || !Object.hasOwn(surfaces,surface)) throw new Error('Eneo la template si sahihi.');
       if (!/^[a-z0-9-]{2,40}$/.test(key)) throw new Error('Template key itumie herufi ndogo, namba na hyphen pekee.');
       if (title.length < 2 || reason.length < 5) throw new Error('Jina na sababu ya mabadiliko havijakamilika.');
       if (!['published','hidden','draft'].includes(status)) throw new Error('Hali ya template si sahihi.');
@@ -196,9 +207,9 @@
       const history = old ? oldMeta.history.concat([snapshot(old)]).slice(-20) : [];
       const visual={preset:$('officialTemplateThemePreset').value,primary:$('officialThemePrimary').value,accent:$('officialThemeAccent').value,page:$('officialThemePage').value,surface:$('officialThemeSurface').value,text:$('officialThemeText').value,muted:$('officialThemeMuted').value,radius:$('officialThemeRadius').value,font:$('officialThemeFont').value,cards:$('officialThemeCards').value};
       for(const color of [visual.primary,visual.accent,visual.page,visual.surface,visual.text,visual.muted]) if(!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Rangi ya template si sahihi.');
-      config.admin_manager = {...(config.admin_manager || {}), audience, template_key:key, marketplace_theme:visual, release_notes:$('officialTemplateReleaseNotes').value.trim(), history};
+      config.admin_manager = {...(config.admin_manager || {}), audience, surface, template_key:key, marketplace_theme:visual, release_notes:$('officialTemplateReleaseNotes').value.trim(), history};
       const layout = {...(old?.layout || {})};
-      layout.admin_manager = {...(layout.admin_manager || {}), audience, template_key:key};
+      layout.admin_manager = {...(layout.admin_manager || {}), audience, surface, template_key:key};
       const payload = {
         asset_kind:'theme', scope:'official', owner_id:null, status, title,
         description:$('officialTemplateDescription').value.trim(),
@@ -221,7 +232,7 @@
       }
       const audited = await audit(old ? 'official_template_updated' : 'official_template_created', saved, reason, {
         title:saved.title, status:saved.status, version:saved.version, audience, template_key:key,
-        release_notes:config.admin_manager.release_notes
+        release_notes:config.admin_manager.release_notes, surface
       });
       toast(audited ? 'Official template imehifadhiwa na Audit Trail imethibitishwa.' : 'Template imehifadhiwa, lakini Audit Trail haikuthibitishwa.', audited ? 'success' : 'warning');
       closeEditor();
@@ -240,7 +251,7 @@
       const row = state.rows.find(item => item.id === id);
       if (!row) return;
       const next = row.status === 'published' ? 'hidden' : 'published';
-      if (next === 'hidden' && state.activeThemeId === row.id) throw new Error('Template hii inatumika sasa kwenye Marketplace. Washa template nyingine kwanza.');
+      if (next === 'hidden' && Object.values(state.activeDeployments).includes(row.id)) throw new Error('Template hii inatumika kwenye eneo fulani. Washa template nyingine kwanza.');
       const reason = window.prompt('Andika sababu ya ' + (next === 'hidden' ? 'kuficha' : 'kuchapisha') + ' template hii:');
       if (reason === null) return;
       if (reason.trim().length < 5) throw new Error('Sababu lazima iwe na angalau herufi 5.');
@@ -254,7 +265,25 @@
     } catch (error) { toast(error.message || 'Imeshindikana kubadilisha hali.', 'error'); }
   }
   async function applyToMarketplace(id) {
-    try { const actorId=await ensureAdmin(); const row=state.rows.find(item=>item.id===id); if(!row||row.status!=='published'||metaOf(row).audience!=='customer') throw new Error('Chagua Customer Marketplace template iliyochapishwa.'); const reason=window.prompt('Sababu ya kubadilisha muonekano wa ZUNE Marketplace:'); if(reason===null)return; if(reason.trim().length<5)throw new Error('Sababu lazima iwe na angalau herufi 5.'); const {data,error}=await database().from('zune_marketplace_theme_settings').upsert({id:1,theme_asset_id:row.id,updated_by:actorId,updated_at:now()},{onConflict:'id'}).select('id,theme_asset_id,updated_at').single(); if(error)throw error; state.activeThemeId=data.theme_asset_id; const audited=await audit('marketplace_theme_activated',row,reason.trim(),{theme_id:row.id,title:row.title,version:row.version}); toast(audited?'Template imewashwa kwenye ZUNE Marketplace.':'Template imewashwa, lakini Audit Trail haikuthibitishwa.',audited?'success':'warning'); render(); } catch(error){toast(error.message||'Imeshindikana kutumia template.','error');}
+    try {
+      const actorId=await ensureAdmin();
+      const row=state.rows.find(item=>item.id===id), surface=metaOf(row||{}).surface;
+      if(!row||row.status!=='published'||!Object.hasOwn(surfaces,surface)) throw new Error('Chagua template iliyochapishwa na eneo sahihi.');
+      const reason=window.prompt('Sababu ya kubadilisha '+surfaces[surface]+':');
+      if(reason===null)return;
+      if(reason.trim().length<5)throw new Error('Sababu lazima iwe na angalau herufi 5.');
+      const {error}=await database().from('zune_template_deployments').upsert({surface,theme_asset_id:row.id,is_active:true,updated_by:actorId,updated_at:now()},{onConflict:'surface'});
+      if(error)throw error;
+      if(surface==='marketplace'){
+        const legacy=await database().from('zune_marketplace_theme_settings').upsert({id:1,theme_asset_id:row.id,updated_by:actorId,updated_at:now()},{onConflict:'id'});
+        if(legacy.error)throw legacy.error;
+        state.activeThemeId=row.id;
+      }
+      state.activeDeployments[surface]=row.id;
+      const audited=await audit('template_deployment_activated',row,reason.trim(),{surface,theme_id:row.id,title:row.title,version:row.version});
+      toast(audited?'Template imewashwa kwenye '+surfaces[surface]+'.':'Template imewashwa, lakini Audit Trail haikuthibitishwa.',audited?'success':'warning');
+      render();
+    } catch(error){toast(error.message||'Imeshindikana kutumia template.','error');}
   }
   async function rollback(id, reversedIndex) {
     try {
