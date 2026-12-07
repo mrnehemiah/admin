@@ -128,7 +128,7 @@
     $('officialTemplateReleaseNotes').value = meta.release || '';
     $('officialTemplateFeatured').checked = !!row?.is_featured;
     ensureVisualControls();
-    const visual=row?.config?.admin_manager?.marketplace_theme||{}; const preset=visual.preset||'classic'; $('officialTemplateThemePreset').value=preset; const p=themePresets[preset]||themePresets.classic;
+    const visual=row?.config?.admin_manager?.marketplace_theme||{}; const legacyPreset={catalog:'emerald',compact:'minimal',stories:'stories',minimal:'minimal',boutique:'boutique',editorial:'luxury',deals:'deals',showcase:'emerald',hero:'midnight',classic:'classic'}; const preset=visual.preset||legacyPreset[meta.key]||'classic'; $('officialTemplateThemePreset').value=preset; const p=themePresets[preset]||themePresets.classic;
     const values={officialThemePrimary:visual.primary||p.primary,officialThemeAccent:visual.accent||p.accent,officialThemePage:visual.page||p.page,officialThemeSurface:visual.surface||p.surface,officialThemeText:visual.text||p.text,officialThemeMuted:visual.muted||p.muted,officialThemeRadius:visual.radius||p.radius,officialThemeFont:visual.font||p.font,officialThemeCards:visual.cards||p.cards}; Object.entries(values).forEach(([id,v])=>{if($(id))$(id).value=v;});
     $('officialTemplateReason').value = '';
     $('officialTemplateModal').classList.add('show');
