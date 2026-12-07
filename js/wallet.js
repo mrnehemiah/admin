@@ -130,8 +130,8 @@
   function exportJournals() {
     const header = ['Reference','Source Method','Source Reference','Memo','Entry Count','Admin Confirmed','Confirmation Note','Confirmed At','Created At'];
     const values = journalRows.map(r => [r.reference,r.source_method,r.source_reference,r.memo,r.entry_count,r.admin_confirmed,r.confirmation_note,r.confirmed_at,r.created_at]);
-    const csv = [header,...values].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g,'""') + '"').join(',')).join('\\r\\n');
-    const blob = new Blob(['\\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
+    const csv = [header,...values].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g,'""') + '"').join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = 'zune-master-treasury-journals.csv'; a.click();
     URL.revokeObjectURL(url);
@@ -273,7 +273,7 @@
         $('ztwMasterNote').textContent = 'Salio la Main Treasury Cash kutoka kwenye journal iliyosajiliwa. Fedha za clearing zinaonyeshwa tofauti; miamala isiyorekodiwa haijajumuishwa.';
         $('ztwNetInflow').textContent = fmtMoney(data.clearing_balance);
         $('ztwReserved').textContent = fmtMoney(data.refund_reserve_balance);
-        $('ztwPendingApprovals').textContent = 'Admin pekee';
+        $('ztwPendingApprovals').textContent = 'Single Admin · no dual approval';
         $('ztwAccountCount').textContent = Number(data.account_count || 0).toLocaleString();
         $('ztwTotalInflows').textContent = fmtMoney(data.total_debits);
         $('ztwTotalOutflows').textContent = fmtMoney(data.total_credits);
