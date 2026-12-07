@@ -34,6 +34,40 @@
       '</tr>').join('');
   }
 
+  function renderLegacyReconciliation() {
+    const history = $('walletTransactionsBody')?.closest('.ztw-panel');
+    if (!history) return;
+    let panel = $('ztwLegacyReconciliation');
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = 'ztwLegacyReconciliation';
+      panel.className = 'ztw-panel';
+      panel.style.cssText = 'margin:0 0 18px;padding:18px;border:1px solid #d9b66c55;border-radius:14px;background:linear-gradient(135deg,#d9b66c12,#ffffff04)';
+      history.parentNode.insertBefore(panel, history);
+    }
+    const rows = legacyRows.filter(row =>
+      String(row.transaction_type || '').toLowerCase() === 'commission' &&
+      String(row.direction || '').toLowerCase() === 'credit' &&
+      String(row.status || '').toLowerCase() === 'completed' &&
+      String(row.currency || 'TZS').toUpperCase() === 'TZS'
+    );
+    const total = rows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+    panel.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">' +
+        '<div><p class="ztw-eyebrow">LEGACY WALLET → MASTER TREASURY</p><h3 style="margin:4px 0 6px">Commission reconciliation</h3>' +
+        '<p style="margin:0;color:var(--muted);font-size:11px;line-height:1.6">Miamala ya commission ya Admin Wallet ya zamani imeunganishwa kwa ufuatiliaji. Bado haijapostiwa kama fedha kwenye Treasury.</p></div>' +
+        '<span class="badge-pill warning">Inasubiri uhakiki wa fedha</span></div>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap;margin:16px 0">' +
+        '<div style="min-width:150px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#ffffff05"><small style="display:block;color:var(--muted);font-size:10px">Completed commission records</small><strong style="display:block;font-size:20px;margin-top:5px">' + rows.length.toLocaleString() + '</strong></div>' +
+        '<div style="min-width:180px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#ffffff05"><small style="display:block;color:var(--muted);font-size:10px">Historical commission total</small><strong style="display:block;font-size:20px;margin-top:5px">' + ui().esc(fmtMoney(total)) + '</strong></div>' +
+        '<div style="min-width:150px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#ffffff05"><small style="display:block;color:var(--muted);font-size:10px">Master Treasury cash impact</small><strong style="display:block;font-size:20px;margin-top:5px">TZS 0.00</strong></div>' +
+      '</div>' +
+      '<div class="notice-box" style="margin-bottom:12px">Tahadhari: kiasi hiki ni rekodi za kihistoria tu. Hakitaongezwa kwenye Main Treasury Cash au Revenue mpaka kila muamala ulinganishwe na statement/reference ya benki au Mobile Money na kuidhinishwa na Admin Mkuu.</div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Reference</th><th>Maelezo</th><th>Kiasi</th><th>Tarehe</th><th>Hali</th></tr></thead><tbody>' +
+      (rows.length ? rows.map(row => '<tr><td>' + ui().esc(row.reference || '—') + '</td><td>' + ui().esc(row.description || '—') + '</td><td>' + ui().esc(fmtMoney(row.amount)) + '</td><td>' + ui().esc(ui().date(row.created_at)) + '</td><td><span class="badge-pill warning">Pending reconciliation</span></td></tr>').join('') : '<tr><td colspan="5" class="empty-state">Hakuna commission records zilizokamilika.</td></tr>') +
+      '</tbody></table></div>';
+  }
+
   function renderAccounts(accounts) {
     const host = $('ztwAccountGrid');
     if (!host) return;
@@ -176,6 +210,7 @@
         legacyRows = Array.isArray(legacyResult.value) ? legacyResult.value : [];
         $('ztwLegacyCount').textContent = legacyRows.length.toLocaleString();
         renderLegacy();
+        renderLegacyReconciliation();
       } else {
         legacyRows = [];
         $('ztwLegacyCount').textContent = '—';
