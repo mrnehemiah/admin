@@ -236,6 +236,8 @@
     $('ztwMasterBalance').textContent = 'Haipatikani';
     $('ztwMasterNote').textContent = message || 'Treasury dashboard haijaweza kupakiwa.';
     $('ztwBackendStatus').innerHTML = '<i data-lucide="alert-triangle"></i> Treasury haijaunganishwa';
+    $('ztwBackendStatus')?.classList.remove('ztw-status-ok');
+    $('ztwBackendStatus')?.classList.add('ztw-status-warn');
   }
 
   async function load() {
@@ -279,6 +281,16 @@
         $('ztwTotalOutflows').textContent = fmtMoney(data.total_credits);
         $('ztwBackendStatus').innerHTML = '<i data-lucide="shield-check"></i> Treasury Ledger connected';
         $('ztwBackendStatus').classList.remove('ztw-status-warn');
+        $('ztwBackendStatus').classList.add('ztw-status-ok');
+        const setRecon = (id, value) => { if ($(id)) $(id).textContent = value; };
+        setRecon('ztwLedgerStatus', 'Backend connected · ' + Number(data.account_count || 0) + ' accounts');
+        $('ztwLedgerStatus')?.classList.remove('ztw-status-warn');
+        $('ztwLedgerStatus')?.classList.add('ztw-status-ok');
+        setRecon('ztwReconLedger', 'Connected');
+        setRecon('ztwReconBank', 'Not connected');
+        setRecon('ztwReconProviders', 'Not connected');
+        setRecon('ztwReconReserved', 'Tracked in ledger');
+        setRecon('ztwReconciliationStatus', 'Partial · external feeds pending');
         renderAccounts(data.accounts || []);
         populateJournalAccounts(data.accounts || []);
         renderJournals(data.recent_journals || []);
@@ -287,6 +299,12 @@
           ? treasuryResult.reason?.message
           : treasuryResult.value?.error?.message;
         showTreasuryUnavailable(reason || 'RPC ya Treasury haijapatikana.');
+        $('ztwLedgerStatus').textContent = 'Backend haipatikani';
+        $('ztwLedgerStatus')?.classList.remove('ztw-status-ok');
+        $('ztwLedgerStatus')?.classList.add('ztw-status-warn');
+        if ($('ztwReconLedger')) $('ztwReconLedger').textContent = 'Unavailable';
+        if ($('ztwReconReserved')) $('ztwReconReserved').textContent = 'Unverified';
+        if ($('ztwReconciliationStatus')) $('ztwReconciliationStatus').textContent = 'Backend unavailable';
         $('ztwNetInflow').textContent = '—';
         $('ztwReserved').textContent = '—';
         $('ztwPendingApprovals').textContent = '—';
