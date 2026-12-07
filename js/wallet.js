@@ -4,6 +4,7 @@
   const core = () => window.ZUNE_CORE;
   const ui = () => window.ZUNE_LAYOUT;
   let legacyRows = [];
+  let journalRows = [];
 
   const clean = value => String(value ?? '—');
   const fmtMoney = value => ui()?.money ? ui().money(value) : 'TZS ' + Number(value || 0).toLocaleString('en-TZ');
@@ -104,16 +105,35 @@
   function renderJournals(rows) {
     const body = $('ztwJournalHistoryBody');
     if (!body) return;
-    if (!Array.isArray(rows) || !rows.length) {
-      body.innerHTML = '<tr><td colspan="5" class="empty-state">Hakuna journal entries zilizorekodiwa bado.</td></tr>';
+    journalRows = Array.isArray(rows) ? rows : [];
+    const query = ($('ztwJournalSearch')?.value || '').trim().toLowerCase();
+    const method = ($('ztwJournalMethodFilter')?.value || '').toLowerCase();
+    const filtered = journalRows.filter(row => {
+      const haystack = [row.reference,row.source_method,row.source_reference,row.memo].map(x => clean(x).toLowerCase()).join(' ');
+      return (!query || haystack.includes(query)) && (!method || clean(row.source_method).toLowerCase() === method);
+    });
+    const count = $('ztwJournalCount');
+    if (count) count.textContent = filtered.length.toLocaleString() + ' kati ya ' + journalRows.length.toLocaleString() + ' journal za hivi karibuni';
+    if (!filtered.length) {
+      body.innerHTML = '<tr><td colspan="5" class="empty-state">Hakuna journal zinazolingana na utafutaji.</td></tr>';
       return;
     }
-    body.innerHTML = rows.map(row => '<tr>' +
+    body.innerHTML = filtered.map(row => '<tr>' +
       '<td>' + ui().esc(row.reference || '—') + '</td>' +
       '<td>' + ui().esc(row.source_method || '—') + '</td>' +
       '<td>' + ui().esc(row.memo || '—') + '</td>' +
       '<td>' + ui().esc(row.entry_count || 0) + '</td>' +
       '<td>' + ui().esc(ui().date(row.created_at)) + '</td></tr>').join('');
+  }
+
+  function exportJournals() {
+    const header = ['Reference','Source Method','Source Reference','Memo','Entry Count','Created At'];
+    const values = journalRows.map(r => [r.reference,r.source_method,r.source_reference,r.memo,r.entry_count,r.created_at]);
+    const csv = [header,...values].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g,'""') + '"').join(',')).join('\\r\\n');
+    const blob = new Blob(['\\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'zune-master-treasury-journals.csv'; a.click();
+    URL.revokeObjectURL(url);
   }
 
   function populateJournalAccounts(accounts) {
@@ -125,7 +145,8 @@
       ui().esc(a.account_code + ' — ' + a.account_name) + '</option>').join('');
     debit.innerHTML = '<option value="">Chagua debit account</option>' + options;
     credit.innerHTML = '<option value="">Chagua credit account</option>' + options;
-    if (credit.options.length > 1) credit.selectedIndex = 2;
+    debit.selectedIndex = 0;
+    credit.selectedIndex = 0;
   }
 
   function closeJournal() {
@@ -283,6 +304,9 @@
     $('ztwSearch')?.addEventListener('input', renderLegacy);
     $('ztwStatusFilter')?.addEventListener('change', renderLegacy);
     $('ztwExportLegacy')?.addEventListener('click', exportLegacy);
+    $('ztwJournalSearch')?.addEventListener('input', () => renderJournals(journalRows));
+    $('ztwJournalMethodFilter')?.addEventListener('change', () => renderJournals(journalRows));
+    $('ztwExportJournals')?.addEventListener('click', exportJournals);
     $('ztwOpenJournal')?.addEventListener('click', () => {
       if (!$('ztwDebitAccount')?.options.length || $('ztwDebitAccount').options.length < 2) {
         window.alert('Akaunti za Treasury hazijapakiwa.');
@@ -303,5 +327,5 @@
     load();
   });
   document.addEventListener('zune:page-changed', event => { if (event.detail.page === 'wallet') load(); });
-  window.ZUNE_WALLET = {load, renderLegacy, renderAccounts, renderJournals};
+  window.ZUNE_WALLET = {load, renderLegacy, renderAccounts, renderJournals, exportJournals};
 })();
