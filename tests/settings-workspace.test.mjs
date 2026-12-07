@@ -22,6 +22,11 @@ assert.ok(source.includes('2FA') && source.includes('Imezimwa kwa sasa'), 'Curre
 assert.ok(source.includes('Admin editable') && source.includes('Inasomwa live kwenye Finance Center'), 'Commission rates must point to the live Admin Finance Center controls');
 const financeHtml = html.slice(html.indexOf('data-section="commissions"'), html.indexOf('data-section="disputes"'));
 const financeJs = fs.readFileSync('js/zune-payment-center.js', 'utf8');
-assert.ok(financeHtml.includes('zcmSellerRateInput') && financeHtml.includes('zcmDriverRateInput') && financeHtml.includes('saveCommissionRatesBtn'), 'Seller and driver commission controls must be present');
-assert.ok(financeJs.includes('zune_admin_update_commission_rates'), 'Commission controls must use the Admin-only audited Supabase RPC');
+for (const id of ['zcmRuleForm','zcmRuleScope','zcmRuleMode','zcmRuleRate','zcmRuleFixed','zcmGroupForm','zcmAssignForm','zcmRulesBody']) {
+  assert.ok(financeHtml.includes('id="' + id + '"'), 'Hybrid commission control must be present: ' + id);
+}
+const commissionManager = fs.readFileSync('js/zune-commission-management.js', 'utf8');
+assert.ok(commissionManager.includes("rpc('zune_admin_save_commission_rule'"), 'Hybrid rules must use the Admin-only audited Supabase RPC');
+assert.ok(commissionManager.includes("rpc('zune_admin_upsert_driver_commission_group'"), 'Driver group management must use the Admin-only audited Supabase RPC');
+assert.ok(financeJs.includes(".from('commission_rules')"), 'Finance Center must read live commission rules from Supabase');
 console.log('ZUNE System Settings workspace checks passed: ' + uniqueTabs.length + ' tabs, matching panels, critical controls and responsive assets.');
