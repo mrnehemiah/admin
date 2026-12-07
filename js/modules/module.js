@@ -36,14 +36,15 @@
     return escText(value);
   };
 
+  const statusOf = row => String(row.moderation_status ?? row.status ?? row.account_status ?? '').toLowerCase();
+
   function visibleRows() {
     const query = ($('searchBox')?.value || '').trim().toLowerCase();
     const status = ($('statusFilter')?.value || '').trim().toLowerCase();
     return state.rows.filter(row => {
       const matchesQuery = !query || state.meta.fields.some(field =>
         escText(row[field]).toLowerCase().includes(query));
-      const rowStatus = String(row.status ?? row.account_status ?? '').toLowerCase();
-      return matchesQuery && (!status || rowStatus === status);
+      return matchesQuery && (!status || statusOf(row) === status);
     });
   }
 
@@ -82,8 +83,8 @@
       });
     }
 
-    const active = state.rows.filter(row => ['active', 'approved', 'published', 'healthy', 'success'].includes(String(row.status ?? row.account_status ?? '').toLowerCase())).length;
-    const pending = state.rows.filter(row => String(row.status ?? '').toLowerCase() === 'pending').length;
+    const active = state.rows.filter(row => ['active', 'approved', 'published', 'healthy', 'success'].includes(statusOf(row))).length;
+    const pending = state.rows.filter(row => ['pending', 'pending_review', 'under_review'].includes(statusOf(row))).length;
     const latest = state.rows.reduce((max, row) => {
       const value = row.updated_at || row.created_at;
       return value && (!max || new Date(value) > new Date(max)) ? value : max;
@@ -150,7 +151,7 @@
       const add = $('addBtn');
       if (add) add.hidden = true;
       const statusFilter = $('statusFilter');
-      if (statusFilter && !meta.fields.includes('status') && !meta.fields.includes('account_status')) statusFilter.hidden = true;
+      if (statusFilter && !meta.fields.some(field => ['status', 'account_status', 'moderation_status'].includes(field))) statusFilter.hidden = true;
       setNotice('Data inasomwa moja kwa moja kutoka Supabase. Module hii iko read-only hadi schema na ruhusa za uandishi zikaguliwe.', 'info');
     } catch (error) {
       state.rows = [];
@@ -193,15 +194,19 @@
     document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    state.meta = window.MODULE_META || null;
-    $('refreshBtn')?.addEventListener('click', load);
-    $('searchBox')?.addEventListener('input', render);
-    $('statusFilter')?.addEventListener('change', render);
-    $('exportBtn')?.addEventListener('click', exportRows);
+  function init(meta) {
+    state.meta = meta || window.MODULE_META || null;
+    if (!state.meta) return;
+    $('refreshBtn')?.addEventListener('click', load, { once: true });
+    $('searchBox')?.addEventListener('input', render, { once: true });
+    $('statusFilter')?.addEventListener('change', render, { once: true });
+    $('exportBtn')?.addEventListener('click', exportRows, { once: true });
     const add = $('addBtn');
     if (add) add.hidden = true;
     load();
-  });
-  window.ZUNE_ADMIN_MODULE = { refresh: load };
+  }
+
+  document.addEventListener('DOMContentLoaded', () => init(window.MODULE_META));
+  window.ZuneModule = { init, refresh: load };
+  window.ZUNE_ADMIN_MODULE = { init, refresh: load };
 })();
