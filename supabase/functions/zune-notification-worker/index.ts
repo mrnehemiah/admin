@@ -69,7 +69,7 @@ Deno.serve(async(req)=>{
    if(!recipientId){
     const {error:cancelError}=await admin.from("notification_outbox").update({status:"cancelled",last_error_code:"RECIPIENT_ACCOUNT_DELETED",last_error_message:"Recipient account was permanently deleted.",updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","sending");
     if(cancelError)throw cancelError;
-    const {error:cancelLogError}=await admin.from("notification_delivery_logs").insert({outbox_id:item.id,attempt:item.attempts+1,channel:item.channel,provider:"account-deleted",status:"cancelled",error_code:"RECIPIENT_ACCOUNT_DELETED",error_message:"Recipient account was permanently deleted.",response_metadata:{worker:"zune-notification-worker"}});
+    const {error:cancelLogError}=await admin.from("notification_delivery_logs").insert({outbox_id:item.id,attempt:item.attempts+1,channel:item.channel,provider:"account-deleted",status:"skipped",error_code:"RECIPIENT_ACCOUNT_DELETED",error_message:"Recipient account was permanently deleted.",response_metadata:{worker:"zune-notification-worker"}});
     if(cancelLogError)console.error("delivery cancellation log write failed",cancelLogError.message);
     skipped++;
     continue;
@@ -145,6 +145,20 @@ Deno.serve(async(req)=>{
    }
    const {error:le}=await admin.from("notification_delivery_logs").insert({outbox_id:item.id,attempt,channel:item.channel,provider,status, error_code:errCode,error_message:errMessage,response_metadata:{worker:"zune-notification-worker"}});
    if(le)console.error("delivery log write failed",le.message);
+  }
+  const touchedCampaignIds=[...new Set((items||[]).map(x=>x.campaign_id).filter(Boolean))] as string[];
+  for(const campaignId of touchedCampaignIds){
+   const {data:campaignRows,error:campaignRowsError}=await admin.from("notification_outbox").select("status").eq("campaign_id",campaignId);
+   if(campaignRowsError)throw campaignRowsError;
+   const states=(campaignRows||[]).map(x=>String(x.status));
+   if(states.length&&!states.some(x=>x==="queued"||x==="sending")){
+    const terminalFailure=states.some(x=>x==="failed"||x==="dead_letter");
+    const {error:campaignUpdateError}=await admin.from("notification_campaigns").update({
+     status:terminalFailure?"failed":"completed",
+     completed_at:new Date().toISOString()
+    }).eq("id",campaignId).in("status",["queued","sending"]);
+    if(campaignUpdateError)throw campaignUpdateError;
+   }
   }
   const {data:remaining}=await admin.from("notification_outbox").select("campaign_id,status").not("campaign_id","is",null).in("status",["queued","sending"]);
   const campaignIds=[...new Set((remaining||[]).map(x=>x.campaign_id).filter(Boolean))];
