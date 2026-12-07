@@ -1,29 +1,202 @@
 (() => {
 'use strict';
-const $=id=>document.getElementById(id), db=()=>window.zuneSupabase;
-const DEFAULT={enabled:true,showWishlist:true,showQuickView:true,showAddToCart:true,showBuyNow:true,showShare:true,showCopyLink:true,showReport:true,showFollowStore:true,showStock:true,showBackInStock:true,showPriceAlert:true,showCompare:true,lowStockThreshold:5,animations:true,mobileCompact:true,desktopPremium:true,desktopLayout:'premium',mobileLayout:'compact',badgeMode:'smart'};
-const OPTIONS=[['enabled','Product Card imewezeshwa'],['showWishlist','Wishlist'],['showQuickView','Quick View'],['showAddToCart','Add to Cart'],['showBuyNow','Buy Now'],['showShare','Share'],['showCopyLink','Copy Link'],['showReport','Report Product'],['showFollowStore','Follow Store'],['showStock','Stock Status'],['showBackInStock','Back-in-Stock Alert'],['showPriceAlert','Price Drop Alert'],['showCompare','Compare Products'],['animations','Animations']];
-let value={...DEFAULT},ready=false,user=null;
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function status(ok,msg){const e=$('zpc-status');if(e){e.textContent=msg;e.className='zpc-status '+(ok?'ok':'bad');}$('zpc-save').disabled=!ok;ready=ok;}
-function renderToggles(){ $('zpc-toggles').innerHTML=OPTIONS.map(([k,label])=>'<label class="zpc-toggle"><span>'+label+'</span><input type="checkbox" data-zpc-key="'+k+'" '+(value[k]?'checked':'')+'></label>').join('');$('zpc-toggles').querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{value[i.dataset.zpcKey]=i.checked;preview();}));}
-function readFields(){value.lowStockThreshold=Math.max(1,Math.min(1000,Number($('zpc-threshold').value)||5));value.desktopLayout=$('zpc-desktop').value;value.mobileLayout=$('zpc-mobile').value;value.badgeMode=$('zpc-badges').value;value.mobileCompact=value.mobileLayout==='compact';value.desktopPremium=value.desktopLayout==='premium';}
-function fill(){renderToggles();$('zpc-threshold').value=value.lowStockThreshold||5;$('zpc-desktop').value=value.desktopLayout||'premium';$('zpc-mobile').value=value.mobileLayout||'compact';$('zpc-badges').value=value.badgeMode||'smart';preview();}
-function preview(){readFields();const labels=[['showQuickView','Quick View'],['showAddToCart','Add to Cart'],['showBuyNow','Buy Now'],['showShare','Share'],['showCompare','Compare'],['showPriceAlert','Price Alert'],['showFollowStore','Follow Store'],['showReport','Report']].filter(([k])=>value[k]).map(([,v])=>'<span>'+v+'</span>').join('');$('zpc-preview').innerHTML='<img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=720&auto=format&fit=crop&q=80" alt="Product preview"><div class="zpc-preview-body"><div class="zpc-preview-badges"><span>−15%</span><span>Verified Seller</span><span>Low Stock</span></div><h3>Premium Product Preview</h3><strong>TSh 85,000</strong><div class="zpc-preview-actions">'+labels+'</div></div>';const p=$('zpc-preview');p.dataset.layout=value.desktopLayout; p.style.boxShadow=value.animations?'0 12px 25px #145a3722':'none';}
-async function load(){status(false,'Inathibitisha Admin...');try{if(!db())throw new Error('Supabase haijaunganishwa.');const {data:{user:u},error:authError}=await db().auth.getUser();if(authError||!u)throw new Error('Ingia kwa akaunti ya Admin kwanza.');user=u;const {data:profile,error:profileError}=await db().from('profiles').select('role').eq('id',u.id).maybeSingle();if(profileError)throw profileError;if(profile?.role!=='admin'&&u.app_metadata?.role!=='admin')throw new Error('Akaunti hii haina role ya Admin.');const {data,error}=await db().from('zune_product_card_config').select('config').eq('id',true).maybeSingle();if(error)throw error;value={...DEFAULT,...(data?.config||{})};fill();await Promise.all([audit(),reports()]);status(true,'Admin amethibitishwa · Supabase LIVE');}catch(e){status(false,'Mipangilio imefungwa');$('zpc-error').hidden=false;$('zpc-error').textContent=e.message||String(e);}}
-async function save(){if(!ready)return;readFields();const reason=$('zpc-reason').value.trim();if(reason.length<5){$('zpc-error').hidden=false;$('zpc-error').textContent='Andika sababu yenye angalau herufi 5.';return;}const b=$('zpc-save');b.disabled=true;b.textContent='Inahifadhi...';try{const {error}=await db().from('zune_product_card_config').upsert({id:true,config:value,change_reason:reason,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'id'});if(error)throw error;await db().from('admin_activity_logs').insert({action:'product_card_settings_updated',entity:'zune_product_card_config',details:{reason,config:value}}).then(({error:e})=>{if(e)console.warn('Audit log via admin_activity_logs:',e.message)});$('zpc-reason').value='';$('zpc-error').hidden=true;window.zuneToast?.('Product Card settings zimehifadhiwa.');await audit();}catch(e){$('zpc-error').hidden=false;$('zpc-error').textContent=e.message||String(e);}finally{b.textContent='Hifadhi Mipangilio';b.disabled=!ready;}}
-async function reports(){
- const body=$('zpc-reports-body');
- try{
-  const {data,error}=await db().from('zune_product_reports').select('id,product_id,reporter_id,reason,status,created_at').order('created_at',{ascending:false}).limit(100);
-  if(error)throw error;
-  const ids=[...new Set((data||[]).map(x=>x.product_id).filter(Boolean))];
-  let names=new Map();
-  if(ids.length){const p=await db().from('products').select('id,title').in('id',ids);if(p.error)throw p.error;(p.data||[]).forEach(x=>names.set(x.id,x.title));}
-  body.innerHTML=(data||[]).length?data.map(x=>'<tr><td>'+esc(new Date(x.created_at).toLocaleString())+'</td><td>'+esc(names.get(x.product_id)||x.product_id)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(x.status)+'</td><td><select data-zpc-report-status="'+esc(x.id)+'"><option value="pending" '+(x.status==='pending'?'selected':'')+'>Pending</option><option value="reviewing" '+(x.status==='reviewing'?'selected':'')+'>Reviewing</option><option value="resolved" '+(x.status==='resolved'?'selected':'')+'>Resolved</option><option value="dismissed" '+(x.status==='dismissed'?'selected':'')+'>Dismissed</option></select></td></tr>').join(''):'<tr><td colspan="5">Hakuna ripoti mpya.</td></tr>';
-  body.querySelectorAll('[data-zpc-report-status]').forEach(sel=>sel.addEventListener('change',async()=>{const {error}=await db().from('zune_product_reports').update({status:sel.value}).eq('id',sel.dataset.zpcReportStatus);if(error){$('zpc-error').hidden=false;$('zpc-error').textContent=error.message;return;}window.zuneToast?.('Hali ya ripoti imesasishwa.');}));
- }catch(e){body.innerHTML='<tr><td colspan="5">Ripoti zitapatikana baada ya migration kutekelezwa.</td></tr>';console.warn('Product reports:',e);}
+const $ = id => document.getElementById(id);
+const db = () => window.zuneSupabase;
+const DEFAULT = {
+ enabled:true, showProductImage:true, showProductName:true, showPrice:true,
+ showDiscount:true, showRating:true, showWishlist:true, showQuickView:true,
+ showAddToCart:true, showBuyNow:true, showShare:true, showCopyLink:true,
+ showReport:true, showCompare:true, showPriceAlert:true, showBackInStock:true,
+ showSeller:true, showVerifiedBadge:true, showStock:true, showFollowStore:true,
+ showTanzaniaEdge:true, animations:true, lowStockThreshold:5,
+ desktopLayout:'premium', mobileLayout:'compact', badgeMode:'smart',
+ imageRatio:'square', titleLines:2, cardRadius:'rounded', density:'balanced'
+};
+const CARD_OPTIONS = [
+ ['enabled','Washa Product Card'],['showProductImage','Picha ya bidhaa'],
+ ['showProductName','Jina la bidhaa'],['showPrice','Bei'],['showDiscount','Discount badge'],
+ ['showRating','Product rating'],['showWishlist','Wishlist'],['showQuickView','Quick View'],
+ ['showAddToCart','Add to Cart'],['showBuyNow','Buy Now'],['showShare','Share'],
+ ['showCopyLink','Copy Link'],['showReport','Report Product'],['showCompare','Compare Products'],
+ ['showPriceAlert','Price Drop Alert'],['showBackInStock','Back-in-Stock Alert']
+];
+const BADGE_OPTIONS = [
+ ['showSeller','Taarifa za seller'],['showVerifiedBadge','Verified badge'],
+ ['showStock','Stock status'],['showFollowStore','Follow Store'],
+ ['showTanzaniaEdge','Tanzania animated edge'],['animations','Animations']
+];
+let value = {...DEFAULT}, original = {...DEFAULT}, admin = null, ready = false;
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function showError(message) {
+ const el = $('zpc-error'); el.hidden = !message; el.textContent = message || '';
 }
-async function audit(){const body=$('zpc-audit-body');try{const {data,error}=await db().from('zune_product_card_config_audit').select('created_at,changed_by,reason,changed_keys').order('created_at',{ascending:false}).limit(30);if(error)throw error;body.innerHTML=(data||[]).length?data.map(x=>'<tr><td>'+esc(new Date(x.created_at).toLocaleString())+'</td><td>'+esc(x.changed_by||'Admin')+'</td><td>'+esc(x.reason||'—')+'</td><td>'+esc((x.changed_keys||[]).join(', ')||'Settings updated')+'</td></tr>').join(''):'<tr><td colspan="4">Hakuna mabadiliko yaliyorekodiwa bado.</td></tr>';}catch(e){body.innerHTML='<tr><td colspan="4">Audit log itapatikana baada ya migration kutekelezwa.</td></tr>';}}
-document.addEventListener('DOMContentLoaded',()=>{$('zpc-save').addEventListener('click',save);$('zpc-refresh').addEventListener('click',load);$('zpc-reports-refresh').addEventListener('click',reports);$('zpc-reset').addEventListener('click',()=>{value={...DEFAULT};fill();});['zpc-threshold','zpc-desktop','zpc-mobile','zpc-badges'].forEach(id=>$(id).addEventListener('change',preview));load();$('zpc-logout').addEventListener('click',async()=>{await db()?.auth.signOut();location.href='./index.html';});});
+function setStatus(ok, message) {
+ const el = $('zpc-status'); el.textContent = message;
+ el.className = 'zpc-status ' + (ok ? 'ok' : 'bad');
+ ready = ok; $('zpc-save').disabled = !ok;
+}
+function renderGroup(target, options) {
+ $(target).innerHTML = options.map(([key,label]) =>
+  '<label class="zpc-toggle"><span>'+esc(label)+'</span><input type="checkbox" data-zpc-key="'+key+'" '+(value[key] ? 'checked' : '')+'></label>'
+ ).join('');
+}
+function readFields() {
+ value.lowStockThreshold = Math.max(1, Math.min(1000, Number($('zpc-threshold').value) || 5));
+ value.desktopLayout = $('zpc-desktop').value;
+ value.mobileLayout = $('zpc-mobile').value;
+ value.badgeMode = $('zpc-badges').value;
+ value.imageRatio = $('zpc-image-ratio').value;
+ value.titleLines = Number($('zpc-title-lines').value);
+ value.cardRadius = $('zpc-radius').value;
+ value.density = $('zpc-density').value;
+}
+function renderForm() {
+ renderGroup('zpc-toggles', CARD_OPTIONS);
+ renderGroup('zpc-badge-toggles', BADGE_OPTIONS);
+ $('zpc-threshold').value = value.lowStockThreshold;
+ $('zpc-desktop').value = value.desktopLayout;
+ $('zpc-mobile').value = value.mobileLayout;
+ $('zpc-badges').value = value.badgeMode;
+ $('zpc-image-ratio').value = value.imageRatio;
+ $('zpc-title-lines').value = String(value.titleLines);
+ $('zpc-radius').value = value.cardRadius;
+ $('zpc-density').value = value.density;
+ preview();
+}
+function preview() {
+ readFields();
+ const badge = (key, text, cls) => value[key] ? '<span class="zpc-product-badge '+cls+'">'+text+'</span>' : '';
+ const actions = [
+  ['showQuickView','Quick View'],['showWishlist','♡ Wishlist'],
+  ['showAddToCart','Add to Cart'],['showBuyNow','Buy Now'],
+  ['showShare','Share'],['showCompare','Compare']
+ ].filter(([key]) => value[key]).map(([,label]) => '<span>'+label+'</span>').join('');
+ const p = $('zpc-preview');
+ p.className = 'zpc-preview radius-'+value.cardRadius+' density-'+value.density;
+ p.dataset.layout = value.desktopLayout;
+ p.innerHTML = '<div class="zpc-image-wrap ratio-'+value.imageRatio+(value.showTanzaniaEdge?' tanzania-edge':'')+'">'+
+  (value.showProductImage ? '<img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=720&auto=format&fit=crop&q=80" alt="Mfano wa bidhaa">' : '<div class="zpc-image-placeholder">ZUNE</div>')+
+  '<div class="zpc-badges">'+badge('showDiscount','−15%','discount')+badge('showVerifiedBadge','✓ Verified','verified')+badge('showStock','Stock: '+(value.lowStockThreshold)+'','stock')+'</div>'+
+  (value.showWishlist ? '<span class="zpc-heart">♡</span>' : '')+'</div>'+
+  '<div class="zpc-preview-body">'+
+  (value.showSeller ? '<div class="zpc-seller-line"><span class="zpc-avatar">BS</span><span>Big Shop '+(value.showVerifiedBadge?'<b>✓</b>':'')+'</span></div>' : '')+
+  (value.showProductName ? '<h3 style="-webkit-line-clamp:'+value.titleLines+'">Premium Smart Watch Series 8</h3>' : '')+
+  (value.showRating ? '<div class="zpc-rating">★★★★★ <small>(24 reviews)</small></div>' : '')+
+  (value.showPrice ? '<div class="zpc-price">'+(value.showDiscount?'<del>TSh 100,000</del>':'')+'<strong>TSh 85,000</strong></div>' : '')+
+  (value.showStock ? '<p class="zpc-stock">● In stock · Few left</p>' : '')+
+  '<div class="zpc-preview-actions">'+actions+'</div>'+
+  (value.showFollowStore ? '<div class="zpc-follow">+ Follow Store</div>' : '')+
+  (value.showReport || value.showCopyLink || value.showPriceAlert || value.showBackInStock ? '<div class="zpc-secondary-actions">'+[value.showReport?'Report':null,value.showCopyLink?'Copy link':null,value.showPriceAlert?'Price alert':null,value.showBackInStock?'Back in stock':null].filter(Boolean).join(' · ')+'</div>' : '')+
+  '</div>';
+ p.style.boxShadow = value.animations ? '0 15px 35px rgba(0,0,0,.14)' : 'none';
+}
+function setMetric(id, valueText) { $(id).textContent = valueText; }
+async function loadConfig() {
+ const {data,error} = await db().from('zune_product_card_config').select('config,updated_at').eq('id',true).maybeSingle();
+ if (error) throw error;
+ value = {...DEFAULT,...(data?.config || {})}; original = {...value}; renderForm();
+ setMetric('zpc-last-update', data?.updated_at ? new Date(data.updated_at).toLocaleDateString() : 'Bado');
+}
+async function loadReports() {
+ const body = $('zpc-reports-body');
+ const {data,error,count} = await db().from('zune_product_reports')
+  .select('id,product_id,reporter_id,reason,status,created_at',{count:'exact'})
+  .order('created_at',{ascending:false}).limit(100);
+ if (error) throw error;
+ setMetric('zpc-report-count', String(count ?? data.length));
+ setMetric('zpc-pending-count', String(data.filter(x=>x.status==='pending').length));
+ const ids = [...new Set(data.map(x=>x.product_id).filter(Boolean))];
+ const names = new Map();
+ if (ids.length) {
+  const result = await db().from('products').select('id,title').in('id',ids);
+  if (result.error) throw result.error;
+  result.data.forEach(x=>names.set(x.id,x.title));
+ }
+ body.innerHTML = data.length ? data.map(x =>
+  '<tr><td>'+esc(new Date(x.created_at).toLocaleString())+'</td><td>'+esc(names.get(x.product_id)||x.product_id)+'</td>'+
+  '<td>'+esc(x.reason)+'</td><td><span class="zpc-state state-'+esc(x.status)+'">'+esc(x.status)+'</span></td>'+
+  '<td><select data-report-id="'+esc(x.id)+'" aria-label="Badili hali ya ripoti">'+
+  ['pending','reviewing','resolved','dismissed'].map(s=>'<option value="'+s+'" '+(x.status===s?'selected':'')+'>'+s+'</option>').join('')+
+  '</select></td></tr>'
+ ).join('') : '<tr><td colspan="5" class="zpc-empty">Hakuna ripoti za bidhaa.</td></tr>';
+}
+async function loadAudit() {
+ const body = $('zpc-audit-body');
+ const {data,error} = await db().from('zune_product_card_config_audit')
+  .select('created_at,changed_by,reason,changed_keys').order('created_at',{ascending:false}).limit(30);
+ if (error) throw error;
+ body.innerHTML = data.length ? data.map(x =>
+  '<tr><td>'+esc(new Date(x.created_at).toLocaleString())+'</td><td>'+esc(x.changed_by||'—')+'</td>'+
+  '<td>'+esc(x.reason||'—')+'</td><td>'+esc((x.changed_keys||[]).join(', ')||'Hakuna tofauti')+'</td></tr>'
+ ).join('') : '<tr><td colspan="4" class="zpc-empty">Hakuna mabadiliko yaliyorekodiwa.</td></tr>';
+}
+async function loadEvents() {
+ const since = new Date(Date.now()-7*86400000).toISOString();
+ const {count,error} = await db().from('zune_product_card_events')
+  .select('id',{count:'exact',head:true}).gte('created_at',since);
+ if (error) throw error;
+ setMetric('zpc-event-count', String(count ?? 0));
+}
+async function load() {
+ showError(''); setStatus(false,'Inathibitisha Admin...');
+ try {
+  if (!db()) throw new Error('Supabase haijaunganishwa. Hakikisha config.js na supabase.js zimepakiwa.');
+  const {data:{user},error:userError} = await db().auth.getUser();
+  if (userError || !user) throw new Error('Session haipo. Ingia tena kwa akaunti ya Admin Mkuu.');
+  admin = user;
+  const {data:isAdmin,error:roleError} = await db().rpc('zune_is_admin');
+  if (roleError) throw new Error('Imeshindikana kuthibitisha ruhusa ya Admin: '+roleError.message);
+  if (isAdmin !== true) throw new Error('Akaunti hii haina ruhusa ya Admin Mkuu au session imeisha.');
+  await loadConfig();
+  const results = await Promise.allSettled([loadReports(),loadAudit(),loadEvents()]);
+  const failed = results.filter(x=>x.status==='rejected');
+  if (failed.length) console.warn('Product Card secondary panels:',failed.map(x=>x.reason));
+  setStatus(true, failed.length ? 'Settings LIVE · baadhi ya ripoti hazijapakiwa' : 'Admin amethibitishwa · Supabase LIVE');
+  if (failed.length) showError('Mipangilio imeunganishwa. Kuna paneli isiyopatikana; angalia ruhusa za Reports / Audit / Events.');
+ } catch (error) {
+  setStatus(false,'Muunganisho umesimama'); showError(error.message || String(error));
+ }
+}
+async function save() {
+ if (!ready) return;
+ readFields();
+ const reason = $('zpc-reason').value.trim();
+ if (reason.length < 5) { showError('Andika sababu yenye angalau herufi 5.'); return; }
+ const button = $('zpc-save'); button.disabled = true; button.textContent = 'Inahifadhi...';
+ try {
+  const {data,error} = await db().rpc('zune_admin_save_product_card_config',{p_config:value,p_reason:reason});
+  if (error) throw error;
+  if (!data?.success) throw new Error('Supabase haikuthibitisha uhifadhi wa settings.');
+  original = {...value}; $('zpc-reason').value = ''; showError('');
+  window.zuneToast?.('Product Card settings zimehifadhiwa na audit log imerekodiwa.');
+  await Promise.all([loadAudit(),loadConfig()]);
+ } catch (error) { showError(error.message || String(error)); }
+ finally { button.textContent = 'Hifadhi Mipangilio'; button.disabled = !ready; }
+}
+async function updateReport(select) {
+ const previous = select.dataset.previous || select.querySelector('option[selected]')?.value || 'pending';
+ select.disabled = true;
+ try {
+  const {error} = await db().from('zune_product_reports').update({status:select.value}).eq('id',select.dataset.reportId);
+  if (error) throw error;
+  select.dataset.previous = select.value;
+  window.zuneToast?.('Hali ya ripoti imesasishwa.');
+  await loadReports();
+ } catch (error) { select.value = previous; showError('Ripoti haikubadilishwa: '+error.message); }
+ finally { select.disabled = false; }
+}
+document.addEventListener('DOMContentLoaded', () => {
+ $('zpc-save').addEventListener('click',save);
+ $('zpc-refresh').addEventListener('click',load);
+ $('zpc-reports-refresh').addEventListener('click',()=>loadReports().catch(e=>showError(e.message)));
+ $('zpc-reset').addEventListener('click',()=>{value={...DEFAULT};renderForm();showError('Default zimewekwa kwenye preview tu. Hifadhi ili kuzitumia Marketplace.');});
+ document.addEventListener('change',event=>{
+  if (event.target.matches('[data-zpc-key]')) { value[event.target.dataset.zpcKey]=event.target.checked; preview(); }
+  if (event.target.matches('[data-report-id]')) updateReport(event.target);
+ });
+ ['zpc-threshold','zpc-desktop','zpc-mobile','zpc-badges','zpc-image-ratio','zpc-title-lines','zpc-radius','zpc-density']
+  .forEach(id=>$(id).addEventListener('change',preview));
+ $('zpc-logout').addEventListener('click',async()=>{await db()?.auth.signOut();location.href='./index.html';});
+ load();
+});
 })();
