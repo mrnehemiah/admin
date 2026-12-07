@@ -108,3 +108,11 @@
 #walletPage .ztw-confirm-check input{width:17px!important;height:17px;margin:1px 0 0;accent-color:#16845c;flex:none}
 #walletPage .ztw-confirm-check span{font-size:12px;font-weight:650}
 #walletPage #ztwJournalHistoryBody td small{display:block;max-width:280px;margin-top:5px;white-space:normal;color:#64776e;line-height:1.45}
+
+/* Wallet readability and live reconciliation states */
+#walletPage .ztw-panel-heading h3,#walletPage .ztw-section-head h3,#walletPage .ztw-panel h3{color:#173c32!important;opacity:1!important}
+#walletPage .ztw-panel-heading .ztw-eyebrow,#walletPage .ztw-section-head .ztw-eyebrow{color:#16845c!important;opacity:1!important}
+#walletPage .ztw-panel-heading p:not(.ztw-eyebrow){color:#63746c!important}
+#walletPage .ztw-check-list span{color:#34483e!important}
+#walletPage .ztw-check-list b{color:#876321!important}
+#walletPage .ztw-status.ztw-status-ok{color:#176343;background:#eaf7ef;border:1px solid #bfe2cb}
