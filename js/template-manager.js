@@ -190,7 +190,7 @@
       const actorId = await ensureAdmin();
       const db = database();
       const surface = $('officialTemplateSurface')?.value || 'marketplace';
-      const audience = surfaceAudience[surface];
+      const audience = surfaceAudience(surface);
       const key = $('officialTemplateKey').value.trim().toLowerCase();
       const title = $('officialTemplateTitle').value.trim();
       const reason = $('officialTemplateReason').value.trim();
