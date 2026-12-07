@@ -98,7 +98,7 @@
   <link rel="stylesheet" href="css/supabase-management.css">
   <link rel="stylesheet" href="css/driver-payments-admin.css?v=1">
   <link rel="stylesheet" href="css/zune-finance-menu.css?v=2">
-  <link rel="stylesheet" href="css/zune-finance-sidebar.css?v=20261206-seller-payouts-1">
+  <link rel="stylesheet" href="css/zune-finance-sidebar.css?v=20261206-seller-payouts-1">\n  <link rel="stylesheet" href="css/zune-admin-wallet.css?v=1">
   <link rel="stylesheet" href="css/zune-commissions.css?v=20261206-automatic-1">
   <link rel="stylesheet" href="css/inventory-admin.css?v=20261206-enterprise-1">
   <link rel="stylesheet" href="css/monthly-audit.css?v=20261206-1">
@@ -551,7 +551,83 @@
 </div><div class="zdp-actions"><button class="secondary-btn" id="zdpCancel" type="button">Ghairi</button><button class="primary-btn" id="zdpSave" type="submit">Hifadhi malipo</button></div></form></div></div>
 <div class="notice-box">Taarifa za order payments na seller allocations zinaendelea kusomwa kama zilivyo. Driver payouts zina mfumo tofauti wenye uthibitisho wa Admin na audit trail.</div></section>
 
-      <section class="page-section" id="walletPage" data-section="wallet"><div class="section-intro"><div><h2>Wallet & Transactions</h2><p>Salio, miamala, withdrawals na ledger.</p></div></div><div class="metrics-grid compact-metrics"><article class="metric-card"><span>Admin Wallet — Net Balance</span><strong id="walletTotalBalance">TZS —</strong></article><article class="metric-card"><span>Withdrawals pending</span><strong id="pendingWithdrawals">—</strong></article><article class="metric-card"><span>Transactions</span><strong id="walletTransactionCount">—</strong></article></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Mtumiaji</th><th>Aina</th><th>Kiasi</th><th>Status</th><th>Tarehe</th></tr></thead><tbody id="walletTransactionsBody"><tr><td colspan="6" class="empty-state">Inasubiri wallet transactions...</td></tr></tbody></table></div></div></section>
+      <section class="page-section" id="walletPage" data-section="wallet">
+  <div class="section-intro ztw-intro">
+    <div><p class="ztw-eyebrow">ZUNE TREASURY CONTROL</p><h2>Master Wallet</h2><p>Udhibiti wa fedha za ZUNE, akaunti za kampuni, approvals, ledger na reconciliation.</p></div>
+    <div class="ztw-intro-actions"><span class="ztw-status ztw-status-warn"><i data-lucide="shield-alert"></i> Treasury backend setup required</span><button class="secondary-btn" id="ztwRefresh" type="button"><i data-lucide="refresh-cw"></i> Refresh</button></div>
+  </div>
+
+  <div class="ztw-hero">
+    <div class="ztw-hero-main">
+      <div class="ztw-hero-label"><span class="ztw-brand-mark">Z</span><span>ZUNE MASTER TREASURY</span><span class="ztw-live-pill">ADMIN ONLY</span></div>
+      <p class="ztw-muted-light">Master Treasury Available Balance</p>
+      <strong id="ztwMasterBalance">Haijaunganishwa</strong>
+      <small id="ztwMasterNote">Salio halitaonyeshwa mpaka Treasury Ledger mpya ithibitishwe. Marketing Wallet si salio la kampuni.</small>
+      <div class="ztw-hero-meta"><span><i data-lucide="lock"></i> Protected ledger</span><span><i data-lucide="book-open-check"></i> Double-entry design</span></div>
+    </div>
+    <div class="ztw-hero-side">
+      <div><span>Net inflow</span><strong id="ztwNetInflow">—</strong></div>
+      <div><span>Reserved funds</span><strong id="ztwReserved">—</strong></div>
+      <div><span>Pending approvals</span><strong id="ztwPendingApprovals">—</strong></div>
+    </div>
+  </div>
+
+  <div class="ztw-metrics">
+    <article class="ztw-metric"><span><i data-lucide="landmark"></i> Treasury accounts</span><strong id="ztwAccountCount">—</strong><small>Akaunti za kampuni</small></article>
+    <article class="ztw-metric"><span><i data-lucide="arrow-down-left"></i> Total inflows</span><strong id="ztwTotalInflows">—</strong><small>Fedha zilizoingia</small></article>
+    <article class="ztw-metric"><span><i data-lucide="arrow-up-right"></i> Total outflows</span><strong id="ztwTotalOutflows">—</strong><small>Fedha zilizotoka</small></article>
+    <article class="ztw-metric"><span><i data-lucide="receipt-text"></i> Historical records</span><strong id="ztwLegacyCount">—</strong><small>Rekodi za wallet ya zamani</small></article>
+  </div>
+
+  <div class="ztw-section-head"><div><p class="ztw-eyebrow">ACCOUNT STRUCTURE</p><h3>Treasury Accounts</h3><p>Akaunti tofauti kwa mapato, matumizi, akiba na settlement.</p></div><span class="ztw-status ztw-status-warn">Awaiting ledger setup</span></div>
+  <div class="ztw-account-grid">
+    <article class="ztw-account-card ztw-account-main"><span class="ztw-account-icon"><i data-lucide="landmark"></i></span><div><strong>Main Treasury</strong><small>Fedha kuu za ZUNE</small></div><b>Haijaunganishwa</b></article>
+    <article class="ztw-account-card"><span class="ztw-account-icon"><i data-lucide="trending-up"></i></span><div><strong>Revenue</strong><small>Mapato ya ZUNE</small></div><b>Haijaunganishwa</b></article>
+    <article class="ztw-account-card"><span class="ztw-account-icon"><i data-lucide="percent"></i></span><div><strong>Commission</strong><small>Mapato ya commission</small></div><b>Haijaunganishwa</b></article>
+    <article class="ztw-account-card"><span class="ztw-account-icon"><i data-lucide="truck"></i></span><div><strong>Delivery Revenue</strong><small>Sehemu ya ZUNE kwenye delivery</small></div><b>Haijaunganishwa</b></article>
+    <article class="ztw-account-card"><span class="ztw-account-icon"><i data-lucide="briefcase-business"></i></span><div><strong>Operations</strong><small>Matumizi ya uendeshaji</small></div><b>Haijaunganishwa</b></article>
+    <article class="ztw-account-card"><span class="ztw-account-icon"><i data-lucide="shield-check"></i></span><div><strong>Refund Reserve</strong><small>Fedha zilizotengwa kwa refunds</small></div><b>Haijaunganishwa</b></article>
+    <article class="ztw-account-card"><span class="ztw-account-icon"><i data-lucide="clock-3"></i></span><div><strong>Settlement</strong><small>Fedha zinazosubiri kugawiwa</small></div><b>Haijaunganishwa</b></article>
+  </div>
+
+  <div class="ztw-control-grid">
+    <article class="ztw-panel">
+      <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">CONTROL CENTER</p><h3>Financial Actions</h3><p>Vitendo vitafunguliwa baada ya backend ya Treasury na approvals kukamilika.</p></div><i data-lucide="sliders-horizontal"></i></div>
+      <div class="ztw-action-grid">
+        <button type="button" disabled title="Treasury backend haijaunganishwa"><i data-lucide="plus-circle"></i><span>Receive funds</span><small>Deposit</small></button>
+        <button type="button" disabled title="Treasury backend haijaunganishwa"><i data-lucide="arrow-up-circle"></i><span>Withdraw</span><small>Payout</small></button>
+        <button type="button" disabled title="Treasury backend haijaunganishwa"><i data-lucide="arrow-left-right"></i><span>Transfer</span><small>Internal</small></button>
+        <button type="button" disabled title="Treasury backend haijaunganishwa"><i data-lucide="file-check-2"></i><span>Reconcile</span><small>Verify</small></button>
+      </div>
+      <div class="ztw-inline-note"><i data-lucide="info"></i><span>Hakuna kitendo cha kifedha kinachoweza kutekelezwa kutoka ukurasa huu kwa sasa. Tunazuia vitufe visifanye miamala isiyoungwa mkono na ledger salama.</span></div>
+    </article>
+    <article class="ztw-panel">
+      <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">HYBRID AUTHORIZATION</p><h3>Approval Thresholds</h3><p>Viwango ulivyothibitisha kwa Admin Wallet.</p></div><i data-lucide="shield-check"></i></div>
+      <div class="ztw-threshold-row"><span>Hadi TZS 100,000</span><strong>Admin Mkuu</strong></div>
+      <div class="ztw-threshold-row"><span>TZS 100,001 – 1,000,000</span><strong>Uthibitisho wa ziada</strong></div>
+      <div class="ztw-threshold-row"><span>Zaidi ya TZS 1,000,000</span><strong>Waidhinishaji wawili</strong></div>
+      <div class="ztw-inline-note ztw-inline-warn"><i data-lucide="alert-triangle"></i><span>Database kwa sasa ina Admin Mkuu mmoja tu. Two-step approval itahitaji kuanzisha na kuthibitisha Finance Approver wa pili kabla ya kutoa fedha.</span></div>
+    </article>
+  </div>
+
+  <div class="ztw-control-grid">
+    <article class="ztw-panel">
+      <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">TREASURY RECONCILIATION</p><h3>Reconciliation Health</h3><p>Ulinganisho wa ledger, benki na payment providers.</p></div><span class="ztw-status ztw-status-warn">Not configured</span></div>
+      <div class="ztw-check-list"><div><i data-lucide="database"></i><span>Internal Treasury Ledger</span><b>Pending</b></div><div><i data-lucide="building-2"></i><span>Bank balances</span><b>Pending</b></div><div><i data-lucide="credit-card"></i><span>Payment provider balances</span><b>Pending</b></div><div><i data-lucide="wallet"></i><span>Reserved & settlement funds</span><b>Pending</b></div></div>
+    </article>
+    <article class="ztw-panel">
+      <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">SECURITY & GOVERNANCE</p><h3>Wallet Safeguards</h3><p>Kanuni za usalama wa fedha.</p></div><i data-lucide="lock-keyhole"></i></div>
+      <div class="ztw-check-list"><div><i data-lucide="book-lock"></i><span>Append-only financial journal</span><b>Required</b></div><div><i data-lucide="users"></i><span>Maker–Checker approval</span><b>Required</b></div><div><i data-lucide="fingerprint"></i><span>Step-up authentication</span><b>Required</b></div><div><i data-lucide="clipboard-list"></i><span>Immutable audit trail</span><b>Required</b></div></div>
+    </article>
+  </div>
+
+  <div class="ztw-section-head"><div><p class="ztw-eyebrow">LEGACY HISTORY</p><h3>Existing Admin Wallet Transactions</h3><p>Historia ya jedwali la zamani itaendelea kuonekana bila kuichukulia kama Treasury Ledger mpya.</p></div><button class="secondary-btn" id="ztwExportLegacy" type="button"><i data-lucide="download"></i> Export CSV</button></div>
+  <div class="ztw-panel ztw-history-panel">
+    <div class="ztw-filterbar"><input id="ztwSearch" type="search" placeholder="Tafuta reference, aina au maelezo..." aria-label="Tafuta miamala"><select id="ztwStatusFilter" aria-label="Chuja kwa status"><option value="">Status zote</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="failed">Failed</option></select><span id="ztwHistoryCount">Inapakia historia...</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Aina</th><th>Direction</th><th>Kiasi</th><th>Status</th><th>Payment Ref</th><th>Tarehe</th></tr></thead><tbody id="walletTransactionsBody"><tr><td colspan="7" class="empty-state">Inapakia rekodi za zamani...</td></tr></tbody></table></div>
+  </div>
+  <div class="ztw-marketing-separation"><i data-lucide="info"></i><div><strong>Marketing Wallet ni tofauti na Master Treasury</strong><p id="ztwMarketingBalance">Salio la coupon/marketing fund litaonyeshwa hapa kama taarifa tofauti; halitachanganywa na fedha za kampuni.</p></div></div>
+</section>
 
       <section class="page-section" id="commissionsPage" data-section="commissions">
         <div class="section-intro"><div><h2>Seller & Driver Commissions</h2><p>Commission huhesabiwa moja kwa moja baada ya malipo ya oda kuthibitishwa. Seller allocations na order payment records hazibadilishwi hapa.</p></div><button class="secondary-btn" type="button" id="refreshCommissionsBtn">↻ Refresh</button></div>
