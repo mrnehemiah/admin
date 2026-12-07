@@ -306,11 +306,14 @@
         setText('ztwFinanceDebits', fmtMoney(finance.total_debits));
         setText('ztwFinanceCredits', fmtMoney(finance.total_credits));
         setText('ztwFinanceLegacyGap', Number(finance.unmirrored_treasury_journals || 0).toLocaleString());
-        setText('ztwFinanceBalanceStatus', finance.balanced ? 'Balanced' : 'Imbalance detected');
+        const hasFinanceJournals = Number(finance.journal_count || 0) > 0;
+        setText('ztwFinanceBalanceStatus', !hasFinanceJournals ? 'No entries yet' : (finance.balanced ? 'Balanced' : 'Imbalance detected'));
         const status = $('ztwFinanceBridgeStatus');
         if (status) {
-          status.textContent = finance.balanced ? 'Finance Ledger connected · double-entry balanced' : 'Finance Ledger requires reconciliation';
-          status.classList.toggle('ztw-status-warn', !finance.balanced);
+          status.textContent = !hasFinanceJournals
+            ? 'Finance Ledger connected · no journal entries yet'
+            : (finance.balanced ? 'Finance Ledger connected · double-entry balanced' : 'Finance Ledger requires reconciliation');
+          status.classList.toggle('ztw-status-warn', hasFinanceJournals && !finance.balanced);
         }
       } else {
         const reason = financeLedgerResult.status === 'rejected' ? financeLedgerResult.reason?.message : financeLedgerResult.value?.error?.message;
