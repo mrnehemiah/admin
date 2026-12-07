@@ -106,7 +106,7 @@
   <link rel="stylesheet" href="css/monthly-audit.css?v=20261206-1">
 
   <link rel="stylesheet" href="css/zune-settings-workspace.css?v=1">
-<link rel="stylesheet" href="css/template-manager.css?v=20261207-visual-preview-1">
+<link rel="stylesheet" href="css/template-manager.css?v=20261207-universal-1">
 </head>
 <body>
 <div class="app-shell">
@@ -1145,12 +1145,12 @@
 </section>
 
       <section class="page-section" id="templateManagerPage" data-section="template-manager">
-        <div class="section-intro"><div><h2>Official Template Manager</h2><p>Chagua design ya kisasa, ibadilishe na uiwashe moja kwa moja kwenye ZUNE Marketplace. Mabadiliko yote yana audit trail.</p></div><span class="badge-pill warning" id="templateManagerStatus">Inathibitisha ruhusa…</span></div>
-        <div class="template-manager-toolbar panel"><div><strong>Official template library</strong><p class="muted">Washa, ficha, sasisha toleo na toa taarifa ya template mpya. Data za wateja, bidhaa, orders na maduka haziguswi.</p></div><button class="primary-btn" id="newOfficialTemplateBtn" type="button">＋ Ongeza template</button></div>
-        <div class="template-manager-stats"><article class="metric-card"><span>Templates zote</span><strong id="templateTotalCount">—</strong><small>Customer + Seller</small></article><article class="metric-card"><span>Zinazoonekana</span><strong id="templatePublishedCount">—</strong><small>Official published</small></article><article class="metric-card"><span>Zilizofichwa</span><strong id="templateHiddenCount">—</strong><small>Hazionekani kwa users</small></article><article class="metric-card"><span>Draft</span><strong id="templateDraftCount">—</strong><small>Bado hazijachapishwa</small></article></div>
-        <div class="template-manager-filters panel"><label>Tafuta<input id="templateSearch" type="search" placeholder="Jina au template key"></label><label>Audience<select id="templateAudienceFilter" class="field-input"><option value="all">Zote</option><option value="customer">Customer Marketplace</option><option value="seller">Seller Storefront</option></select></label><label>Hali<select id="templateStatusFilter" class="field-input"><option value="all">Zote</option><option value="published">Zinazoonekana</option><option value="hidden">Zilizofichwa</option><option value="draft">Draft</option></select></label><button class="secondary-btn" id="refreshOfficialTemplatesBtn" type="button">↻ Refresh</button></div>
+        <div class="section-intro"><div><h2>Official Template Manager</h2><p>Simamia design za Marketplace, Storefront, Product, ZUNE ACTS na Admin Dashboard kutoka sehemu moja.</p></div><span class="badge-pill warning" id="templateManagerStatus">Inathibitisha ruhusa…</span></div>
+        <div class="template-manager-toolbar panel"><div><strong>Official template library</strong><p class="muted">Chagua eneo la template, tengeneza preview, chapisha na deploy bila kugusa data za biashara.</p></div><button class="primary-btn" id="newOfficialTemplateBtn" type="button">＋ Ongeza template</button></div>
+        <div class="template-manager-stats"><article class="metric-card"><span>Templates zote</span><strong id="templateTotalCount">—</strong><small>Marketplace · Store · Product · Seller · Admin</small></article><article class="metric-card"><span>Zinazoonekana</span><strong id="templatePublishedCount">—</strong><small>Official published</small></article><article class="metric-card"><span>Zilizofichwa</span><strong id="templateHiddenCount">—</strong><small>Hazionekani kwa users</small></article><article class="metric-card"><span>Draft</span><strong id="templateDraftCount">—</strong><small>Bado hazijachapishwa</small></article></div>
+        <div class="template-manager-filters panel"><label>Tafuta<input id="templateSearch" type="search" placeholder="Jina au template key"></label><label>Audience<select id="templateAudienceFilter" class="field-input"><option value="all">Zote</option><option value="customer">Customer Marketplace</option><option value="seller">Seller / Dashboard</option></select></label><label>Eneo<select id="templateSurfaceFilter" class="field-input"><option value="all">Maeneo yote</option><option value="marketplace">Marketplace</option><option value="storefront">Storefront</option><option value="product">Product</option><option value="seller_dashboard">ZUNE ACTS</option><option value="admin_dashboard">Admin Dashboard</option></select></label><label>Hali<select id="templateStatusFilter" class="field-input"><option value="all">Zote</option><option value="published">Zinazoonekana</option><option value="hidden">Zilizofichwa</option><option value="draft">Draft</option></select></label><button class="secondary-btn" id="refreshOfficialTemplatesBtn" type="button">↻ Refresh</button></div>
         <div id="officialTemplateGrid" class="official-template-grid"><div class="panel empty-state">Inapakia official templates…</div></div>
-        <div class="panel template-manager-note"><strong>Notify & Update</strong><p class="muted">Admin akiwasha Customer Marketplace template, muonekano wa rangi, fonti na product cards utabadilika moja kwa moja kwenye Marketplace. Bidhaa, akaunti, maduka na orders havibadilishwi.</p></div>
+        <div class="panel template-manager-note"><strong>Notify & Update</strong><p class="muted">Kila deployment inahifadhiwa tofauti kwa eneo husika. Marketplace, Storefront na Product zina runtime tofauti; Seller Dashboard na Admin Dashboard hupokea deployments zao bila kubadilisha data za biashara.</p></div>
         <div class="modal-backdrop" id="officialTemplateModal" aria-hidden="true"><div class="modal-card template-editor-card" role="dialog" aria-modal="true" aria-labelledby="officialTemplateModalTitle">
           <div class="modal-heading"><h3 id="officialTemplateModalTitle">Ongeza official template</h3><button class="icon-btn" id="closeOfficialTemplateModal" type="button" aria-label="Funga">×</button></div>
           <form id="officialTemplateForm"><input id="officialTemplateId" type="hidden"><div class="form-grid">
@@ -1255,7 +1255,8 @@
 <script src="js/settings.js"></script>
 <script src="js/email-test.js?v=2"></script>
 <script src="js/danger-zone.js?v=4"></script>
-<script src="js/template-manager.js?v=20261207-visual-preview-1"></script>
+<script src="js/admin-template-runtime.js?v=20261207-universal-1"></script>
+<script src="js/template-manager.js?v=20261207-universal-1"></script>
 <script src="js/supabase-management.js"></script>
 <script src="js/admin-announcements.js?v=20261119-1"></script>
 <script src="admin.js?v=20261206-provider-metrics-1"></script>
