@@ -99,7 +99,7 @@
   <link rel="stylesheet" href="css/driver-payments-admin.css?v=1">
   <link rel="stylesheet" href="css/zune-finance-menu.css?v=2">
   <link rel="stylesheet" href="css/zune-finance-sidebar.css?v=20261206-seller-payouts-1">
-  <link rel="stylesheet" href="css/zune-admin-wallet.css?v=20261207-confirmation-1">
+  <link rel="stylesheet" href="css/zune-admin-wallet.css?v=20261207-wallet-visual-fix1">
   <link rel="stylesheet" href="css/zune-commissions.css?v=20261207-hybrid-1">
   <link rel="stylesheet" href="css/inventory-admin.css?v=20261206-enterprise-1">
   <link rel="stylesheet" href="css/monthly-audit.css?v=20261206-1">
@@ -602,7 +602,7 @@
     <p style="margin:12px 0 0;color:var(--muted);font-size:12px">Miamala mipya inaunganishwa kiotomatiki. Rekodi za zamani zinahitaji reconciliation na ushahidi kabla ya kuingizwa; provider counts zinaonyesha gateways zilizowashwa kweli.</p>
   </section>
 
-  <div class="ztw-section-head"><div><p class="ztw-eyebrow">ACCOUNT STRUCTURE</p><h3>Treasury Accounts</h3><p>Akaunti tofauti kwa mapato, matumizi, akiba na settlement.</p></div><span class="ztw-status ztw-status-warn" id="ztwLedgerStatus">Ledger inasubiri ukaguzi wa backend</span></div>
+  <div class="ztw-section-head"><div><p class="ztw-eyebrow">ACCOUNT STRUCTURE</p><h3>Treasury Accounts</h3><p>Akaunti tofauti kwa mapato, matumizi, akiba na settlement.</p></div><span class="ztw-status ztw-status-warn" id="ztwLedgerStatus">Inasubiri muunganisho wa backend</span></div>
   <div class="ztw-account-grid" id="ztwAccountGrid">
     <article class="ztw-account-card ztw-account-main"><span class="ztw-account-icon"><i data-lucide="landmark"></i></span><div><strong>Main Treasury</strong><small>Fedha kuu za ZUNE</small></div><b>Haijaunganishwa</b></article>
     <article class="ztw-account-card"><span class="ztw-account-icon"><i data-lucide="trending-up"></i></span><div><strong>Revenue</strong><small>Mapato ya ZUNE</small></div><b>Haijaunganishwa</b></article>
@@ -636,8 +636,8 @@
 
   <div class="ztw-control-grid">
     <article class="ztw-panel">
-      <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">TREASURY RECONCILIATION</p><h3>Reconciliation Health</h3><p>Ulinganisho wa ledger, benki na payment providers.</p></div><span class="ztw-status ztw-status-warn">Not configured</span></div>
-      <div class="ztw-check-list"><div><i data-lucide="database"></i><span>Internal Treasury Ledger</span><b>Pending</b></div><div><i data-lucide="building-2"></i><span>Bank balances</span><b>Pending</b></div><div><i data-lucide="credit-card"></i><span>Payment provider balances</span><b>Pending</b></div><div><i data-lucide="wallet"></i><span>Reserved & settlement funds</span><b>Pending</b></div></div>
+      <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">TREASURY RECONCILIATION</p><h3>Reconciliation Health</h3><p>Ulinganisho wa ledger, benki na payment providers.</p></div><span class="ztw-status ztw-status-warn" id="ztwReconciliationStatus">Inasubiri ukaguzi</span></div>
+      <div class="ztw-check-list"><div><i data-lucide="database"></i><span>Internal Treasury Ledger</span><b id="ztwReconLedger">Inakagua...</b></div><div><i data-lucide="building-2"></i><span>Bank balances</span><b id="ztwReconBank">Not connected</b></div><div><i data-lucide="credit-card"></i><span>Payment provider balances</span><b id="ztwReconProviders">Not connected</b></div><div><i data-lucide="wallet"></i><span>Reserved & settlement funds</span><b id="ztwReconReserved">Inakagua...</b></div></div>
     </article>
     <article class="ztw-panel">
       <div class="ztw-panel-heading"><div><p class="ztw-eyebrow">SECURITY & GOVERNANCE</p><h3>Wallet Safeguards</h3><p>Kanuni za usalama wa fedha.</p></div><i data-lucide="lock-keyhole"></i></div>
