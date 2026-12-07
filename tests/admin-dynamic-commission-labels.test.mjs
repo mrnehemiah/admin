@@ -9,6 +9,7 @@ assert.ok(paymentCenter.includes(".from('commission_rules')"),"Commission labels
 assert.ok(html.includes('id="zdpDriverRate">—</strong>'),"Driver rate must not display a stale hard-coded percentage before Supabase loads.");
 assert.ok(!html.includes("Commission ya 3%"),"Dashboard must not hard-code the seller commission percentage.");
 assert.ok(!html.includes("Makato ya delivery ni 3%"),"Driver payout guidance must not hard-code a stale commission percentage.");
+assert.ok(!paymentCenter.includes("3.00% (fallback)"),"Driver rate label must not fall back to a hardcoded 3%.");
 assert.ok(!html.includes('id="zcmSellerRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="3"'),"Seller rate editor must be populated from Supabase rather than a stale hard-coded default.");
 assert.ok(!html.includes('id="zcmDriverRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="3"'),"Driver rate editor must be populated from Supabase rather than a stale hard-coded default.");
 console.log("Admin dynamic commission labels checks passed.");
