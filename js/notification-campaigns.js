@@ -131,7 +131,7 @@
   const {data:{user},error}=await client.auth.getUser();
   if(error||!user)throw new Error('Tafadhali ingia tena kwenye akaunti ya Admin.');
   const {data:profile,error:profileError}=await client.from('profiles').select('role,account_status,removed_at').eq('id',user.id).maybeSingle();
-  if(profileError||profile?.role!=='admin'||profile.removed_at||(profile.account_status&&profile.account_status!=='active'))throw new Error('Ruhusa ya Admin haiwezi kuthibitishwa.');
+  if(profileError||profile?.role !== 'admin'||profile.removed_at||(profile.account_status&&profile.account_status!=='active'))throw new Error('Ruhusa ya Admin haiwezi kuthibitishwa.');
   return {client,user};
  }
 
