@@ -123,12 +123,13 @@
       '<td>' + ui().esc(row.source_method || '—') + '</td>' +
       '<td>' + ui().esc(row.memo || '—') + '</td>' +
       '<td>' + ui().esc(row.entry_count || 0) + '</td>' +
+      '<td>' + (row.admin_confirmed ? '<span class="badge-pill success">Admin Mkuu</span><small>' + ui().esc(row.confirmation_note || 'Uthibitisho umehifadhiwa') + '</small>' : '<span class="badge-pill warning">Confirmation missing</span>') + '</td>' +
       '<td>' + ui().esc(ui().date(row.created_at)) + '</td></tr>').join('');
   }
 
   function exportJournals() {
-    const header = ['Reference','Source Method','Source Reference','Memo','Entry Count','Created At'];
-    const values = journalRows.map(r => [r.reference,r.source_method,r.source_reference,r.memo,r.entry_count,r.created_at]);
+    const header = ['Reference','Source Method','Source Reference','Memo','Entry Count','Admin Confirmed','Confirmation Note','Confirmed At','Created At'];
+    const values = journalRows.map(r => [r.reference,r.source_method,r.source_reference,r.memo,r.entry_count,r.admin_confirmed,r.confirmation_note,r.confirmed_at,r.created_at]);
     const csv = [header,...values].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g,'""') + '"').join(',')).join('\\r\\n');
     const blob = new Blob(['\\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
     const url = URL.createObjectURL(blob);
@@ -164,14 +165,25 @@
     const creditAccount = $('ztwCreditAccount').value;
     const amount = Number($('ztwJournalAmount').value);
     const memo = $('ztwJournalMemo').value.trim();
+    const confirmationNote = $('ztwAdminConfirmationNote').value.trim();
+    const adminConfirmed = $('ztwAdminConfirmed')?.checked === true;
     const reference = $('ztwJournalReference').value.trim() ||
       ('ZTR-' + Date.now().toString(36).toUpperCase());
     if (debitAccount === creditAccount) {
       window.alert('Chagua akaunti mbili tofauti kwa debit na credit.');
       return;
     }
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000000) {
-      window.alert('Weka kiasi sahihi cha TZS.');
+    if (!Number.isFinite(amount) || amount <= 0) {
+      window.alert('Weka kiasi sahihi cha TZS. Hakuna kiwango cha biashara kilichowekwa bado.');
+      return;
+    }
+    if (!adminConfirmed) {
+      window.alert('Weka uthibitisho wa Admin kabla ya kurekodi journal.');
+      return;
+    }
+    if (confirmationNote.length < 8 || confirmationNote.length > 1000) {
+      window.alert('Eleza uthibitisho wa Admin kwa angalau herufi 8.');
+      $('ztwAdminConfirmationNote').focus();
       return;
     }
     if (!['manual_adjustment','internal_transfer'].includes(method) && sourceReference.length < 4) {
@@ -179,8 +191,8 @@
       $('ztwSourceReference').focus();
       return;
     }
-    if (!window.confirm('Thibitisha kurekodi journal ya TZS ' + amount.toLocaleString('en-TZ') +
-      '. Hii ni entry ya uhasibu tu; haitumi fedha.')) return;
+    if (!window.confirm('Unathibitisha kuwa umekagua muamala na ushahidi wake? Journal ya TZS ' + amount.toLocaleString('en-TZ') +
+      ' itaandikwa kama entry ya uhasibu pekee. Hakuna fedha zitakazotumwa benki au kwa payment provider.')) return;
     submit.disabled = true;
     submit.textContent = 'Inahifadhi...';
     try {
@@ -193,7 +205,9 @@
         p_entries: [
           {account_code:debitAccount,debit:amount,credit:0,memo:memo},
           {account_code:creditAccount,debit:0,credit:amount,memo:memo}
-        ]
+        ],
+        p_admin_confirmed: adminConfirmed,
+        p_confirmation_note: confirmationNote
       });
       if (result.error) throw result.error;
       window.alert('Journal imehifadhiwa. Reference: ' + reference);
