@@ -673,13 +673,39 @@
           <article class="commission-metric"><small>Available earnings</small><strong id="zcmAvailableTotal">TZS —</strong><span>Oda zilizolipwa na kukamilika</span></article>
           <article class="commission-metric"><small>Legacy entries za ukaguzi</small><strong id="zcmLegacyReviewCount">—</strong><span>Ledger ipo lakini payment haijathibitishwa</span></article>
         </div>
-        <div class="panel commission-rules-panel">
-          <div class="panel-heading"><div><p class="eyebrow">ADMIN RATE CONTROL</p><h3>Badilisha commission rates</h3><p class="muted">Seller commission na Driver commission vina viwango tofauti. Mabadiliko mapya yanatumika kwa oda na payout zitakazoshughulikiwa baada ya muda wa kuanza; rekodi za zamani hazibadilishwi.</p></div></div>
-          <div class="commission-editor-grid">
-            <label class="commission-editor-field" for="zcmSellerRateInput"><span>Seller Commission (%)</span><input id="zcmSellerRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value=""><small>Hukokotolewa kwenye thamani ya bidhaa/mauzo ya oda.</small></label>
-            <label class="commission-editor-field" for="zcmDriverRateInput"><span>Driver Commission (%)</span><input id="zcmDriverRateInput" type="number" min="0" max="100" step="0.01" inputmode="decimal" value=""><small>Hukokotolewa kwenye delivery fee, si thamani ya bidhaa.</small></label>
+        <div class="panel commission-rules-panel zcm-hybrid-panel">
+          <div class="panel-heading"><div><p class="eyebrow">HYBRID RATE CONTROL</p><h3>Unda au badilisha commission rule</h3><p class="muted">Global, seller mmoja, driver mmoja au driver group. Kiwango kipya kinaanza tarehe uliyochagua; rekodi za zamani hazibadilishwi.</p></div><span class="subtle-tag">ADMIN ONLY</span></div>
+          <form id="zcmRuleForm" class="zcm-form-grid">
+            <label class="zcm-field"><span>Rule scope</span><select id="zcmRuleScope" required><option value="global">Global seller commission</option><option value="seller">Individual seller</option><option value="driver">Individual driver</option><option value="driver_group">Driver group</option></select></label>
+            <label class="zcm-field" id="zcmScopeIdWrap"><span>Seller / Driver / Group UUID</span><input id="zcmRuleScopeId" maxlength="80" placeholder="Weka UUID ya mhusika au kundi"></label>
+            <label class="zcm-field"><span>Commission mode</span><select id="zcmRuleMode"><option value="percentage">Percentage (%)</option><option value="fixed">Fixed amount (TZS)</option></select></label>
+            <label class="zcm-field" id="zcmRateWrap"><span>Percentage (%)</span><input id="zcmRuleRate" type="number" min="0" max="100" step="0.01" value="3"></label>
+            <label class="zcm-field" id="zcmFixedWrap" hidden><span>Fixed amount (TZS)</span><input id="zcmRuleFixed" type="number" min="1" max="100000000" step="1" value="500"></label>
+            <label class="zcm-field"><span>Rule name</span><input id="zcmRuleName" maxlength="120" placeholder="Mfano: Dar es Salaam drivers"></label>
+            <label class="zcm-field"><span>Effective from</span><input id="zcmRuleEffective" type="datetime-local" required></label>
+            <label class="zcm-field zcm-field-wide"><span>Sababu ya mabadiliko (lazima)</span><input id="zcmRuleReason" minlength="5" maxlength="500" required placeholder="Eleza sababu ya kuweka au kubadilisha commission"></label>
+            <div class="zcm-form-actions zcm-field-wide"><small>Seller commission ni percentage pekee. Fixed amount inaruhusiwa kwa delivery commission tu.</small><button class="primary-btn" type="submit" id="zcmSaveRule">Hifadhi commission rule</button></div>
+          </form>
+        </div>
+        <div class="panel commission-rules-panel zcm-hybrid-panel">
+          <div class="panel-heading"><div><p class="eyebrow">DRIVER GROUPS</p><h3>Makundi ya madereva</h3><p class="muted">Global rate → Driver group rate → Individual driver rate. Individual ndiyo ina kipaumbele cha juu.</p></div></div>
+          <form id="zcmGroupForm" class="zcm-form-grid">
+            <label class="zcm-field"><span>Jina la kundi</span><input id="zcmGroupName" maxlength="100" required placeholder="Mfano: Dar es Salaam Drivers"></label>
+            <label class="zcm-field"><span>Maelezo</span><input id="zcmGroupDescription" maxlength="500" placeholder="Maelezo ya kundi"></label>
+            <label class="zcm-field"><span>Hali</span><select id="zcmGroupActive"><option value="true">Active</option><option value="false">Paused</option></select></label>
+            <label class="zcm-field"><span>Sababu</span><input id="zcmGroupReason" minlength="5" maxlength="500" required placeholder="Sababu ya mabadiliko"></label>
+            <div class="zcm-form-actions zcm-field-wide"><button class="primary-btn" type="submit" id="zcmSaveGroup">Unda kundi</button></div>
+          </form>
+          <div class="table-wrap"><table><thead><tr><th>Kundi</th><th>Madereva</th><th>Hali</th><th>Kitendo</th></tr></thead><tbody id="zcmGroupsBody"><tr><td colspan="4" class="empty-state">Inasubiri makundi...</td></tr></tbody></table></div>
+          <div class="zcm-assignment">
+            <h4>Weka dereva kwenye kundi</h4>
+            <form id="zcmAssignForm" class="zcm-form-grid">
+              <label class="zcm-field"><span>Driver UUID</span><input id="zcmAssignDriver" required placeholder="UUID ya dereva"></label>
+              <label class="zcm-field"><span>Driver group</span><select id="zcmAssignGroup"><option value="">Ondoa kwenye kundi / Global</option></select></label>
+              <label class="zcm-field zcm-field-wide"><span>Sababu</span><input id="zcmAssignReason" minlength="5" maxlength="500" required placeholder="Sababu ya kumhamisha au kumweka dereva kwenye kundi"></label>
+              <div class="zcm-form-actions zcm-field-wide"><button class="secondary-btn" type="submit" id="zcmAssignSave">Hifadhi mgawo wa kundi</button></div>
+            </form>
           </div>
-          <div class="commission-editor-actions"><span class="muted">Kila mabadiliko huhifadhiwa kwenye Admin Settings Audit.</span><button class="primary-btn" id="saveCommissionRatesBtn" type="button">Hifadhi viwango</button></div>
         </div>
         <div class="panel commission-rules-panel">
           <div class="panel-heading"><div><p class="eyebrow">RATE HISTORY</p><h3>Commission rules</h3><p class="muted">Historia ya Seller Commission na Driver Commission, pamoja na tarehe ya kuanza na hali ya kila kanuni.</p></div></div>
@@ -1101,5 +1127,6 @@
 <script src="js/global-search.js?v=20261206-global-search-1"></script>
 <script src="js/premium-v2.js"></script>
 <script src="js/navigation-icons.js?v=1"></script>
+<script src="js/zune-commission-management.js?v=20261207-hybrid-1"></script>
 </body>
 </html>
