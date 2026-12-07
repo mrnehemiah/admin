@@ -555,7 +555,7 @@
       <section class="page-section" id="walletPage" data-section="wallet">
   <div class="section-intro ztw-intro">
     <div><p class="ztw-eyebrow">ZUNE TREASURY CONTROL</p><h2>Master Wallet</h2><p>Udhibiti wa fedha za ZUNE, akaunti za kampuni, approvals, ledger na reconciliation.</p></div>
-    <div class="ztw-intro-actions"><span class="ztw-status ztw-status-warn" id="ztwBackendStatus"><i data-lucide="shield-alert"></i> Treasury backend setup required</span><button class="secondary-btn" id="ztwRefresh" type="button"><i data-lucide="refresh-cw"></i> Refresh</button></div>
+    <div class="ztw-intro-actions"><span class="ztw-status ztw-status-warn" id="ztwBackendStatus"><i data-lucide="loader-circle"></i> Inapakia Treasury Ledger</span><button class="secondary-btn" id="ztwRefresh" type="button"><i data-lucide="refresh-cw"></i> Refresh</button></div>
   </div>
 
   <div class="ztw-hero">
@@ -563,7 +563,7 @@
       <div class="ztw-hero-label"><span class="ztw-brand-mark">Z</span><span>ZUNE MASTER TREASURY</span><span class="ztw-live-pill">ADMIN ONLY</span></div>
       <p class="ztw-muted-light">Main Treasury Cash Balance</p>
       <strong id="ztwMasterBalance">Haijaunganishwa</strong>
-      <small id="ztwMasterNote">Salio halitaonyeshwa mpaka Treasury Ledger mpya ithibitishwe. Marketing Wallet si salio la kampuni.</small>
+      <small id="ztwMasterNote">Inasoma salio kutoka Master Treasury Ledger. Marketing Wallet ni salio tofauti.</small>
       <div class="ztw-hero-meta"><span><i data-lucide="lock"></i> Protected ledger</span><span><i data-lucide="book-open-check"></i> Double-entry design</span></div>
     </div>
     <div class="ztw-hero-side">
@@ -580,7 +580,7 @@
     <article class="ztw-metric"><span><i data-lucide="receipt-text"></i> Historical records</span><strong id="ztwLegacyCount">—</strong><small>Rekodi za wallet ya zamani</small></article>
   </div>
 
-  <div class="ztw-section-head"><div><p class="ztw-eyebrow">ACCOUNT STRUCTURE</p><h3>Treasury Accounts</h3><p>Akaunti tofauti kwa mapato, matumizi, akiba na settlement.</p></div><span class="ztw-status ztw-status-warn" id="ztwLedgerStatus">Ledger active · journal controlled by Admin Mkuu</span></div>
+  <div class="ztw-section-head"><div><p class="ztw-eyebrow">ACCOUNT STRUCTURE</p><h3>Treasury Accounts</h3><p>Akaunti tofauti kwa mapato, matumizi, akiba na settlement.</p></div><span class="ztw-status ztw-status-warn" id="ztwLedgerStatus">Ledger inasubiri ukaguzi wa backend</span></div>
   <div class="ztw-account-grid" id="ztwAccountGrid">
     <article class="ztw-account-card ztw-account-main"><span class="ztw-account-icon"><i data-lucide="landmark"></i></span><div><strong>Main Treasury</strong><small>Fedha kuu za ZUNE</small></div><b>Haijaunganishwa</b></article>
     <article class="ztw-account-card"><span class="ztw-account-icon"><i data-lucide="trending-up"></i></span><div><strong>Revenue</strong><small>Mapato ya ZUNE</small></div><b>Haijaunganishwa</b></article>
@@ -626,7 +626,7 @@
     <div class="ztw-section-head"><div><p class="ztw-eyebrow">MASTER TREASURY JOURNAL</p><h3>Journal History</h3><p>Journal 20 za hivi karibuni; unaweza kutafuta, kuchuja na kutoa CSV.</p></div><button class="secondary-btn" id="ztwExportJournals" type="button"><i data-lucide="download"></i> Export journals</button></div>
   <div class="ztw-panel ztw-history-panel">
     <div class="ztw-filterbar"><input id="ztwJournalSearch" type="search" placeholder="Tafuta reference, source au maelezo..." aria-label="Tafuta Treasury journals"><select id="ztwJournalMethodFilter" aria-label="Chuja journal kwa chanzo"><option value="">Vyanzo vyote</option><option value="mobile_money">Mobile Money</option><option value="bank_payment">Bank Payments</option><option value="payment_gateway">Payment Gateway</option><option value="cash_on_delivery">Cash on Delivery</option><option value="card">Cards</option><option value="internal_transfer">Internal Transfer</option><option value="manual_adjustment">Manual Adjustment</option></select><span id="ztwJournalCount">Inapakia journal...</span></div>
-    <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Source</th><th>Maelezo</th><th>Entries</th><th>Admin confirmation</th><th>Tarehe</th></tr></thead><tbody id="ztwJournalHistoryBody"><tr><td colspan="5" class="empty-state">Inapakia Treasury journal...</td></tr></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>Reference</th><th>Source</th><th>Maelezo</th><th>Entries</th><th>Admin confirmation</th><th>Tarehe</th></tr></thead><tbody id="ztwJournalHistoryBody"><tr><td colspan="6" class="empty-state">Inapakia Treasury journal...</td></tr></tbody></table></div>
   </div>
 
   <div class="ztw-section-head"><div><p class="ztw-eyebrow">LEGACY HISTORY</p><h3>Existing Admin Wallet Transactions</h3><p>Historia ya jedwali la zamani itaendelea kuonekana bila kuichukulia kama Treasury Ledger mpya.</p></div><button class="secondary-btn" id="ztwExportLegacy" type="button"><i data-lucide="download"></i> Export CSV</button></div>
