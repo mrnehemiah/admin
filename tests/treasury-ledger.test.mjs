@@ -5,6 +5,7 @@ const base = readFileSync(new URL("../supabase/migrations/20261207024727_zune_ma
 const hardening = readFileSync(new URL("../supabase/migrations/20261207025037_zune_master_treasury_posting_integrity_v1.sql", import.meta.url), "utf8");
 const wallet = readFileSync(new URL("../js/wallet.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const bridge = readFileSync(new URL("../supabase/migrations/20261207030600_zune_finance_treasury_bridge.sql", import.meta.url), "utf8");
 
 for (const marker of [
   "private.zune_treasury_accounts",
@@ -31,7 +32,7 @@ for (const marker of [
 
 for (const marker of [
   "rpc('zune_admin_treasury_dashboard')",
-  "rpc('zune_admin_treasury_post_journal'",
+  "rpc('zune_admin_treasury_post_journal_connected'",
   "p_entries:",
   "renderJournals(data.recent_journals || [])",
   "populateJournalAccounts(data.accounts || [])"
@@ -50,4 +51,8 @@ for (const marker of [
 
 assert.ok(!html.includes("Hadi TZS 100,000"), "Unapproved withdrawal threshold must not be presented as approved");
 assert.ok(!html.includes("Waidhinishaji wawili"), "Unapproved dual-approver rule must not be presented as approved");
-console.log("ZUNE Master Treasury ledger and Admin-only UI checks passed.");
+assert.ok(bridge.includes("zune_admin_treasury_post_journal_connected"), "Finance bridge RPC missing");
+assert.ok(bridge.includes("zune_admin_finance_ledger_dashboard"), "Finance dashboard RPC missing");
+assert.ok(bridge.includes("unmirrored_treasury_journals"), "Legacy reconciliation counter missing");
+assert.ok(html.includes('id="ztwFinanceBridgeStatus"'), "Finance bridge status UI missing");
+console.log("ZUNE Master Treasury and unified Finance Ledger checks passed.");
