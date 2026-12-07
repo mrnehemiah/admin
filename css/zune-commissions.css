@@ -8,3 +8,18 @@
 .commission-editor-actions .muted{font-size:10px}
 .commission-editor-actions button:disabled{opacity:.6;cursor:wait}
 @media(max-width:650px){.commission-editor-grid{grid-template-columns:1fr}.commission-editor-actions{align-items:stretch;flex-direction:column}.commission-editor-actions button{width:100%}}
+
+.zcm-hybrid-panel{margin-bottom:16px}
+.zcm-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px}
+.zcm-field{display:grid;gap:7px;min-width:0}
+.zcm-field>span{font-size:10px;color:var(--gold-2);font-weight:800}
+.zcm-field input,.zcm-field select{width:100%;min-height:42px;border:1px solid var(--line);border-radius:9px;background:#081e18;color:var(--text);padding:10px 12px;font-size:11px}
+.zcm-field-wide{grid-column:1/-1}
+.zcm-form-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.zcm-form-actions small{color:var(--muted);font-size:10px;line-height:1.6}
+.zcm-form-actions button{min-width:190px}
+.zcm-assignment{padding:16px;border-top:1px solid var(--line)}
+.zcm-assignment h4{margin:0 0 8px;font:800 13px Manrope;color:var(--gold-2)}
+.zcm-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.zcm-row-actions button{padding:6px 9px;font-size:9px}
+@media(max-width:650px){.zcm-form-grid{grid-template-columns:1fr;padding:13px}.zcm-field-wide{grid-column:auto}.zcm-form-actions{align-items:stretch;flex-direction:column}.zcm-form-actions button{width:100%}}
