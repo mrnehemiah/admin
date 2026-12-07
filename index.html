@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/admin.css?v=5">
+  <link rel="stylesheet" href="css/security-center.css?v=20261207-1">
   <link rel="stylesheet" href="css/navigation-icons.css?v=1">
   <link rel="stylesheet" href="css/admin-account-management.css?v=1">
   <link rel="stylesheet" href="css/template-manager.css?v=20261207-live-theme-1">
@@ -819,7 +820,108 @@
   </div>
 </section>
 
-      <section class="page-section" id="securityPage" data-section="security"><div class="section-intro"><div><h2>Security Center</h2><p>Udhibiti wa access, sessions, policies na matukio ya usalama.</p></div></div><div class="security-cards"><article class="panel"><span class="metric-icon">⬡</span><h3>Access control</h3><p>Admin Mkuu ndiye mwenye mamlaka kuu. Hakikisha role checks na server-side authorization.</p></article><article class="panel"><span class="metric-icon">▤</span><h3>Database protection</h3><p>RLS iwe imewashwa kwenye tables zote zenye taarifa binafsi au za kifedha.</p></article><article class="panel"><span class="metric-icon">◷</span><h3>Session monitoring</h3><p>Fuatilia sessions, login attempts na mabadiliko ya ruhusa.</p></article></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>Tukio</th><th>Chanzo</th><th>Risk</th><th>Muda</th><th>Maelezo</th></tr></thead><tbody id="securityEventsBody"><tr><td colspan="5" class="empty-state">Inasubiri security events...</td></tr></tbody></table></div></div></section>
+      <section class="page-section" id="securityPage" data-section="security">
+  <div class="sc-hero">
+    <div>
+      <p class="eyebrow">ZUNE TRUST & PROTECTION</p>
+      <h2>Security Center</h2>
+      <p>Sehemu moja ya kusimamia usalama wa Admin, database, sessions, matukio na incident response. Takwimu zote hapa zinatoka Supabase; taarifa zisizopatikana zitaonyeshwa wazi badala ya kubuniwa.</p>
+      <div class="sc-meta">
+        <span class="sc-chip live"><i class="sc-dot"></i><span id="scOverallMode">CONNECTING</span></span>
+        <span class="sc-chip" id="scAdminInvariantChip">ADMIN CHECK</span>
+        <span class="sc-chip" id="scPostureMode">WAITING FOR RPC</span>
+      </div>
+    </div>
+    <div class="sc-hero-actions">
+      <button class="secondary-btn" id="scExportBtn" type="button">↓ Export Events</button>
+      <button class="primary-btn" id="scRefreshBtn" type="button">↻ Refresh</button>
+    </div>
+  </div>
+
+  <div class="sc-overview">
+    <article class="sc-stat">
+      <small>Operational risk · 0–100</small>
+      <div class="sc-risk">
+        <div class="sc-ring" id="scRiskRing"><b id="scRiskScore">—</b></div>
+        <div class="sc-risk-copy"><strong id="scRiskLevel">Awaiting audit</strong><span>Higher points mean more reported risk. This is not a security certification.</span></div>
+      </div>
+    </article>
+    <article class="sc-stat"><small>High / Critical · 7 days</small><strong id="scHighEvents">—</strong><span>Security events from database posture RPC</span></article>
+    <article class="sc-stat"><small>Tables with RLS off</small><strong id="scRlsDisabled">—</strong><span>Public tables requiring policy review</span></article>
+    <article class="sc-stat"><small>RLS with no policy</small><strong id="scRlsNoPolicy">—</strong><span>Review intended access before adding policies</span></article>
+    <article class="sc-stat"><small>Public definer RPCs · anon</small><strong id="scAnonDefiner">—</strong><span><span id="scUnreviewedDefiner">—</span> flagged for review</span></article>
+  </div>
+
+  <div class="sc-grid-2">
+    <section class="sc-panel">
+      <div class="sc-panel-head"><div><h3>Admin Access Control</h3><p>Identity verification and single-Admin governance.</p></div><span class="sc-panel-tag">AUTH</span></div>
+      <div class="sc-kv">
+        <div class="sc-kv-item"><small>Signed-in administrator</small><b id="scAdminName">Checking session…</b></div>
+        <div class="sc-kv-item"><small>Role verification</small><b id="scAdminRole">Checking…</b></div>
+        <div class="sc-kv-item"><small>Current session</small><b id="scSessionState">Not yet verified</b></div>
+        <div class="sc-kv-item"><small>Admin accounts in database</small><b id="scAdminCount">—</b></div>
+      </div>
+      <div class="sc-note"><span id="scAdminInvariant">Admin invariant haijakaguliwa.</span> Mabadiliko ya roles na session za Admin hayafanywi moja kwa moja na dashboard hii.</div>
+    </section>
+
+    <section class="sc-panel">
+      <div class="sc-panel-head"><div><h3>Session & Login Monitoring</h3><p>Recent authentication records; active-session inventory is not exposed by this read-only dashboard.</p></div><span class="sc-panel-tag" id="scLoginMode">LOADING</span></div>
+      <div class="sc-kv">
+        <div class="sc-kv-item"><small>Recent login records</small><b id="scLoginCount">—</b></div>
+        <div class="sc-kv-item"><small>Failed logins in loaded records</small><b id="scFailedLogins">—</b></div>
+      </div>
+      <div class="sc-note">Session ya Admin aliyepo imethibitishwa kwa Supabase Auth. Historia tupu haimaanishi hakuna majaribio ya login; ina maana hakuna records zilizorudishwa.</div>
+    </section>
+  </div>
+
+  <div class="sc-grid-2">
+    <section class="sc-panel">
+      <div class="sc-panel-head"><div><h3>Risk Factors & Findings</h3><p>Findings zilizorudishwa na ukaguzi wa backend.</p></div><span class="sc-panel-tag" id="scFindingCount">0 findings</span></div>
+      <div class="sc-list" id="scRiskFactors"><div class="sc-empty">Inasubiri ukaguzi wa backend…</div></div>
+    </section>
+    <section class="sc-panel">
+      <div class="sc-panel-head"><div><h3>Database Security Review</h3><p>RLS coverage and SECURITY DEFINER functions accessible to anon.</p></div><span class="sc-panel-tag">POSTGRES</span></div>
+      <div class="sc-kv">
+        <div class="sc-kv-item"><small>Public tables scanned</small><b id="scPublicTables">—</b></div>
+        <div class="sc-kv-item"><small>Admin audit events · 7 days</small><b id="scAuditEvents">—</b></div>
+      </div>
+      <h4 style="font:800 10px Manrope;color:var(--gold-2);margin:15px 0 8px">RLS tables requiring review</h4>
+      <div class="sc-list" id="scRlsNames"><div class="sc-empty">Inasubiri ukaguzi…</div></div>
+      <h4 style="font:800 10px Manrope;color:var(--gold-2);margin:15px 0 8px">Anon-executable SECURITY DEFINER RPCs</h4>
+      <div class="sc-list" id="scRpcNames"><div class="sc-empty">Inasubiri ukaguzi…</div></div>
+      <div class="sc-note">SECURITY DEFINER haimaanishi moja kwa moja kuwa function ni hatari. Kila function inahitaji kuhakikiwa kwa grants, authorization checks na matumizi yake. Usiondoe EXECUTE bila kuthibitisha dependencies.</div>
+    </section>
+  </div>
+
+  <section class="sc-panel sc-section">
+    <div class="sc-panel-head"><div><h3>Incident Response Queue</h3><p>High/Critical cases. Approval au rejection hufanyika kupitia protected Supabase RPC na huandikwa kwenye audit log.</p></div><span class="sc-panel-tag" id="scCasesMode">LOADING</span></div>
+    <div class="sc-toolbar">
+      <select id="scCaseStatus" aria-label="Chuja incident status">
+        <option value="">All statuses</option><option value="pending_admin">Pending Admin</option><option value="auto_contained">Auto contained</option><option value="approved">Approved</option><option value="executed">Executed</option><option value="rejected">Rejected</option><option value="failed">Failed</option>
+      </select>
+      <span class="sc-chip" id="scCaseCount">0 cases</span>
+    </div>
+    <div class="table-wrap"><table class="sc-table"><thead><tr><th>Event</th><th>Target user</th><th>Severity</th><th>Requested action</th><th>Status</th><th>Created</th><th>Admin decision</th></tr></thead><tbody id="scCasesBody"><tr><td colspan="7" class="sc-empty">Inasubiri incident queue…</td></tr></tbody></table></div>
+    <div class="sc-note">Automatic containment imewekewa mipaka: ni session moja tu iliyothibitishwa na trusted session-guard event. Kusimamisha akaunti au kufuta sessions zote kunahitaji idhini ya Admin. Akaunti ya Admin inalindwa dhidi ya kusimamishwa na workflow hii.</div>
+  </section>
+
+  <section class="sc-panel sc-section">
+    <div class="sc-panel-head"><div><h3>Recent Security Events</h3><p>Latest recorded signals from Supabase. Search and severity filters apply locally to the loaded records.</p></div><span class="sc-panel-tag" id="scEventsMode">LOADING</span></div>
+    <div class="sc-toolbar">
+      <input id="scEventSearch" type="search" placeholder="Tafuta event, source, IP au details…" aria-label="Tafuta security events">
+      <select id="scSeverityFilter" aria-label="Chuja severity"><option value="">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="info">Info</option></select>
+    </div>
+    <div class="table-wrap"><table class="sc-table"><thead><tr><th>Event</th><th>Source</th><th>Severity</th><th>IP Address</th><th>Details</th><th>Time</th></tr></thead><tbody id="scEventsBody"><tr><td colspan="6" class="sc-empty">Inasubiri security events…</td></tr></tbody></table></div>
+    <div class="sc-foot"><span id="scEventCount">0 events</span><span>CSV export includes loaded events only.</span></div>
+  </section>
+
+  <section class="sc-panel sc-section">
+    <div class="sc-panel-head"><div><h3>Recent Login History</h3><p>Authentication events visible to the verified Admin through the existing RLS policy.</p></div><span class="sc-panel-tag" id="scLoginMode">LOADING</span></div>
+    <div class="table-wrap"><table class="sc-table"><thead><tr><th>Event</th><th>IP Address</th><th>Device / User Agent</th><th>Time</th></tr></thead><tbody id="scLoginBody"><tr><td colspan="4" class="sc-empty">Inasubiri login history…</td></tr></tbody></table></div>
+  </section>
+
+  <div class="sc-foot"><span>Last refresh: <b id="scLastRefresh">—</b></span><span id="scRiskNote">Risk score ni kiashiria cha uendeshaji, si hukumu ya udanganyifu.</span></div>
+</section>
 
       <section class="page-section" id="danger-zonePage" data-section="danger-zone">
         <div class="section-intro"><div><h2>Danger Zone</h2><p>Emergency control, lifecycle ya akaunti na permanent deletion yenye ulinzi wa backend.</p></div><span class="badge-pill danger">ADMIN ONLY</span></div>
@@ -1112,6 +1214,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script src="js/config.js"></script>
 <script src="js/security.js"></script>
+<script src="js/security-center.js?v=20261207-1"></script>
 <script src="js/layout.js"></script>
 <script src="js/router.js?v=20261207-finance-anchor-fix"></script>
 <script src="js/core.js"></script>
