@@ -92,9 +92,7 @@
       const meta = metaOf(row);
       const isActive = state.activeThemeId === row.id;
       const statusClass = row.status === 'published' ? 'success' : row.status === 'hidden' ? 'danger' : 'warning';
-      const preview = row.preview_url
-        ? '<img src="' + escapeHTML(row.preview_url) + '" alt="Preview ' + escapeHTML(row.title) + '" loading="lazy" referrerpolicy="no-referrer">'
-        : '<span class="template-preview-mark">ZUNE</span>';
+      const preview = storefrontPreview(previewTheme(row));
       const featured = row.is_featured ? '<span class="template-tag">★ Featured</span>' : '';
       return '<article class="official-template-card">' +
         '<div class="official-template-preview">' + preview + '<button class="template-preview-open" type="button" data-template-preview="' + escapeHTML(row.id) + '">Preview</button></div>' +
