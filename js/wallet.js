@@ -54,7 +54,93 @@
     }).join('');
   }
 
-  function exportLegacy() {
+  function renderJournals(rows) {
+    const body = $('ztwJournalHistoryBody');
+    if (!body) return;
+    if (!Array.isArray(rows) || !rows.length) {
+      body.innerHTML = '<tr><td colspan="5" class="empty-state">Hakuna journal entries zilizorekodiwa bado.</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map(row => '<tr>' +
+      '<td>' + ui().esc(row.reference || '—') + '</td>' +
+      '<td>' + ui().esc(row.source_method || '—') + '</td>' +
+      '<td>' + ui().esc(row.memo || '—') + '</td>' +
+      '<td>' + ui().esc(row.entry_count || 0) + '</td>' +
+      '<td>' + ui().esc(ui().date(row.created_at)) + '</td></tr>').join('');
+  }
+
+  function populateJournalAccounts(accounts) {
+    const debit = $('ztwDebitAccount');
+    const credit = $('ztwCreditAccount');
+    if (!debit || !credit) return;
+    const options = (accounts || []).filter(a => a.is_active).map(a =>
+      '<option value="' + ui().esc(a.account_code) + '">' +
+      ui().esc(a.account_code + ' — ' + a.account_name) + '</option>').join('');
+    debit.innerHTML = '<option value="">Chagua debit account</option>' + options;
+    credit.innerHTML = '<option value="">Chagua credit account</option>' + options;
+    if (credit.options.length > 1) credit.selectedIndex = 2;
+  }
+
+  function closeJournal() {
+    const modal = $('ztwJournalModal');
+    if (modal) modal.hidden = true;
+  }
+
+  async function submitJournal(event) {
+    event.preventDefault();
+    const form = $('ztwJournalForm');
+    const submit = $('ztwJournalSubmit');
+    const method = $('ztwSourceMethod').value;
+    const sourceReference = $('ztwSourceReference').value.trim();
+    const debitAccount = $('ztwDebitAccount').value;
+    const creditAccount = $('ztwCreditAccount').value;
+    const amount = Number($('ztwJournalAmount').value);
+    const memo = $('ztwJournalMemo').value.trim();
+    const reference = $('ztwJournalReference').value.trim() ||
+      ('ZTR-' + Date.now().toString(36).toUpperCase());
+    if (debitAccount === creditAccount) {
+      window.alert('Chagua akaunti mbili tofauti kwa debit na credit.');
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000000) {
+      window.alert('Weka kiasi sahihi cha TZS.');
+      return;
+    }
+    if (!['manual_adjustment','internal_transfer'].includes(method) && sourceReference.length < 4) {
+      window.alert('Weka reference ya benki au payment provider.');
+      $('ztwSourceReference').focus();
+      return;
+    }
+    if (!window.confirm('Thibitisha kurekodi journal ya TZS ' + amount.toLocaleString('en-TZ') +
+      '. Hii ni entry ya uhasibu tu; haitumi fedha.')) return;
+    submit.disabled = true;
+    submit.textContent = 'Inahifadhi...';
+    try {
+      const client = core().db();
+      const result = await client.rpc('zune_admin_treasury_post_journal', {
+        p_reference: reference,
+        p_source_method: method,
+        p_source_reference: sourceReference || null,
+        p_memo: memo,
+        p_entries: [
+          {account_code:debitAccount,debit:amount,credit:0,memo:memo},
+          {account_code:creditAccount,debit:0,credit:amount,memo:memo}
+        ]
+      });
+      if (result.error) throw result.error;
+      window.alert('Journal imehifadhiwa. Reference: ' + reference);
+      form.reset();
+      closeJournal();
+      await load();
+    } catch (error) {
+      window.alert('Imeshindikana kuhifadhi journal: ' + (error?.message || 'Hitilafu ya mfumo'));
+    } finally {
+      submit.disabled = false;
+      submit.textContent = 'Save journal entry';
+    }
+  }
+
+    function exportLegacy() {
     const header = ['Reference','Transaction Type','Direction','Amount','Currency','Status','Description','Payment Reference','Created At'];
     const values = legacyRows.map(r => [r.reference,r.transaction_type,r.direction,r.amount,r.currency,r.status,r.description,r.payment_reference,r.created_at]);
     const csv = [header,...values].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g,'""') + '"').join(',')).join('\r\n');
@@ -110,6 +196,8 @@
         $('ztwBackendStatus').innerHTML = '<i data-lucide="shield-check"></i> Treasury Ledger connected';
         $('ztwBackendStatus').classList.remove('ztw-status-warn');
         renderAccounts(data.accounts || []);
+        populateJournalAccounts(data.accounts || []);
+        renderJournals(data.recent_journals || []);
       } else {
         const reason = treasuryResult.status === 'rejected'
           ? treasuryResult.reason?.message
@@ -122,6 +210,8 @@
         $('ztwTotalInflows').textContent = '—';
         $('ztwTotalOutflows').textContent = '—';
         renderAccounts([]);
+        populateJournalAccounts([]);
+        renderJournals([]);
       }
 
       if (marketingResult.status === 'fulfilled' && !marketingResult.value.error) {
@@ -145,8 +235,25 @@
     $('ztwSearch')?.addEventListener('input', renderLegacy);
     $('ztwStatusFilter')?.addEventListener('change', renderLegacy);
     $('ztwExportLegacy')?.addEventListener('click', exportLegacy);
+    $('ztwOpenJournal')?.addEventListener('click', () => {
+      if (!$('ztwDebitAccount')?.options.length || $('ztwDebitAccount').options.length < 2) {
+        window.alert('Akaunti za Treasury hazijapakiwa.');
+        return;
+      }
+      $('ztwJournalModal').hidden = false;
+    });
+    $('ztwJournalClose')?.addEventListener('click', closeJournal);
+    $('ztwJournalCancel')?.addEventListener('click', closeJournal);
+    $('ztwJournalModal')?.addEventListener('click', event => {
+      if (event.target === $('ztwJournalModal')) closeJournal();
+    });
+    $('ztwJournalForm')?.addEventListener('submit', submitJournal);
+    $('ztwSourceMethod')?.addEventListener('change', () => {
+      const method = $('ztwSourceMethod').value;
+      $('ztwSourceReference').required = !['manual_adjustment','internal_transfer'].includes(method);
+    });
     load();
   });
   document.addEventListener('zune:page-changed', event => { if (event.detail.page === 'wallet') load(); });
-  window.ZUNE_WALLET = {load, renderLegacy, renderAccounts};
+  window.ZUNE_WALLET = {load, renderLegacy, renderAccounts, renderJournals};
 })();
