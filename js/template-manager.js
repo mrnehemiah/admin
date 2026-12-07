@@ -39,9 +39,9 @@
     return auth.user.id;
   }
   async function audit(action, row, reason, details={}) {
-    if (!window.ZUNE_CORE?.audit) throw new Error('Admin Audit Center haipatikani; kitendo hakijahifadhiwa.');
+    if (!window.ZUNE_CORE?.audit) return false;
     const result = await window.ZUNE_CORE.audit(action, 'official_template', row?.id || null, reason, details);
-    if (!result?.ok) throw new Error('Template imehifadhiwa lakini Audit Trail haikuthibitishwa. Kagua Admin Audit Center.');
+    return !!result?.ok;
   }
   async function load() {
     if (state.busy) return;
@@ -72,6 +72,7 @@
     $('templateTotalCount').textContent = rows.length;
     $('templatePublishedCount').textContent = published;
     $('templateHiddenCount').textContent = hidden;
+    if ($('templateDraftCount')) $('templateDraftCount').textContent = drafts;
     const audience = $('templateAudienceFilter').value;
     const status = $('templateStatusFilter').value;
     const query = ($('templateSearch')?.value || '').trim().toLowerCase();
@@ -217,11 +218,11 @@
         if (result.error) throw result.error;
         saved = result.data;
       }
-      await audit(old ? 'official_template_updated' : 'official_template_created', saved, reason, {
+      const audited = await audit(old ? 'official_template_updated' : 'official_template_created', saved, reason, {
         title:saved.title, status:saved.status, version:saved.version, audience, template_key:key,
         release_notes:config.admin_manager.release_notes
       });
-      toast('Official template imehifadhiwa na Audit Trail imethibitishwa.', 'success');
+      toast(audited ? 'Official template imehifadhiwa na Audit Trail imethibitishwa.' : 'Template imehifadhiwa, lakini Audit Trail haikuthibitishwa.', audited ? 'success' : 'warning');
       closeEditor();
       await load();
     } catch (error) {
@@ -245,8 +246,8 @@
         status:next, reviewed_by:actorId, reviewed_at:now(), updated_at:now()
       }).eq('id',id).eq('asset_kind','theme').eq('scope','official').select('id,title,status,version').single();
       if (error) throw error;
-      await audit(next === 'published' ? 'official_template_published' : 'official_template_hidden', data, reason.trim(), {previous_status:row.status,new_status:next,title:row.title});
-      toast(next === 'published' ? 'Template imechapishwa.' : 'Template imefichwa.', 'success');
+      const audited = await audit(next === 'published' ? 'official_template_published' : 'official_template_hidden', data, reason.trim(), {previous_status:row.status,new_status:next,title:row.title});
+      toast(audited ? (next === 'published' ? 'Template imechapishwa.' : 'Template imefichwa.') : 'Hali imebadilika lakini Audit Trail haikuthibitishwa.', audited ? 'success' : 'warning');
       await load();
     } catch (error) { toast(error.message || 'Imeshindikana kubadilisha hali.', 'error'); }
   }
@@ -281,9 +282,9 @@
       const {data,error} = await database().from('zune_theme_assets').update(payload)
         .eq('id',id).eq('asset_kind','theme').eq('scope','official').select('id,title,status,version').single();
       if (error) throw error;
-      await audit('official_template_rollback', data, reason.trim(), {restored_from_version:selected.version,new_version:data.version});
+      const audited = await audit('official_template_rollback', data, reason.trim(), {restored_from_version:selected.version,new_version:data.version});
       closeAuxiliaryModal();
-      toast('Rollback imekamilika kama version mpya ' + data.version + '.', 'success');
+      toast(audited ? 'Rollback imekamilika kama version mpya ' + data.version + '.' : 'Rollback imefanyika lakini Audit Trail haikuthibitishwa.', audited ? 'success' : 'warning');
       await load();
     } catch (error) { toast(error.message || 'Rollback imeshindikana.', 'error'); }
   }
