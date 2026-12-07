@@ -1,159 +1,270 @@
 (() => {
  'use strict';
- const $ = (id) => document.getElementById(id);
- const esc = (v) => window.ZUNE_LAYOUT?.esc(String(v ?? '')) ?? String(v ?? '');
+ const $ = id => document.getElementById(id);
+ const esc = value => window.ZUNE_LAYOUT?.esc(String(value ?? '')) ?? String(value ?? '');
  const db = () => window.ZUNE_CORE?.db();
- let initialized = false;
+ const marketBase = 'https://mrnehemiah.github.io';
+ let mounted = false, busy = false;
+
+ const statusLabel = value => ({
+  queued:'Foleni', sending:'Inatumwa', sent:'Imetumwa', failed:'Imeshindwa',
+  dead_letter:'Imeshindwa kabisa', cancelled:'Imesitishwa', completed:'Imekamilika',
+  scheduled:'Imepangwa', draft:'Rasimu'
+ }[value] || value || '—');
+ const date = value => value ? new Intl.DateTimeFormat('sw-TZ',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)) : '—';
+ const notice = (message, kind='info') => {
+  const el=$('zuneCampaignNotice'); if(el){el.textContent=message;el.dataset.kind=kind;}
+ };
+ const selectedChannels = () => [...document.querySelectorAll('[name="zuneCampaignChannel"]:checked')].map(x=>x.value);
+ const actionUrl = raw => {
+  const value=String(raw||'').trim();
+  if(!value)return null;
+  if(value.startsWith('/'))return marketBase+value;
+  const parsed=new URL(value);
+  if(parsed.protocol!=='https:'||parsed.origin!==marketBase)throw new Error('Kiungo lazima kiwe cha ZUNE Marketplace (https://mrnehemiah.github.io) au njia ya ndani inayoanza na /.');
+  return parsed.href;
+ };
 
  function mount() {
-  const section = document.querySelector('[data-section="notifications"]');
-  if (!section || $('zuneCampaignPanel')) return;
-  const panel = document.createElement('section');
-  panel.id = 'zuneCampaignPanel';
-  panel.className = 'panel';
-  panel.style.marginTop = '18px';
-  panel.innerHTML = `
-   <div class="notification-inbox-head">
-    <div><span class="notification-eyebrow">BROADCAST MANAGER</span><h3>Broadcast Notifications</h3>
-    <p>Tengeneza kampeni ya taarifa kwa kundi maalum la watumiaji.</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="secondary-btn" id="zuneCampaignRefresh" type="button">↻ Sasisha</button><button class="primary-btn" id="zuneCampaignProcess" type="button">Endesha foleni</button></div>
+  const section=document.querySelector('[data-section="notifications"]');
+  if(!section||$('zuneCampaignPanel'))return;
+  const panel=document.createElement('section');
+  panel.id='zuneCampaignPanel';panel.className='panel';panel.style.marginTop='18px';
+  panel.innerHTML=`
+   <style>
+    #zuneCampaignPanel{--nc-line:var(--line,#dfe8e3)}
+    #zuneCampaignPanel .nc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+    #zuneCampaignPanel .nc-eyebrow{font-size:9px;letter-spacing:1.5px;color:var(--gold-2,#c8a66a);font-weight:800}
+    #zuneCampaignPanel .nc-head h3{font:800 19px Manrope;margin:5px 0}
+    #zuneCampaignPanel .nc-head p,#zuneCampaignPanel .nc-help{font-size:11px;color:var(--muted);line-height:1.6}
+    #zuneCampaignPanel .nc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+    #zuneCampaignPanel .nc-stat{padding:14px;border:1px solid var(--nc-line);border-radius:12px;background:#ffffff05}
+    #zuneCampaignPanel .nc-stat small{display:block;color:var(--muted);font-size:10px}
+    #zuneCampaignPanel .nc-stat strong{display:block;font:800 22px Manrope;margin-top:6px}
+    #zuneCampaignPanel .nc-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    #zuneCampaignPanel .nc-field{display:grid;gap:6px;min-width:0}
+    #zuneCampaignPanel .nc-field label{font-size:11px;font-weight:700;color:var(--text)}
+    #zuneCampaignPanel .nc-field input,#zuneCampaignPanel .nc-field select,#zuneCampaignPanel .nc-field textarea{width:100%;box-sizing:border-box;min-height:40px;border:1px solid var(--nc-line);border-radius:9px;background:#0b241c;color:var(--text);padding:10px 11px;font:inherit;font-size:12px}
+    #zuneCampaignPanel .nc-field textarea{min-height:86px;resize:vertical}
+    #zuneCampaignPanel .nc-channels{display:flex;gap:9px;flex-wrap:wrap}
+    #zuneCampaignPanel .nc-channel{display:flex;align-items:center;gap:7px;border:1px solid var(--nc-line);border-radius:9px;padding:10px 12px;font-size:11px;background:#ffffff05}
+    #zuneCampaignPanel .nc-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:14px}
+    #zuneCampaignPanel .nc-tabs{display:flex;gap:7px;flex-wrap:wrap;border-bottom:1px solid var(--nc-line);margin:20px 0 14px;padding-bottom:10px}
+    #zuneCampaignPanel .nc-tabs button{border:1px solid var(--nc-line);border-radius:9px;padding:9px 12px;background:#ffffff06;color:var(--text);font-size:11px;font-weight:700}
+    #zuneCampaignPanel .nc-tabs button[aria-selected="true"]{background:#1c5b43;color:#fff;border-color:#287354}
+    #zuneCampaignPanel .nc-pane[hidden]{display:none}
+    #zuneCampaignPanel .nc-table-wrap{overflow:auto}
+    #zuneCampaignPanel table{width:100%;border-collapse:collapse;min-width:650px}
+    #zuneCampaignPanel th{font-size:9px;letter-spacing:.6px;color:var(--muted);text-align:left;padding:11px 9px;border-bottom:1px solid var(--nc-line);white-space:nowrap}
+    #zuneCampaignPanel td{font-size:11px;padding:11px 9px;border-bottom:1px solid #ffffff0b;vertical-align:top}
+    #zuneCampaignPanel .nc-pill{display:inline-flex;border-radius:30px;padding:4px 8px;background:#ffffff10;font-size:9px;font-weight:800;white-space:nowrap}
+    #zuneCampaignPanel .nc-pill.sent{background:#24784c30;color:#8ce0ad}
+    #zuneCampaignPanel .nc-pill.failed,#zuneCampaignPanel .nc-pill.dead_letter{background:#b842422b;color:#ffaaaa}
+    #zuneCampaignPanel .nc-channel-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--nc-line)}
+    #zuneCampaignPanel .nc-channel-row strong{display:block;font-size:12px}
+    #zuneCampaignPanel .nc-channel-row small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+    #zuneCampaignPanel .nc-toggle{min-width:68px;border:1px solid var(--nc-line);border-radius:30px;padding:7px 10px;background:#ffffff08;color:var(--text);font-size:10px;font-weight:800}
+    #zuneCampaignPanel .nc-toggle[aria-pressed="true"]{background:#1d6849;color:#fff}
+    #zuneCampaignPanel .nc-note{font-size:10px;line-height:1.6;color:var(--muted);margin-top:12px}
+    @media(max-width:650px){#zuneCampaignPanel .nc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#zuneCampaignPanel .nc-form-grid{grid-template-columns:1fr}#zuneCampaignPanel .nc-head{display:block}#zuneCampaignPanel .nc-actions>*{width:100%}}
+   </style>
+   <div class="nc-head"><div><span class="nc-eyebrow">ZUNE COMMUNICATION CENTER</span><h3>Campaigns & Delivery</h3><p>Matangazo ya Marketplace, ufuatiliaji wa delivery na mipangilio ya njia za arifa.</p></div><button class="secondary-btn" id="zuneCampaignRefresh" type="button">↻ Sasisha taarifa</button></div>
+   <div class="nc-stats">
+    <article class="nc-stat"><small>Kampeni</small><strong id="ncTotal">—</strong></article>
+    <article class="nc-stat"><small>Zinazosubiri</small><strong id="ncQueued">—</strong></article>
+    <article class="nc-stat"><small>Zilizotumwa</small><strong id="ncSent">—</strong></article>
+    <article class="nc-stat"><small>Zilizoshindwa</small><strong id="ncFailed">—</strong></article>
    </div>
-   <div class="notification-stats">
-    <article><small>Kampeni zote</small><strong id="zuneCampaignTotal">—</strong></article>
-    <article><small>Zinazosubiri</small><strong id="zuneCampaignQueued">—</strong></article>
-    <article><small>Zilizokamilika</small><strong id="zuneCampaignDone">—</strong></article>
-    <article><small>Ujumbe ulioshindwa</small><strong id="zuneCampaignFailed">—</strong></article>
+   <div class="nc-tabs" role="tablist">
+    <button type="button" data-nc-tab="campaign" aria-selected="true">Tengeneza kampeni</button>
+    <button type="button" data-nc-tab="delivery" aria-selected="false">Delivery logs</button>
+    <button type="button" data-nc-tab="channels" aria-selected="false">Njia za arifa</button>
    </div>
-   <form id="zuneCampaignForm" class="notice-box" style="display:grid;gap:12px">
-    <div class="form-grid">
-     <div class="form-field"><label for="zuneCampaignName">Jina la kampeni</label><input id="zuneCampaignName" required minlength="2" maxlength="160" placeholder="Mfano: Taarifa ya huduma mpya"></div>
-     <div class="form-field"><label for="zuneCampaignAudience">Walengwa</label><select id="zuneCampaignAudience"><option value="all">Aina zote za akaunti</option><option value="buyer">Wateja</option><option value="vendor">Sellers</option><option value="driver">Madereva</option><option value="admin">Admins</option></select></div>
-     <div class="form-field"><label for="zuneCampaignTitleSw">Kichwa (Kiswahili)</label><input id="zuneCampaignTitleSw" required maxlength="180"></div>
-     <div class="form-field"><label for="zuneCampaignTitleEn">Title (English)</label><input id="zuneCampaignTitleEn" required maxlength="180"></div>
-     <div class="form-field"><label for="zuneCampaignBodySw">Ujumbe (Kiswahili)</label><textarea id="zuneCampaignBodySw" required maxlength="5000"></textarea></div>
-     <div class="form-field"><label for="zuneCampaignBodyEn">Message (English)</label><textarea id="zuneCampaignBodyEn" required maxlength="5000"></textarea></div>
-     <div class="form-field"><label for="zuneCampaignChannels">Njia za kutuma</label><select id="zuneCampaignChannels" multiple size="3"><option value="in_app" selected>In-app</option><option value="email">Email</option><option value="push">Push</option></select><small>Shikilia Ctrl/Command kuchagua zaidi ya moja.</small></div>
-     <div class="form-field"><label for="zuneCampaignPriority">Kipaumbele</label><select id="zuneCampaignPriority"><option value="normal">Kawaida</option><option value="low">Chini</option><option value="high">Juu</option><option value="critical">Muhimu sana</option></select></div>
-    </div>
-    <p id="zuneCampaignNotice" role="status" aria-live="polite">Kabla ya kutuma, mfumo utaonyesha idadi ya walengwa na kuomba uthibitisho.</p>
-    <div style="display:flex;justify-content:flex-end"><button class="primary-btn" id="zuneCampaignSubmit" type="submit">Kagua na tengeneza kampeni</button></div>
-   </form>
-   <div style="overflow-x:auto;margin-top:18px"><table class="notification-table"><thead><tr><th>KAMPENI</th><th>WALENGWA</th><th>HALI</th><th>ILIANZISHWA</th></tr></thead><tbody id="zuneCampaignRows"><tr><td colspan="4" class="empty-state">Inapakia…</td></tr></tbody></table></div>
-   <p class="notification-footnote">In-app huingizwa moja kwa moja kwenye Notification Center. Email na Push huwekwa kwenye foleni salama; usambazaji wake unasubiri worker ya delivery kuunganishwa.</p>
-  `;
+   <section class="nc-pane" data-nc-pane="campaign">
+    <form id="zuneCampaignForm" class="notice-box" style="display:grid;gap:12px">
+     <div class="nc-form-grid">
+      <div class="nc-field"><label for="zuneCampaignName">Jina la kampeni</label><input id="zuneCampaignName" required minlength="2" maxlength="160" placeholder="Mfano: Taarifa ya huduma mpya"></div>
+      <div class="nc-field"><label for="zuneCampaignAudience">Walengwa</label><select id="zuneCampaignAudience"><option value="all">Watumiaji wote hai</option><option value="buyer">Wateja</option><option value="vendor">Sellers</option><option value="driver">Madereva</option><option value="admin">Admins</option></select></div>
+      <div class="nc-field"><label for="zuneCampaignTitleSw">Kichwa (Kiswahili)</label><input id="zuneCampaignTitleSw" required maxlength="180" placeholder="Kichwa cha taarifa"></div>
+      <div class="nc-field"><label for="zuneCampaignTitleEn">Title (English)</label><input id="zuneCampaignTitleEn" required maxlength="180" placeholder="Notification title"></div>
+      <div class="nc-field"><label for="zuneCampaignBodySw">Ujumbe (Kiswahili)</label><textarea id="zuneCampaignBodySw" required maxlength="5000" placeholder="Andika ujumbe..."></textarea></div>
+      <div class="nc-field"><label for="zuneCampaignBodyEn">Message (English)</label><textarea id="zuneCampaignBodyEn" required maxlength="5000" placeholder="Write the message..."></textarea></div>
+      <div class="nc-field"><label>Njia za kutuma</label><div class="nc-channels">
+       <label class="nc-channel"><input type="checkbox" name="zuneCampaignChannel" value="in_app" checked> In-app</label>
+       <label class="nc-channel"><input type="checkbox" name="zuneCampaignChannel" value="push"> Push</label>
+       <label class="nc-channel"><input type="checkbox" name="zuneCampaignChannel" value="email"> Email</label>
+      </div><small class="nc-help">Chagua njia moja au zaidi. Push hutumia FCM; Email hutumia SMTP.</small></div>
+      <div class="nc-field"><label for="zuneCampaignPriority">Kipaumbele</label><select id="zuneCampaignPriority"><option value="normal">Kawaida</option><option value="low">Chini</option><option value="high">Juu</option><option value="critical">Muhimu sana</option></select></div>
+      <div class="nc-field" style="grid-column:1/-1"><label for="zuneCampaignActionUrl">Kiungo cha kufunguliwa (hiari)</label><input id="zuneCampaignActionUrl" type="url" placeholder="https://mrnehemiah.github.io/ au /orders.html"></div>
+     </div>
+     <p id="zuneCampaignNotice" role="status" aria-live="polite">Kabla ya kutuma, mfumo utakagua walengwa na kuomba uthibitisho.</p>
+     <div class="nc-actions"><button class="secondary-btn" id="zuneCampaignProcess" type="button">Endesha foleni sasa</button><button class="primary-btn" id="zuneCampaignSubmit" type="submit">Kagua na tuma kampeni</button></div>
+    </form>
+    <div style="margin-top:18px"><h4 style="font-size:12px">Historia ya kampeni</h4><div class="nc-table-wrap"><table><thead><tr><th>KAMPENI</th><th>WALENGWA</th><th>HALI</th><th>ILIANZISHWA</th></tr></thead><tbody id="zuneCampaignRows"><tr><td colspan="4" class="empty-state">Inapakia...</td></tr></tbody></table></div></div>
+    <p class="nc-note">Arifa za Admin zinabaki kwenye Admin Inbox tofauti. Kampeni hizi pekee ndizo hutumwa kwa watumiaji wa Marketplace.</p>
+   </section>
+   <section class="nc-pane" data-nc-pane="delivery" hidden>
+    <div class="nc-head"><div><h4 style="font-size:13px;margin:0">Ufuatiliaji wa ujumbe</h4><p>Matokeo ya Email/queue pamoja na kila kifaa kilichopokea au kukataa Push.</p></div><button class="secondary-btn" id="ncRefreshLogs" type="button">↻ Sasisha logs</button></div>
+    <div class="nc-table-wrap"><table><thead><tr><th>CHANNEL</th><th>HALI</th><th>PROVIDER / KIFAA</th><th>REJEA</th><th>MAELEZO</th><th>TAREHE</th></tr></thead><tbody id="ncDeliveryRows"><tr><td colspan="6" class="empty-state">Inapakia logs...</td></tr></tbody></table></div>
+   </section>
+   <section class="nc-pane" data-nc-pane="channels" hidden>
+    <h4 style="font-size:13px;margin:0 0 5px">Udhibiti wa njia</h4><p class="nc-help">Zima au washa njia nzima ya kutuma. Mapendeleo binafsi ya mtumiaji bado yanaheshimiwa.</p>
+    <div id="ncChannelSettings"><p class="empty-state">Inapakia mipangilio...</p></div>
+   </section>`;
   section.appendChild(panel);
-  $('zuneCampaignRefresh')?.addEventListener('click', load);
-  $('zuneCampaignProcess')?.addEventListener('click', processQueue);
-  $('zuneCampaignForm')?.addEventListener('submit', createCampaign);
-  initialized = true;
-  load();
+  panel.addEventListener('click',event=>{
+   const tab=event.target.closest('[data-nc-tab]');
+   if(tab){panel.querySelectorAll('[data-nc-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===tab)));panel.querySelectorAll('[data-nc-pane]').forEach(x=>x.hidden=x.dataset.ncPane!==tab.dataset.ncTab);}
+   const toggle=event.target.closest('[data-nc-channel]');
+   if(toggle)toggleChannel(toggle.dataset.ncChannel,toggle.getAttribute('aria-pressed')!=='true',toggle);
+  });
+  $('zuneCampaignRefresh')?.addEventListener('click',load);
+  $('ncRefreshLogs')?.addEventListener('click',loadLogs);
+  $('zuneCampaignProcess')?.addEventListener('click',processQueue);
+  $('zuneCampaignForm')?.addEventListener('submit',createCampaign);
+  mounted=true;load();
  }
 
- async function adminSession() {
-  const client = db();
-  if (!client) throw new Error('Supabase haijaunganishwa.');
-  const { data: { user }, error } = await client.auth.getUser();
-  if (error || !user) throw new Error('Tafadhali ingia tena kwenye akaunti ya Admin.');
-  const { data: profile, error: profileError } = await client.from('profiles').select('role,account_status,removed_at').eq('id', user.id).maybeSingle();
-  if (profileError || profile?.role !== 'admin' || profile.removed_at || (profile.account_status && profile.account_status !== 'active')) {
-   throw new Error('Ruhusa ya Admin haiwezi kuthibitishwa.');
-  }
-  if (window.ZUNE_AUTH_READY) await window.ZUNE_AUTH_READY;
-  else if (window.ZUNE_SECURITY?.requireAdmin) await window.ZUNE_SECURITY.requireAdmin();
-  return { client, user };
+ async function adminSession(){
+  const client=db();if(!client)throw new Error('Supabase haijaunganishwa.');
+  if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
+  const {data:{user},error}=await client.auth.getUser();
+  if(error||!user)throw new Error('Tafadhali ingia tena kwenye akaunti ya Admin.');
+  const {data:profile,error:profileError}=await client.from('profiles').select('role,account_status,removed_at').eq('id',user.id).maybeSingle();
+  if(profileError||profile?.role!=='admin'||profile.removed_at||(profile.account_status&&profile.account_status!=='active'))throw new Error('Ruhusa ya Admin haiwezi kuthibitishwa.');
+  return {client,user};
  }
 
- async function load() {
-  mount();
-  const client = db();
-  if (!client) return;
-  try {
-   const [campaigns, queued, sent, failed] = await Promise.all([
+ async function load(){
+  if(!mounted)mount();
+  try{
+   const {client}=await adminSession();
+   const [campaigns,queue,sent,failed]=await Promise.all([
     client.from('notification_campaigns').select('id,name,status,recipient_count,created_at').order('created_at',{ascending:false}).limit(50),
     client.from('notification_outbox').select('id',{count:'exact',head:true}).in('status',['queued','sending']),
     client.from('notification_outbox').select('id',{count:'exact',head:true}).eq('status','sent'),
     client.from('notification_outbox').select('id',{count:'exact',head:true}).in('status',['failed','dead_letter'])
    ]);
-   for (const r of [campaigns,queued,sent,failed]) if (r.error) throw r.error;
-   $('zuneCampaignTotal').textContent = String(campaigns.data?.length ?? 0);
-   $('zuneCampaignQueued').textContent = String(queued.count ?? 0);
-   $('zuneCampaignDone').textContent = String(sent.count ?? 0);
-   $('zuneCampaignFailed').textContent = String(failed.count ?? 0);
-   $('zuneCampaignRows').innerHTML = campaigns.data?.length ? campaigns.data.map(c => `<tr><td><strong>${esc(c.name)}</strong><br><small>${esc(c.id)}</small></td><td>${Number(c.recipient_count)||0}</td><td><span class="notification-pill">${esc(c.status)}</span></td><td>${esc(new Date(c.created_at).toLocaleString('sw-TZ'))}</td></tr>`).join('') : '<tr><td colspan="4" class="empty-state">Hakuna kampeni bado.</td></tr>';
-  } catch (e) {
-   $('zuneCampaignRows').innerHTML = `<tr><td colspan="4" class="empty-state">${esc(e.message)}</td></tr>`;
+   for(const result of [campaigns,queue,sent,failed])if(result.error)throw result.error;
+   $('ncTotal').textContent=String(campaigns.data?.length??0);
+   $('ncQueued').textContent=String(queue.count??0);
+   $('ncSent').textContent=String(sent.count??0);
+   $('ncFailed').textContent=String(failed.count??0);
+   $('zuneCampaignRows').innerHTML=campaigns.data?.length?campaigns.data.map(c=>`<tr><td><strong>${esc(c.name)}</strong><br><small>${esc(c.id)}</small></td><td>${Number(c.recipient_count)||0}</td><td><span class="nc-pill ${esc(c.status)}">${esc(statusLabel(c.status))}</span></td><td>${esc(date(c.created_at))}</td></tr>`).join(''):'<tr><td colspan="4" class="empty-state">Hakuna kampeni bado.</td></tr>';
+   await Promise.all([loadChannels(client),loadLogs(client)]);
+  }catch(error){
+   if($('zuneCampaignRows'))$('zuneCampaignRows').innerHTML=`<tr><td colspan="4" class="empty-state">${esc(error.message||error)}</td></tr>`;
+   notice('Imeshindikana kupakia Notification Center: '+(error.message||error),'error');
   }
  }
 
- async function processQueue() {
-  const button=$('zuneCampaignProcess'); const notice=$('zuneCampaignNotice'); button.disabled=true;
-  try { const {client}=await adminSession(); const {data,error}=await client.functions.invoke('zune-notification-worker',{body:{limit:20}}); if(error) throw error; notice.textContent=`Foleni imechakatwa. Zilizotumwa: ${data?.sent??0}; zilizoshindwa/kurudia: ${data?.failed??0}; zilizorukwa: ${data?.skipped??0}.`; await load(); }
-  catch(e){notice.textContent='Worker haijafanikiwa: '+(e.message||e)+' (hakikisha Edge Function ime-deployiwa).';}
-  finally{button.disabled=false;}
+ async function loadChannels(existingClient){
+  const client=existingClient|| (await adminSession()).client;
+  const {data,error}=await client.from('notification_channel_settings').select('channel,enabled,updated_at').order('channel');
+  if(error)throw error;
+  const labels={in_app:['In-app','Arifa ndani ya Marketplace'],push:['Push (FCM)','Arifa kwenye kifaa hata app ikiwa imefungwa'],email:['Email (SMTP)','Ujumbe kupitia barua pepe']};
+  $('ncChannelSettings').innerHTML=(data||[]).map(row=>`<div class="nc-channel-row"><div><strong>${labels[row.channel]?.[0]||esc(row.channel)}</strong><small>${labels[row.channel]?.[1]||''} · ${row.enabled?'Imewezeshwa':'Imezimwa'}</small></div><button class="nc-toggle" type="button" data-nc-channel="${esc(row.channel)}" aria-pressed="${String(!!row.enabled)}">${row.enabled?'WASHA':'ZIMA'}</button></div>`).join('')||'<p class="empty-state">Hakuna mipangilio ya channel.</p>';
  }
 
- async function createCampaign(event) {
-  event.preventDefault();
-  const button = $('zuneCampaignSubmit');
-  const notice = $('zuneCampaignNotice');
-  button.disabled = true;
-  try {
-   const { client, user } = await adminSession();
-   const role = $('zuneCampaignAudience').value;
-   const { data: profiles, error: audienceError } = await (role === 'all'
-    ? client.from('profiles').select('id,email,role').is('removed_at',null)
-    : client.from('profiles').select('id,email,role').eq('role',role).is('removed_at',null));
-   if (audienceError) throw audienceError;
-   const recipients = profiles || [];
-   if (!recipients.length) throw new Error('Hakuna walengwa hai katika kundi hili.');
-   const channels = [...$('zuneCampaignChannels').selectedOptions].map(o=>o.value);
-   if (!channels.length) throw new Error('Chagua angalau njia moja ya kutuma.');
-   if (channels.includes('email') && recipients.some(r=>!r.email)) {
-    throw new Error('Baadhi ya walengwa hawana email iliyohifadhiwa. Rekebisha kundi au anwani kabla ya kuendelea.');
-   }
-   const campaignName = $('zuneCampaignName').value.trim();
-   const titleSw = $('zuneCampaignTitleSw').value.trim();
-   const titleEn = $('zuneCampaignTitleEn').value.trim();
-   const bodySw = $('zuneCampaignBodySw').value.trim();
-   const bodyEn = $('zuneCampaignBodyEn').value.trim();
-   const priority = $('zuneCampaignPriority').value;
-   const key = crypto.randomUUID();
-   const review = `Kampeni: ${campaignName}\nWalengwa: ${recipients.length}\nNjia: ${channels.join(', ')}\nKipaumbele: ${priority}\n\nKichwa: ${titleSw}\n${bodySw}\n\nTitle: ${titleEn}\n${bodyEn}\n\nEndelea?`;
-   if (!window.confirm(review)) return;
-   notice.textContent = 'Inahifadhi kampeni na kuandaa foleni…';
-   const { data: campaign, error: campaignError } = await client.from('notification_campaigns').insert({
-    name: campaignName, campaign_kind:'broadcast', status:'queued', channels, priority,
-    audience:{role}, content:{title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn},
-    recipient_count:recipients.length, idempotency_key:key, created_by:user.id, approved_by:user.id, approved_at:new Date().toISOString(), started_at:new Date().toISOString()
+ async function toggleChannel(channel,enabled,button){
+  if(button)button.disabled=true;
+  try{
+   const {client,user}=await adminSession();
+   const {error}=await client.from('notification_channel_settings').update({enabled,updated_by:user.id,updated_at:new Date().toISOString()}).eq('channel',channel);
+   if(error)throw error;
+   await loadChannels(client);
+   notice('Mpangilio wa '+channel+' umehifadhiwa.','success');
+  }catch(error){notice('Imeshindikana kubadilisha channel: '+(error.message||error),'error');if(button)button.disabled=false;}
+ }
+
+ async function loadLogs(existingClient){
+  const body=$('ncDeliveryRows');if(!body)return;
+  try{
+   const client=existingClient||(await adminSession()).client;
+   const [queueLogs,pushLogs]=await Promise.all([
+    client.from('notification_delivery_logs').select('id,outbox_id,channel,provider,status,error_code,error_message,attempt,attempted_at').order('attempted_at',{ascending:false}).limit(100),
+    client.from('zune_push_delivery_logs').select('id,notification_id,outbox_id,platform,status,provider_message_id,provider_status,error_code,error_message,created_at').order('created_at',{ascending:false}).limit(100)
+   ]);
+   if(queueLogs.error)throw queueLogs.error;
+   if(pushLogs.error)throw pushLogs.error;
+   const rows=[
+    ...(queueLogs.data||[]).map(x=>({channel:x.channel,status:x.status,provider:x.provider,ref:x.outbox_id,detail:x.error_message||x.error_code||('Jaribio '+x.attempt),at:x.attempted_at})),
+    ...(pushLogs.data||[]).map(x=>({channel:'push',status:x.status,provider:'FCM · '+x.platform,ref:x.notification_id||x.outbox_id,detail:x.error_message||x.provider_message_id||x.error_code||'—',at:x.created_at}))
+   ].sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,150);
+   body.innerHTML=rows.length?rows.map(x=>`<tr><td>${esc(x.channel)}</td><td><span class="nc-pill ${esc(x.status)}">${esc(statusLabel(x.status))}</span></td><td>${esc(x.provider)}</td><td><small>${esc(x.ref||'—')}</small></td><td>${esc(x.detail||'—')}</td><td>${esc(date(x.at))}</td></tr>`).join(''):'<tr><td colspan="6" class="empty-state">Hakuna delivery logs bado.</td></tr>';
+  }catch(error){body.innerHTML=`<tr><td colspan="6" class="empty-state">${esc(error.message||error)}</td></tr>`;}
+ }
+
+ async function processQueue(){
+  const button=$('zuneCampaignProcess');if(busy)return;busy=true;if(button){button.disabled=true;button.textContent='Inachakata...';}
+  try{
+   const {client}=await adminSession();
+   const {data,error}=await client.functions.invoke('zune-notification-worker',{body:{limit:20}});
+   if(error)throw error;
+   notice(`Foleni imechakatwa. Zilizokubaliwa: ${data?.sent??0}; zilizoshindwa/kurudia: ${data?.failed??0}; zilizorukwa: ${data?.skipped??0}.`,'success');
+   await load();
+  }catch(error){notice('Worker haijafanikiwa: '+(error.message||error),'error');}
+  finally{busy=false;if(button){button.disabled=false;button.textContent='Endesha foleni sasa';}}
+ }
+
+ async function createCampaign(event){
+  event.preventDefault();if(busy)return;busy=true;
+  const button=$('zuneCampaignSubmit');if(button){button.disabled=true;button.textContent='Inaandaa...';}
+  let campaignId=null;
+  try{
+   const {client,user}=await adminSession();
+   const role=$('zuneCampaignAudience').value;
+   let query=client.from('profiles').select('id,email,role').eq('account_status','active').is('removed_at',null);
+   if(role!=='all')query=query.eq('role',role);
+   const {data:profiles,error:audienceError}=await query;
+   if(audienceError)throw audienceError;
+   const recipients=profiles||[];
+   if(!recipients.length)throw new Error('Hakuna walengwa hai katika kundi hili.');
+   const channels=selectedChannels();if(!channels.length)throw new Error('Chagua angalau njia moja ya kutuma.');
+   if(channels.includes('email')&&recipients.some(r=>!r.email))throw new Error('Baadhi ya walengwa hawana email. Ondoa Email au kamilisha email zao kwanza.');
+   const name=$('zuneCampaignName').value.trim(),titleSw=$('zuneCampaignTitleSw').value.trim(),titleEn=$('zuneCampaignTitleEn').value.trim();
+   const bodySw=$('zuneCampaignBodySw').value.trim(),bodyEn=$('zuneCampaignBodyEn').value.trim(),priority=$('zuneCampaignPriority').value;
+   const url=actionUrl($('zuneCampaignActionUrl').value);
+   const review=`Kampeni: ${name}\nWalengwa: ${recipients.length}\nNjia: ${channels.join(', ')}\nKipaumbele: ${priority}\nKiungo: ${url||'Hakuna'}\n\n${titleSw}\n${bodySw}\n\n${titleEn}\n${bodyEn}\n\nTuma sasa?`;
+   if(!window.confirm(review))return;
+   notice('Inahifadhi kampeni na kuandaa ujumbe...','info');
+   const now=new Date().toISOString();
+   const {data:campaign,error:campaignError}=await client.from('notification_campaigns').insert({
+    name,campaign_kind:'broadcast',status:'queued',channels,priority,audience:{role},content:{title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url},
+    recipient_count:recipients.length,idempotency_key:crypto.randomUUID(),created_by:user.id,approved_by:user.id,approved_at:now,started_at:now
    }).select('id').single();
-   if (campaignError) throw campaignError;
-   const rows = [];
-   for (const recipient of recipients) {
-    for (const channel of channels) {
-     const dedupeKey = `${campaign.id}:${recipient.id}:${channel}`;
-     if (channel === 'in_app') {
-      rows.push({ kind:'in_app', value:{user_id:recipient.id,type:'broadcast',title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:null,data:{campaign_id:campaign.id,priority}} ,dedupeKey });
-     } else {
-      rows.push({ kind:'outbox', value:{campaign_id:campaign.id,user_id:recipient.id,channel,locale:'sw',payload:{email:recipient.email,title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,priority},status:'queued',attempts:0,max_attempts:5,next_attempt_at:new Date().toISOString(),dedupe_key:dedupeKey},dedupeKey });
+   if(campaignError)throw campaignError;campaignId=campaign.id;
+   const inAppRows=[],outboxRows=[];
+   for(const recipient of recipients){
+    for(const channel of channels){
+     const dedupeKey=campaign.id+':'+recipient.id+':'+channel;
+     if(channel==='in_app'){
+      inAppRows.push({user_id:recipient.id,type:'broadcast',title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url,data:{campaign_id:campaign.id,priority,dedupe_key:dedupeKey}});
+     }else{
+      outboxRows.push({campaign_id:campaign.id,user_id:recipient.id,channel,locale:'sw',payload:{email:recipient.email,title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,priority,action_url:url},status:'queued',attempts:0,max_attempts:5,next_attempt_at:now,dedupe_key:dedupeKey});
      }
     }
    }
-   for (let i=0;i<rows.length;i+=100) {
-    const batch=rows.slice(i,i+100);
-    const inApp=batch.filter(x=>x.kind==='in_app').map(x=>x.value);
-    const outbox=batch.filter(x=>x.kind==='outbox').map(x=>x.value);
-    if(inApp.length){const {error}=await client.from('notifications').insert(inApp);if(error)throw error;}
-    if(outbox.length){const {error}=await client.from('notification_outbox').upsert(outbox,{onConflict:'dedupe_key',ignoreDuplicates:true});if(error)throw error;}
+   for(let i=0;i<inAppRows.length;i+=100){
+    const {error}=await client.from('notifications').insert(inAppRows.slice(i,i+100));if(error)throw error;
    }
-   notice.textContent = `Kampeni imehifadhiwa. Walengwa: ${recipients.length}. In-app imetumwa kwenye inbox; Email/Push ziko kwenye foleni na zinasubiri delivery worker.`;
+   for(let i=0;i<outboxRows.length;i+=100){
+    const {error}=await client.from('notification_outbox').upsert(outboxRows.slice(i,i+100),{onConflict:'dedupe_key',ignoreDuplicates:true});if(error)throw error;
+   }
+   if(!outboxRows.length){
+    const {error}=await client.from('notification_campaigns').update({status:'completed',completed_at:now}).eq('id',campaign.id);
+    if(error)throw error;
+   }
    $('zuneCampaignForm').reset();
+   notice(`Kampeni imehifadhiwa. Walengwa ${recipients.length}; in-app ${inAppRows.length}; foleni Email/Push ${outboxRows.length}. Mfumo wa foleni utaendelea kutuma moja kwa moja.`,'success');
    await load();
-  } catch (e) {
-   notice.textContent = 'Hitilafu: ' + (e.message || e);
-  } finally { button.disabled = false; }
+  }catch(error){
+   if(campaignId){try{const {client}=await adminSession();await client.from('notification_campaigns').update({status:'failed'}).eq('id',campaignId);}catch{}}
+   notice('Hitilafu: '+(error.message||error),'error');
+  }finally{busy=false;if(button){button.disabled=false;button.textContent='Kagua na tuma kampeni';}}
  }
 
- document.addEventListener('DOMContentLoaded', mount);
- document.addEventListener('zune:page-changed', e => { if(e.detail?.page==='notifications') mount(); });
- window.ZUNE_NOTIFICATION_CAMPAIGNS = { load, mount };
+ document.addEventListener('DOMContentLoaded',mount);
+ document.addEventListener('zune:page-changed',event=>{if(event.detail?.page==='notifications')mount();});
+ window.ZUNE_NOTIFICATION_CAMPAIGNS={load,mount,loadLogs,processQueue};
 })();
