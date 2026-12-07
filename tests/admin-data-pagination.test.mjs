@@ -8,7 +8,7 @@ const drivers=read("../js/driver-payments-admin.js");
 const payments=read("../js/zune-payment-center.js");
 assert.ok(core.includes("async function allRows") && core.includes("q.range(offset,offset+pageSize-1)"),"Shared Admin data loader must page until all rows are read.");
 assert.ok(core.includes("allRows,count"),"Shared allRows helper must be exported.");
-assert.ok(wallet.includes("allRows(c().cfg.TABLES.walletTransactions,500)"),"Wallet history must not stop at 300 rows.");
+assert.ok(wallet.includes("core().allRows(core().cfg.TABLES.walletTransactions, 500)"),"Wallet history must use the shared paginated loader and must not stop at 300 rows.");
 assert.ok(sellers.includes("c().allRows('profiles',500)") && sellers.includes("c().allRows('stores',500)"),"Seller and store directories must be fully paginated.");
 assert.ok(drivers.includes("async function fetchAll") && !drivers.includes(".limit(250)"),"Driver deliveries and payout history must be fully paginated.");
 assert.ok(payments.includes("async function readAll(table,cols,orderBy='created_at')"),"Payment centre must use unbounded page-by-page history loading.");
