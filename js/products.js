@@ -40,24 +40,26 @@ async function load(){
   if(window.ZUNE_AUTH_READY)await window.ZUNE_AUTH_READY;
   const client=c().db();if(!client)throw new Error('Supabase haijaunganishwa.');
   const status=$('productStatusFilter')?.value||'';
-  const term=String($('productsSearch')?.value||'').trim().replace(/[,%()]/g,' ').replace(/\\s+/g,' ').trim();
+  const term=String($('productsSearch')?.value||'').trim().replace(/[,%()]/g,' ').replace(/\s+/g,' ').trim();
   const from=page*pageSize,to=from+pageSize-1;
   let query=client.from('products').select('*',{count:'exact'}).order('created_at',{ascending:false}).range(from,to);
   if(status)query=query.eq('moderation_status',status);
   if(term)query=query.or('title.ilike.%'+term+'%,description.ilike.%'+term+'%,category.ilike.%'+term+'%');
-  const [result,allCount,pendingCount,blockedCount,removedCount]=await Promise.all([
+  const [result,allCount,approvedCount,pendingCount,blockedCount,removedCount]=await Promise.all([
    query,
    client.from('products').select('id',{count:'exact',head:true}),
+   client.from('products').select('id',{count:'exact',head:true}).eq('moderation_status','approved'),
    client.from('products').select('id',{count:'exact',head:true}).eq('moderation_status','pending'),
    client.from('products').select('id',{count:'exact',head:true}).eq('moderation_status','blocked'),
    client.from('products').select('id',{count:'exact',head:true}).eq('moderation_status','removed')
   ]);
   if(result.error)throw result.error;
-  for(const countResult of [allCount,pendingCount,blockedCount,removedCount])if(countResult.error)throw countResult.error;
+  for(const countResult of [allCount,approvedCount,pendingCount,blockedCount,removedCount])if(countResult.error)throw countResult.error;
   total=result.count||0;
   if(page>0&&page*pageSize>=total){page=Math.max(0,Math.ceil(total/pageSize)-1);return load();}
   products=result.data||[];
-  c().setText('totalProducts',(allCount.count??0).toLocaleString());
+  c().setText('productsTotalCount',(allCount.count??0).toLocaleString());
+  c().setText('productApprovedCount',(approvedCount.count??0).toLocaleString());
   c().setText('productPendingCount',(pendingCount.count??0).toLocaleString());
   c().setText('productBlockedCount',(blockedCount.count??0).toLocaleString());
   c().setText('productRemovedCount',(removedCount.count??0).toLocaleString());
