@@ -198,7 +198,8 @@ begin
     select t.provider_code,coalesce(t.provider_reference,t.provider_transaction_id)
       into v_original_method,v_original_reference
     from public.zune_order_payment_transactions t
-    where t.checkout_id=v_row.order_id
+    join public.orders o on o.checkout_id=t.checkout_id
+    where o.id=v_row.order_id
       and t.status in ('succeeded','paid','success')
     order by coalesce(t.paid_at,t.created_at) desc
     limit 1;
