@@ -175,13 +175,14 @@ async function load(){
   if($('zcmDashboardSellerRate'))$('zcmDashboardSellerRate').textContent=sellerRateLabel;
   if($('zcmSellerRateInput'))$('zcmSellerRateInput').value=globalRule?(Number(globalRule.rate)*100).toFixed(2):'';
   if($('zcmDriverRateInput'))$('zcmDriverRateInput').value=driverRule?(Number(driverRule.rate)*100).toFixed(2):'';
-  const scopeRank={seller:0,driver:1,category:2,global:3};
+  const scopeRank={seller:0,driver:1,driver_group:2,category:3,global:4};
   $('zcmRulesBody').innerHTML=commissionRules.length?[...commissionRules].sort((a,b)=>(scopeRank[a.scope]??9)-(scopeRank[b.scope]??9)||new Date(b.effective_from)-new Date(a.effective_from)).map(r=>{
    const starts=new Date(r.effective_from).getTime(),ends=r.effective_until?new Date(r.effective_until).getTime():null;
    const active=!!r.is_active&&starts<=now&&(!ends||ends>now);
    const status=active?'Active':!r.is_active?'Disabled':starts>now?'Scheduled':'Expired';
-   const scope=r.scope==='seller'?'Seller':r.scope==='driver'?'Driver · Delivery fee':r.scope==='category'?'Category':'Global';
-   return '<tr>'+cell(scope)+cell(r.name)+cell(r.scope_id||'—')+cell((Number(r.rate)*100).toFixed(2)+'%')+cell(date(r.effective_from))+cell(status)+'</tr>';
+   const scope=r.scope==='seller'?'Seller · Individual':r.scope==='driver'?(r.scope_id?'Driver · Individual':'Delivery · Global'):r.scope==='driver_group'?'Driver Group':r.scope==='category'?'Category':'Seller · Global';
+   const rateLabel=r.commission_mode==='fixed'?'TZS '+money(r.fixed_amount):((Number(r.rate)*100).toFixed(2)+'%');
+   return '<tr>'+cell(scope)+cell(r.name)+cell(r.scope_id||'—')+cell(rateLabel)+cell(date(r.effective_from))+cell(status)+'</tr>';
   }).join(''):'<tr><td colspan="6" class="empty-state">Hakuna commission rules.</td></tr>';
   $('zpmAllocations').innerHTML=allocations.length?allocations.map(x=>{
    const order=orderMap.get(x.order_id),status=order?.payment_status!=='paid'?'Needs review · payment pending':x.status;
