@@ -26,6 +26,7 @@ queryRows('zune_order_payment_transactions','id,checkout_id,provider_code,provid
 queryRows('payments','id,order_id,amount,payment_method,transaction_reference,payment_status,created_at,updated_at'),
 rpc('list_refunds',{status:'all',limit:200}),
 rpc('list_payouts',{status:'all',limit:250}),
+rpc('list_payout_methods',{status:'pending',limit:250}),
 rpc('list_cod',{limit:250}),
 rpc('list_audit',{limit:150}),
 rpc('finance_summary'),
