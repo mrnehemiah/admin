@@ -101,3 +101,10 @@
 .ztw-journal-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ztw-journal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
 @media(max-width:560px){.ztw-journal-dialog{padding:16px;border-radius:17px}.ztw-journal-two{grid-template-columns:1fr}.ztw-journal-actions>*{flex:1}}
+
+
+/* Explicit Admin confirmation for accounting-only journal posting */
+#walletPage .ztw-confirm-check{display:flex!important;grid-template-columns:20px minmax(0,1fr);align-items:flex-start;gap:10px;padding:12px;border:1px solid #cfe4d7;border-radius:12px;background:#f2faf5;color:#315b48!important;line-height:1.55}
+#walletPage .ztw-confirm-check input{width:17px!important;height:17px;margin:1px 0 0;accent-color:#16845c;flex:none}
+#walletPage .ztw-confirm-check span{font-size:12px;font-weight:650}
+#walletPage #ztwJournalHistoryBody td small{display:block;max-width:280px;margin-top:5px;white-space:normal;color:#64776e;line-height:1.45}
