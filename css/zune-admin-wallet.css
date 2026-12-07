@@ -81,3 +81,20 @@
 @media(max-width:900px){#walletPage .ztw-account-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#walletPage .ztw-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){#walletPage .ztw-hero{grid-template-columns:1fr;gap:15px}#walletPage .ztw-hero-side{border-left:0;border-top:1px solid rgba(255,255,255,.18);padding:8px 0 0}#walletPage .ztw-control-grid{grid-template-columns:1fr}#walletPage .ztw-intro-actions{width:100%;justify-content:space-between}#walletPage .ztw-section-head{align-items:flex-start;flex-direction:column}}
 @media(max-width:460px){#walletPage .ztw-account-grid{grid-template-columns:1fr}#walletPage .ztw-metrics{gap:8px}#walletPage .ztw-metric{padding:13px}#walletPage .ztw-metric>strong{font-size:18px}#walletPage .ztw-threshold-row{align-items:flex-start;flex-direction:column;gap:5px}#walletPage .ztw-threshold-row strong{text-align:left}}
+
+
+/* Treasury journal entry dialog */
+.ztw-journal-modal{position:fixed;inset:0;z-index:10050;background:rgba(8,25,20,.62);display:grid;place-items:center;padding:18px}
+.ztw-journal-modal[hidden]{display:none}
+.ztw-journal-dialog{width:min(680px,100%);max-height:min(92vh,900px);overflow:auto;background:#fff;border:1px solid #dce9e2;border-radius:22px;box-shadow:0 24px 80px rgba(0,0,0,.25);padding:22px;color:#183b31}
+.ztw-journal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.ztw-journal-head h3{margin:0 0 6px;font-size:21px}
+.ztw-journal-head p:not(.ztw-eyebrow){margin:0;color:#6e8179;font-size:13px}
+.ztw-journal-close{border:0;background:#eef4f0;color:#294d40;width:38px;height:38px;border-radius:12px;font-size:25px;cursor:pointer}
+#ztwJournalForm{display:grid;gap:13px}
+#ztwJournalForm label{display:grid;gap:6px;color:#37594d;font-size:12px;font-weight:700}
+#ztwJournalForm input,#ztwJournalForm select,#ztwJournalForm textarea{width:100%;min-width:0;border:1px solid #d8e4dd;border-radius:11px;background:#fbfdfb;color:#173c32;padding:11px 12px;font:inherit;font-size:14px;outline:none}
+#ztwJournalForm input:focus,#ztwJournalForm select:focus,#ztwJournalForm textarea:focus{border-color:#16845c;box-shadow:0 0 0 3px rgba(22,132,92,.12)}
+.ztw-journal-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ztw-journal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+@media(max-width:560px){.ztw-journal-dialog{padding:16px;border-radius:17px}.ztw-journal-two{grid-template-columns:1fr}.ztw-journal-actions>*{flex:1}}
