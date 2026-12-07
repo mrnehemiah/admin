@@ -115,7 +115,7 @@
     const count = $('ztwJournalCount');
     if (count) count.textContent = filtered.length.toLocaleString() + ' kati ya ' + journalRows.length.toLocaleString() + ' journal za hivi karibuni';
     if (!filtered.length) {
-      body.innerHTML = '<tr><td colspan="5" class="empty-state">Hakuna journal zinazolingana na utafutaji.</td></tr>';
+      body.innerHTML = '<tr><td colspan="6" class="empty-state">Hakuna journal zinazolingana na utafutaji.</td></tr>';
       return;
     }
     body.innerHTML = filtered.map(row => '<tr>' +
