@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const base = readFileSync(new URL("../supabase/migrations/20261207024727_zune_master_treasury_ledger_v1.sql", import.meta.url), "utf8");
+const hardening = readFileSync(new URL("../supabase/migrations/20261207025037_zune_master_treasury_posting_integrity_v1.sql", import.meta.url), "utf8");
+const wallet = readFileSync(new URL("../js/wallet.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+for (const marker of [
+  "private.zune_treasury_accounts",
+  "private.zune_treasury_journals",
+  "private.zune_treasury_entries",
+  "zune_treasury_journals_immutable",
+  "zune_treasury_entries_immutable",
+  "public.zune_admin_treasury_dashboard()",
+  "public.zune_admin_treasury_post_journal",
+  "public.zune_is_admin()",
+  "public.zune_current_session_valid()",
+  "revoke all on function public.zune_admin_treasury_dashboard() from public, anon",
+  "grant execute on function public.zune_admin_treasury_dashboard() to authenticated"
+]) assert.ok(base.includes(marker), 'Missing Master Treasury control: ' + marker);
+
+for (const marker of [
+  "pg_advisory_xact_lock",
+  "hashtextextended('zune_master_treasury_ledger'",
+  "round(x.debit,2) <> x.debit",
+  "round(x.credit,2) <> x.credit",
+  "v_count > 100",
+  "Treasury cash or clearing account cannot become negative"
+]) assert.ok(hardening.includes(marker), 'Missing Treasury posting integrity guard: ' + marker);
+
+for (const marker of [
+  "rpc('zune_admin_treasury_dashboard')",
+  "rpc('zune_admin_treasury_post_journal'",
+  "p_entries:",
+  "renderJournals(data.recent_journals || [])",
+  "populateJournalAccounts(data.accounts || [])"
+]) assert.ok(wallet.includes(marker), 'Missing Treasury UI integration: ' + marker);
+
+for (const marker of [
+  'id="ztwJournalForm"',
+  'value="mobile_money"',
+  'value="bank_payment"',
+  'value="payment_gateway"',
+  'value="cash_on_delivery"',
+  'value="card"',
+  "ADMIN-ONLY GOVERNANCE",
+  "Admin Mkuu pekee"
+]) assert.ok(html.includes(marker), 'Missing Admin Treasury UI requirement: ' + marker);
+
+assert.ok(!html.includes("Hadi TZS 100,000"), "Unapproved withdrawal threshold must not be presented as approved");
+assert.ok(!html.includes("Waidhinishaji wawili"), "Unapproved dual-approver rule must not be presented as approved");
+console.log("ZUNE Master Treasury ledger and Admin-only UI checks passed.");
