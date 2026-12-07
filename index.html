@@ -580,6 +580,22 @@
     <article class="ztw-metric"><span><i data-lucide="receipt-text"></i> Historical records</span><strong id="ztwLegacyCount">—</strong><small>Rekodi za wallet ya zamani</small></article>
   </div>
 
+  <section class="ztw-finance-bridge" aria-label="Unified finance ledger" style="margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel,rgba(255,255,255,.03))">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+      <div><p class="ztw-eyebrow">UNIFIED ACCOUNTING</p><h3 style="margin:4px 0">ZUNE Finance Ledger</h3><p style="margin:0;color:var(--muted)">Journal mpya za Master Treasury zinaandikwa pia kwenye ledger hii kwa transaction moja.</p></div>
+      <span class="ztw-status" id="ztwFinanceBridgeStatus">Inakagua muunganisho...</span>
+    </div>
+    <div class="ztw-metrics" style="margin-top:14px">
+      <article class="ztw-metric"><span>Finance accounts</span><strong id="ztwFinanceAccountCount">—</strong></article>
+      <article class="ztw-metric"><span>Finance journals</span><strong id="ztwFinanceJournalCount">—</strong></article>
+      <article class="ztw-metric"><span>Total debits</span><strong id="ztwFinanceDebits">—</strong></article>
+      <article class="ztw-metric"><span>Total credits</span><strong id="ztwFinanceCredits">—</strong></article>
+      <article class="ztw-metric"><span>Balance check</span><strong id="ztwFinanceBalanceStatus">—</strong></article>
+      <article class="ztw-metric"><span>Legacy journals not mirrored</span><strong id="ztwFinanceLegacyGap">—</strong></article>
+    </div>
+    <p style="margin:12px 0 0;color:var(--muted);font-size:12px">Rekodi za zamani hazijahama. Idadi ya legacy journals itaonyesha tofauti zinazohitaji reconciliation kabla ya backfill.</p>
+  </section>
+
   <div class="ztw-section-head"><div><p class="ztw-eyebrow">ACCOUNT STRUCTURE</p><h3>Treasury Accounts</h3><p>Akaunti tofauti kwa mapato, matumizi, akiba na settlement.</p></div><span class="ztw-status ztw-status-warn" id="ztwLedgerStatus">Ledger active · journal controlled by Admin Mkuu</span></div>
   <div class="ztw-account-grid" id="ztwAccountGrid">
     <article class="ztw-account-card ztw-account-main"><span class="ztw-account-icon"><i data-lucide="landmark"></i></span><div><strong>Main Treasury</strong><small>Fedha kuu za ZUNE</small></div><b>Haijaunganishwa</b></article>
@@ -1105,7 +1121,7 @@
 <script src="js/ads.js"></script>
   <script src="js/slides-admin.js?v=20261204-upload-progress-60s"></script>
 <script src="js/orders.js?v=product-variants-orders-1"></script>
-<script src="js/wallet.js?v=20261207-wallet-journal-tools-1"></script>
+<script src="js/wallet.js?v=20261207-finance-bridge-1"></script>
 <script src="js/transactions.js"></script>
 <script src="js/zune-payment-center.js?v=20261207-hybrid-1"></script>
 <script src="js/zune-finance-sidebar.js?v=20261206-seller-payouts-1"></script>
