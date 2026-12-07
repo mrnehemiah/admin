@@ -73,7 +73,7 @@
   $('sf30').textContent=fmt(rows.reduce((n,r)=>n+Number(r.total_30d||0),0));
   $('sfRecipients').textContent=fmt(rows.reduce((n,r)=>n+Number(r.recipients_30d||0),0));
   $('sfEventList').innerHTML=rows.map(row=>{
-   const channels=CHANNELS.map(([key,label])=>'<label><input type="checkbox" data-sf-channel="'+esc(key)+'" '+(row.allowed_channels?.includes(key)?'checked':'')+'> '+label+'</label>').join('');
+   const channels=CHANNELS.map(([key,label])=>'<label><input type="checkbox" data-sf-channel="'+esc(key)+'" '+(key==='in_app'?'checked disabled':(row.allowed_channels?.includes(key)?'checked':''))+'> '+(key==='in_app'?'In-app (lazima)':label)+'</label>').join('');
    return '<article class="sf-row" data-sf-type="'+esc(row.type_key)+'"><div><h4>'+esc(EVENT_LABELS[row.type_key]||row.name)+'</h4><div class="sf-meta">'+fmt(row.total_30d)+' arifa · '+fmt(row.recipients_30d)+' wapokeaji · '+(row.enabled?'Imewezeshwa':'Imezimwa')+'</div><label style="margin-top:8px"><input type="checkbox" data-sf-enabled '+(row.enabled?'checked':'')+'> Ruhusu aina hii ya arifa</label></div><div class="sf-controls"><div class="sf-channels">'+channels+'</div><button type="button" class="sf-save" data-sf-save="'+esc(row.type_key)+'">Hifadhi</button></div></article>';
   }).join('')||'<p>Hakuna aina za arifa za maduka zilizopatikana.</p>';
  }
@@ -95,11 +95,12 @@
   try{
    const {client,user}=await adminSession();
    const enabled=!!row.querySelector('[data-sf-enabled]')?.checked;
-   const allowed_channels=[...row.querySelectorAll('[data-sf-channel]:checked')].map(x=>x.dataset.sfChannel);
+   const allowed_channels=['in_app',...([...row.querySelectorAll('[data-sf-channel]:checked')].map(x=>x.dataset.sfChannel).filter(x=>x!=='in_app'))];
    if(!allowed_channels.length)throw new Error('Chagua angalau channel moja au zima aina hii ya arifa.');
    const {error}=await client.from('notification_types').update({enabled,allowed_channels,updated_by:user.id,updated_at:new Date().toISOString()}).eq('type_key',typeKey);
    if(error)throw error;
    $('sfStatus').textContent='Mipangilio ya '+(EVENT_LABELS[typeKey]||typeKey)+' imehifadhiwa.';
+   busy=false;
    await load();
   }catch(error){$('sfStatus').textContent='Imeshindikana kuhifadhi: '+(error.message||error);}
   finally{busy=false;button.disabled=false;button.textContent='Hifadhi';}
