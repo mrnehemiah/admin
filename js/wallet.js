@@ -306,6 +306,12 @@
         setText('ztwFinanceDebits', fmtMoney(finance.total_debits));
         setText('ztwFinanceCredits', fmtMoney(finance.total_credits));
         setText('ztwFinanceLegacyGap', Number(finance.unmirrored_treasury_journals || 0).toLocaleString());
+        setText('ztwFinanceDriverGap', Number(finance.unmirrored_paid_driver_payouts || 0).toLocaleString());
+        setText('ztwFinanceSellerGap', Number(finance.unmirrored_paid_seller_payouts || 0).toLocaleString());
+        setText('ztwFinanceRefundGap', Number(finance.unmirrored_paid_refunds || 0).toLocaleString());
+        setText('ztwFinanceCollections', Number(finance.active_collection_providers || 0).toLocaleString());
+        setText('ztwFinanceDisbursements', Number(finance.active_disbursement_providers || 0).toLocaleString());
+        setText('ztwFinanceDriverRules', Number(finance.active_driver_commission_rules || 0).toLocaleString());
         const hasFinanceJournals = Number(finance.journal_count || 0) > 0;
         setText('ztwFinanceBalanceStatus', !hasFinanceJournals ? 'No entries yet' : (finance.balanced ? 'Balanced' : 'Imbalance detected'));
         const status = $('ztwFinanceBridgeStatus');
