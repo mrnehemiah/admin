@@ -49,7 +49,67 @@ function metric(label,val,sub='Takwimu za database'){return `<article class="met
 async function rpc(name,args={}){const {data,error}=await db().rpc(name,args);if(error)throw error;return data}
 async function loadDashboard(){const d=await rpc('admin_dashboard_overview');const cards=[['Watumiaji',d.users_total],['Buyers',d.buyers_total],['Sellers',d.sellers_total],['Seller applications pending',d.seller_applications_pending],['Bidhaa',d.products_total],['Orders pending',d.orders_pending],['Orders completed',d.orders_completed],['Payments pending',d.payments_pending],['Gross completed orders',`TZS ${Number(d.gross_completed_orders_tzs||0).toLocaleString()}`],['Commission earned',`TZS ${Number(d.commission_completed_tzs||0).toLocaleString()}`],['Wallet liabilities',`TZS ${Number(d.wallet_balances_tzs||0).toLocaleString()}`],['Withdrawals pending',d.withdrawals_pending],['Open disputes',d.disputes_open],['Open support tickets',d.support_open],['Verified individuals',d.verified_individuals_total],['Verified stores',d.verified_stores_total]];$('pageContent').innerHTML=head('Dashboard','Muhtasari wa ZUNE Marketplace kutoka database halisi.')+`<div class="metrics">${cards.map(x=>metric(...x)).join('')}</div><div class="grid2"><div class="panel"><h3>Hali ya mfumo</h3><p class="status-line"><span class="live-dot"></span> Supabase session imethibitishwa.</p><p class="muted">Takwimu zimetolewa: ${esc(fmt(d.generated_at))}</p><p class="muted">Commission rate ya sasa: ${d.commission_rate_global==null?'Haijawekwa':(Number(d.commission_rate_global)*100)+'%'}</p></div><div class="panel"><h3>Vitu vinavyohitaji uangalizi</h3><p>Maombi ya seller: <b>${esc(d.seller_applications_pending)}</b></p><p>Malipo yanayosubiri: <b>${esc(d.payments_pending)}</b></p><p>Withdrawals: <b>${esc(d.withdrawals_pending)}</b></p><p>Disputes: <b>${esc(d.disputes_open)}</b></p></div></div>`;}
 function getRows(data,key){if(Array.isArray(data))return data;if(key&&Array.isArray(data?.[key]))return data[key];if(Array.isArray(data?.data))return data.data;return data&&typeof data==='object'?[data]:[]}
-async function loadModule(id){const m=modules[id];if(!m)return;if(id==='backup'){await loadBackup();return}if(m.apiManagement){await loadApiManagement();return}if(id==='announcements'){await loadAnnouncements();return}if(m.report){await loadReports();return}if(m.settings){await loadSettings();return}if(m.account){loadAccount();return}
+
+async function loadPromotions(){
+  const [overview,couponResult,promoResult,storeResult,productResult]=await Promise.all([
+    rpc('zune_admin_marketing_overview'),
+    db().from('coupons').select('id,code,description,discount_type,discount_value,min_order_amount,max_discount_amount,usage_limit,usage_count,starts_at,expires_at,status,funding_source,budget_amount,budget_spent,eligible_store_ids,eligible_product_ids').order('created_at',{ascending:false}).limit(150),
+    db().from('seller_promotions').select('id,store_id,seller_id,title,description,discount_type,discount_value,starts_at,expires_at,status,admin_note,created_at').order('created_at',{ascending:false}).limit(150),
+    db().from('stores').select('id,store_name,owner_id').eq('is_active',true).order('store_name'),
+    db().from('products').select('id,title,vendor_id').eq('moderation_status','approved').is('removed_at',null).order('title').limit(500)
+  ]);
+  for(const r of [couponResult,promoResult,storeResult,productResult])if(r.error)throw r.error;
+  const coupons=couponResult.data||[],promos=promoResult.data||[],stores=storeResult.data||[],products=productResult.data||[];
+  const storeNames=new Map(stores.map(x=>[x.id,x.store_name]));
+  const money=v=>'TZS '+Number(v||0).toLocaleString('en-TZ',{maximumFractionDigits:2});
+  const discount=p=>p.discount_type==='percentage'?Number(p.discount_value)+'%':money(p.discount_value);
+  const couponRows=coupons.map(c=>'<tr><td><b>'+esc(c.code)+'</b><div class="muted small">'+esc(c.funding_source||'legacy')+'</div></td><td>'+esc(discount(c))+'</td><td>'+esc((c.eligible_store_ids||[]).length?c.eligible_store_ids.length+' maduka':'Maduka yote')+' · '+esc((c.eligible_product_ids||[]).length)+' bidhaa</td><td>'+esc(c.funding_source==='zune_commission'?money(c.budget_spent)+' / '+money(c.budget_amount):'—')+'</td><td>'+esc(fmt(c.starts_at))+' — '+esc(c.expires_at?fmt(c.expires_at):'Hakuna mwisho')+'</td><td>'+esc(c.usage_count)+' / '+esc(c.usage_limit??'∞')+'</td><td>'+pill(c.status)+'</td></tr>').join('');
+  const promoRows=promos.map(p=>{
+    const actions=['pending_approval','changes_requested','approved'].includes(p.status);
+    return '<tr><td><b>'+esc(storeNames.get(p.store_id)||p.store_id)+'</b></td><td><b>'+esc(p.title)+'</b><div class="muted small">'+esc(p.description||'')+'</div></td><td>'+esc(discount(p))+'</td><td>'+esc(fmt(p.starts_at))+' — '+esc(fmt(p.expires_at))+'</td><td>'+pill(p.status)+(p.admin_note?'<div class="muted small">'+esc(p.admin_note)+'</div>':'')+'</td><td>'+(actions?'<div class="action-row"><button class="btn primary" data-promo-review="approved" data-id="'+esc(p.id)+'">Idhinisha</button><button class="btn secondary" data-promo-review="changes_requested" data-id="'+esc(p.id)+'">Omba marekebisho</button><button class="btn danger" data-promo-review="rejected" data-id="'+esc(p.id)+'">Kataa</button></div>':'—')+'</td></tr>';
+  }).join('');
+  const storeOptions=stores.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.store_name)+'</option>').join('');
+  const productOptions=products.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.title)+' · '+esc(storeNames.get(x.vendor_id)||'Duka')+'</option>').join('');
+  $('pageContent').innerHTML=head('Coupons & Promotions','Simamia coupon zinazofadhiliwa na commission ya ZUNE na pitia maombi ya promotion ya wauzaji.')+
+  '<div class="metrics">'+metric('Salio la marketing wallet',money(overview?.available_balance),'Fedha zinazoweza kutumika')+metric('Commission iliyokusanywa',money(overview?.lifetime_commission),'Mapato ya commission')+metric('Bajeti iliyotumika',money(overview?.coupon_spent),'Coupon za ZUNE')+metric('Campaign active',overview?.active_campaigns??0,'Coupon za platform')+'</div>'+
+  '<div class="grid2"><section class="panel"><h3>Tengeneza ZUNE coupon</h3><p class="muted">Bajeti itakatwa kwenye marketing wallet kupitia RPC salama ya backend. Hakuna gateway inayohitajika hapa.</p>'+
+  '<form id="adminCouponForm"><label class="field">Coupon code<input name="code" required minlength="3" maxlength="40" pattern="[A-Za-z0-9_-]+" placeholder="ZUNEWEEKEND"></label>'+
+  '<label class="field">Maelezo<input name="description" maxlength="500"></label>'+
+  '<div class="grid2"><label class="field">Aina ya punguzo<select name="discount_type"><option value="percentage">Asilimia (%)</option><option value="fixed">Kiasi (TZS)</option></select></label><label class="field">Kiwango cha punguzo<input name="discount_value" type="number" min="0.01" step="0.01" required></label></div>'+
+  '<div class="grid2"><label class="field">Order ya chini (TZS)<input name="min_order_amount" type="number" min="0" step="0.01" value="0"></label><label class="field">Punguzo la juu (TZS)<input name="max_discount_amount" type="number" min="0.01" step="0.01"></label></div>'+
+  '<div class="grid2"><label class="field">Matumizi yote<input name="usage_limit" type="number" min="1" step="1"></label><label class="field">Kikomo kwa mteja<input name="max_per_buyer" type="number" min="1" step="1"></label></div>'+
+  '<div class="grid2"><label class="field">Inaanza<input name="starts_at" type="datetime-local" required></label><label class="field">Inaisha (hiari)<input name="expires_at" type="datetime-local"></label></div>'+
+  '<label class="field">Bajeti (TZS)<input name="budget_amount" type="number" min="1" step="0.01" required></label>'+
+  '<label class="field">Maduka yanayostahili<select name="store_ids" multiple size="4">'+storeOptions+'</select><small class="muted">Usipochagua duka, coupon itahusu maduka yote.</small></label>'+
+  '<label class="field">Bidhaa maalum (hiari)<select name="product_ids" multiple size="5">'+productOptions+'</select></label>'+
+  '<div class="toolbar"><button class="btn primary" type="submit" id="createCouponBtn">Tengeneza coupon</button><button class="btn ghost" type="reset">Futa</button></div><p id="couponFormMessage" class="muted small" aria-live="polite"></p></form></section>'+
+  '<section class="panel"><div class="page-head"><div><h3>Muhtasari wa fedha</h3><p>Ufadhili wa coupon za ZUNE hutoka kwenye commission iliyokusanywa.</p></div><button class="btn ghost" id="refreshPromotions">Refresh</button></div>'+
+  '<p>Salio linalopatikana: <b>'+esc(money(overview?.available_balance))+'</b></p><p>Jumla ya commission: <b>'+esc(money(overview?.lifetime_commission))+'</b></p><p>Coupon zilizotumika: <b>'+esc(money(overview?.coupon_spent))+'</b></p><p class="muted small">Mfumo wa coupon unaendelea kufanya kazi hata kabla gateway ya malipo haijaunganishwa; uthibitisho wa malipo ya oda unabaki upande wa backend.</p></section></div>'+
+  '<section class="panel"><div class="page-head"><div><h3>Coupon za Marketplace</h3><p>Coupon za platform na za wauzaji.</p></div><span class="pill">'+coupons.length+' records</span></div><div class="table-wrap"><table><thead><tr><th>Code</th><th>Punguzo</th><th>Walengwa</th><th>Bajeti / matumizi</th><th>Muda</th><th>Matumizi</th><th>Hali</th></tr></thead><tbody>'+(couponRows||'<tr><td colspan="7" class="empty">Hakuna coupon.</td></tr>')+'</tbody></table></div></section>'+
+  '<section class="panel"><div class="page-head"><div><h3>Maombi ya Seller Promotions</h3><p>Idhinisha, omba marekebisho au kataa kwa sababu iliyoandikwa.</p></div><span class="pill">'+promos.length+' records</span></div><div class="table-wrap"><table><thead><tr><th>Duka</th><th>Promotion</th><th>Punguzo</th><th>Muda</th><th>Hali / maelezo</th><th>Vitendo</th></tr></thead><tbody>'+(promoRows||'<tr><td colspan="6" class="empty">Hakuna maombi ya promotion.</td></tr>')+'</tbody></table></div></section>';
+  const form=$('adminCouponForm');
+  const localDate=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+  form.elements.starts_at.value=localDate();
+  $('refreshPromotions').onclick=()=>render();
+  form.onsubmit=async e=>{
+    e.preventDefault();const b=$('createCouponBtn'),msg=$('couponFormMessage');if(b.disabled)return;
+    const fd=new FormData(form),starts=String(fd.get('starts_at')||''),expires=String(fd.get('expires_at')||'');
+    const toIso=v=>v?new Date(v).toISOString():null;
+    const numberOrNull=k=>String(fd.get(k)||'').trim()===''?null:Number(fd.get(k));
+    if(!starts||!Number.isFinite(Date.parse(starts))||(expires&&(!Number.isFinite(Date.parse(expires))||Date.parse(expires)<=Date.parse(starts)))){msg.textContent='Tarehe za coupon si sahihi.';return}
+    const storesSelected=[...form.elements.store_ids.selectedOptions].map(x=>x.value),productsSelected=[...form.elements.product_ids.selectedOptions].map(x=>x.value);
+    const args={p_code:String(fd.get('code')).trim().toUpperCase(),p_description:String(fd.get('description')||'').trim()||null,p_discount_type:String(fd.get('discount_type')),p_discount_value:Number(fd.get('discount_value')),p_min_order_amount:Number(fd.get('min_order_amount')||0),p_max_discount_amount:numberOrNull('max_discount_amount'),p_usage_limit:numberOrNull('usage_limit'),p_max_per_buyer:numberOrNull('max_per_buyer'),p_starts_at:toIso(starts),p_expires_at:toIso(expires),p_budget_amount:Number(fd.get('budget_amount')),p_store_ids:storesSelected,p_product_ids:productsSelected};
+    if(!Number.isFinite(args.p_discount_value)||args.p_discount_value<=0||!Number.isFinite(args.p_budget_amount)||args.p_budget_amount<=0){msg.textContent='Weka punguzo na bajeti sahihi.';return}
+    b.disabled=true;b.textContent='Inahifadhi...';msg.textContent='Inahifadhi coupon kupitia backend...';
+    try{const result=await rpc('zune_admin_create_platform_coupon',args);if(!result?.success)throw new Error('Backend haikuthibitisha kutengenezwa kwa coupon.');notify('Coupon '+result.code+' imetengenezwa.');await loadPromotions()}catch(err){msg.textContent=err.message||'Imeshindikana kutengeneza coupon.';notify(msg.textContent)}finally{b.disabled=false;b.textContent='Tengeneza coupon'}
+  };
+  $('pageContent').querySelectorAll('[data-promo-review]').forEach(b=>b.onclick=async()=>{
+    const note=prompt('Andika sababu/maelezo ya uamuzi (angalau herufi 5):');if(note===null)return;if(note.trim().length<5){notify('Maelezo lazima yawe na herufi 5 au zaidi.');return}
+    b.disabled=true;try{const result=await rpc('admin_review_seller_promotion',{p_promotion_id:b.dataset.id,p_decision:b.dataset.promoReview,p_note:note.trim()});notify('Uamuzi umehifadhiwa: '+(result?.status||b.dataset.promoReview));await loadPromotions()}catch(err){notify('Imeshindikana: '+(err.message||err));b.disabled=false}
+  });
+}
+
+async function loadModule(id){const m=modules[id];if(!m)return;if(id==='promotions'){await loadPromotions();return;}if(id==='backup'){await loadBackup();return}if(m.apiManagement){await loadApiManagement();return}if(id==='announcements'){await loadAnnouncements();return}if(m.report){await loadReports();return}if(m.settings){await loadSettings();return}if(m.account){loadAccount();return}
 let data;if(m.rpc){data=await rpc(m.rpc,m.rpcArgs());rows=getRows(data,m.unwrap)}else{const {data:d,error}=await db().from(m.table).select('*').order(m.cols.includes('created_at')?'created_at':m.cols[m.cols.length-1],{ascending:false}).limit(250);if(error)throw error;rows=d||[]}
 page=0;renderTable(id,m,rows);
 }
