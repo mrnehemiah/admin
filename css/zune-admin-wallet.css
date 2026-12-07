@@ -51,6 +51,9 @@
 #walletPage .ztw-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 #walletPage .ztw-action-grid button{display:grid;grid-template-columns:25px 1fr;align-items:center;gap:3px 8px;text-align:left;padding:12px;border:1px solid var(--border-color,#e5ebe7);border-radius:12px;background:#f8faf9;color:#52635b;opacity:.72;cursor:not-allowed}
 #walletPage .ztw-action-grid button svg{grid-row:span 2;width:20px;height:20px;color:#16845c}
+#walletPage .ztw-action-grid button:not(:disabled){opacity:1;cursor:pointer;border-color:#b9dfca;background:linear-gradient(135deg,#f0faf4,#fff);color:#174b37;box-shadow:0 5px 14px rgba(20,100,65,.08)}
+#walletPage .ztw-action-grid button:not(:disabled):hover{border-color:#16845c;transform:translateY(-1px)}
+#walletPage .ztw-action-grid button:disabled{cursor:not-allowed;opacity:.55}
 #walletPage .ztw-action-grid button span{font-size:11px;font-weight:750}
 #walletPage .ztw-action-grid button small{font-size:10px;color:#85938c}
 #walletPage .ztw-inline-note{display:flex;gap:9px;align-items:flex-start;margin-top:14px;padding:11px;border-radius:11px;background:#eff6f2;color:#53675c;font-size:10px;line-height:1.55}
