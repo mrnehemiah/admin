@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071c18"><title>WhatsApp Messaging Center | ZUNE Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/admin.css?v=5"><link rel="stylesheet" href="../css/whatsapp-center.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="../js/config.js"></script><script defer src="../js/supabase.js"></script><script defer src="../js/whatsapp-center.js?v=1"></script>
+</head>
+<body class="wa-page">
+<div class="wa-shell">
+<aside class="wa-sidebar"><a class="wa-brand" href="../index.html"><span>Z</span><b>ZUNE <small>PREMIUM ADMIN</small></b></a><div class="wa-side-label">COMMUNICATIONS</div><a class="wa-side-link active" href="whatsapp-center.html">◉ WhatsApp Center</a><a class="wa-side-link" href="../index.html#notifications">♧ Notifications</a><a class="wa-side-link" href="../index.html#support-tickets">♧ Support Tickets</a><div class="wa-side-foot">ADMIN ACCESS ONLY</div></aside>
+<main class="wa-main">
+<header class="wa-top"><div><small>ZUNE CONTROL CENTER / COMMUNICATIONS</small><h1>WhatsApp Messaging Center</h1><p>Broadcast salama na mazungumzo ya moja kwa moja na wateja wa ZUNE.</p></div><div class="wa-status"><i></i><span id="waConnection">Inaunganisha...</span></div></header>
+<div class="wa-notice" id="waNotice">WhatsApp Cloud API bado inahitaji Meta Business credentials na namba rasmi ya ZUNE kabla ya kutuma ujumbe.</div>
+<section class="wa-kpis"><article><small>Mazungumzo</small><strong id="waConversationCount">—</strong></article><article><small>Yamefunguliwa (24h)</small><strong id="waOpenCount">—</strong></article><article><small>Yamepokelewa leo</small><strong id="waInboundCount">—</strong></article><article><small>Yamefeli leo</small><strong id="waFailedCount">—</strong></article></section>
+<div class="wa-tabs"><button class="active" data-tab="inbox">Live Chat</button><button data-tab="broadcast">Broadcast Campaign</button></div>
+<section class="wa-tab-panel active" id="waInboxPanel"><div class="wa-inbox">
+<aside class="wa-conversation-list"><div class="wa-list-head"><b>Inbox</b><button id="waRefresh" type="button">↻ Refresh</button></div><input id="waSearch" type="search" placeholder="Tafuta namba au jina..." aria-label="Tafuta mazungumzo"><div id="waConversations" class="wa-conversations"><p class="wa-empty">Inapakia mazungumzo...</p></div></aside>
+<div class="wa-chat"><div class="wa-chat-head"><div><b id="waChatName">Chagua mazungumzo</b><small id="waChatPhone">Hakuna mazungumzo yaliyochaguliwa</small></div><span id="waWindowBadge" class="wa-window">—</span></div><div id="waMessages" class="wa-messages"><p class="wa-empty">Chagua mteja ili kuona mazungumzo.</p></div><form id="waReplyForm" class="wa-reply"><textarea id="waReplyText" rows="2" maxlength="4096" placeholder="Andika ujumbe..." aria-label="Ujumbe wa WhatsApp" required></textarea><button type="submit">Tuma ↗</button><label><input id="waUseTemplate" type="checkbox"> Tumia template</label><input id="waTemplateName" type="text" placeholder="approved_template_name" hidden></form></div>
+</div></section>
+<section class="wa-tab-panel" id="waBroadcastPanel"><div class="wa-campaign">
+<div><h2>Tengeneza Broadcast</h2><p>Ujumbe wa kampeni hutumwa kwa waliochagua kupokea matangazo pekee, kwa kutumia template iliyoidhinishwa na Meta.</p></div>
+<form id="waBroadcastForm" class="wa-form">
+<label>Jina la kampeni<input id="waCampaignName" type="text" maxlength="100" placeholder="Mfano: Ofa za mwisho wa mwaka" required></label>
+<label>Kundi la walengwa<select id="waAudience"><option value="all">Makundi yote (waliokubali)</option><option value="buyer">Customers</option><option value="vendor">Sellers</option><option value="driver">Drivers</option></select></label>
+<label>Jina la template iliyoidhinishwa<input id="waBroadcastTemplate" type="text" placeholder="zune_campaign_name" required></label>
+<label>Lugha ya template<select id="waBroadcastLanguage"><option value="sw">Kiswahili (sw)</option><option value="en">English (en)</option></select></label>
+<div class="wa-consent-note">✓ Mfumo utachuja ridhaa ya matangazo, namba zilizothibitishwa na kundi la mtumiaji kabla ya kutuma. Kikomo cha awali ni 100 wapokeaji kwa kampeni moja.</div>
+<button type="submit" id="waBroadcastSend">Tuma kampeni</button><p id="waBroadcastResult" role="status"></p>
+</form></div></section>
+<footer>© 2026 ZUNE · WhatsApp Business Platform integration · All actions are audited.</footer>
+</main></div>
+</body></html>
