@@ -66,14 +66,21 @@ function renderForm() {
 function preview() {
  readFields();
  const badge = (key, text, cls) => value[key] ? '<span class="zpc-product-badge '+cls+'">'+text+'</span>' : '';
- const actions = [
-  ['showQuickView','Quick View'],['showWishlist','♡ Wishlist'],
-  ['showAddToCart','Add to Cart'],['showBuyNow','Buy Now'],
-  ['showShare','Share'],['showCompare','Compare']
+ const primaryActions = [
+  ['showQuickView','Angalia'],['showAddToCart','Weka Cart']
+ ].filter(([key]) => value[key]).map(([,label]) => '<span class="zpc-preview-primary">'+label+'</span>').join('');
+ const secondaryActions = [
+  ['showBuyNow','Nunua sasa'],['showCompare','Linganisha'],['showShare','Shiriki'],
+  ['showCopyLink','Nakili kiungo'],['showFollowStore','Fuata duka'],['showReport','Ripoti'],
+  ['showPriceAlert','Arifa ya bei'],['showBackInStock','Nijulishe']
  ].filter(([key]) => value[key]).map(([,label]) => '<span>'+label+'</span>').join('');
+ const actions = primaryActions + (secondaryActions
+  ? '<details class="zpc-preview-more"><summary>•••</summary><div>'+secondaryActions+'</div></details>'
+  : '');
  const p = $('zpc-preview');
  p.className = 'zpc-preview radius-'+value.cardRadius+' density-'+value.density;
  p.dataset.layout = value.desktopLayout;
+ p.dataset.mobileLayout = value.mobileLayout;
  p.innerHTML = '<div class="zpc-image-wrap ratio-'+value.imageRatio+(value.showTanzaniaEdge?' tanzania-edge':'')+'">'+
   (value.showProductImage ? '<img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=720&auto=format&fit=crop&q=80" alt="Mfano wa bidhaa">' : '<div class="zpc-image-placeholder">ZUNE</div>')+
   '<div class="zpc-badges">'+badge('showDiscount','−15%','discount')+badge('showVerifiedBadge','✓ Verified','verified')+badge('showStock','Stock: '+(value.lowStockThreshold)+'','stock')+'</div>'+
@@ -85,8 +92,6 @@ function preview() {
   (value.showPrice ? '<div class="zpc-price">'+(value.showDiscount?'<del>TSh 100,000</del>':'')+'<strong>TSh 85,000</strong></div>' : '')+
   (value.showStock ? '<p class="zpc-stock">● In stock · Few left</p>' : '')+
   '<div class="zpc-preview-actions">'+actions+'</div>'+
-  (value.showFollowStore ? '<div class="zpc-follow">+ Follow Store</div>' : '')+
-  (value.showReport || value.showCopyLink || value.showPriceAlert || value.showBackInStock ? '<div class="zpc-secondary-actions">'+[value.showReport?'Report':null,value.showCopyLink?'Copy link':null,value.showPriceAlert?'Price alert':null,value.showBackInStock?'Back in stock':null].filter(Boolean).join(' · ')+'</div>' : '')+
   '</div>';
  p.style.boxShadow = value.animations ? '0 15px 35px rgba(0,0,0,.14)' : 'none';
 }
