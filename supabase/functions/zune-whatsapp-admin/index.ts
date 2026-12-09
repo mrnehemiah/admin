@@ -108,14 +108,14 @@ Deno.serve(async (req) => {
       for (const target of targets) {
         try {
           const result = await sendCloudMessage(target.phone_e164, {
-            type: "template", template: { name: templateName, language: { code: String(input.language || "sw") } },
+            type: "template", template: { name: templateName, language: { code: languageCode } },
           });
           const providerId = result?.messages?.[0]?.id || null;
           let { data: conv } = await db.from("whatsapp_conversations").upsert({
             user_id: target.user_id, phone_e164: target.phone_e164, last_message_at: new Date().toISOString(),
           }, { onConflict: "phone_e164" }).select("id").single();
           if (conv?.id) await db.from("whatsapp_messages").insert({
-            conversation_id: conv.id, user_id: target.user_id, direction: "outbound", message_type: "template",
+            conversation_id: conv.id, campaign_id: campaign.id, user_id: target.user_id, direction: "outbound", message_type: "template",
             template_name: templateName, provider_message_id: providerId, status: "sent", sent_by: user.id,
           });
           sent++;
