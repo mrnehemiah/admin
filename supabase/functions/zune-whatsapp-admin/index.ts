@@ -75,6 +75,14 @@ Deno.serve(async (req) => {
       if (ce) throw ce;
       const windowOpen = !!conversation.window_expires_at && new Date(conversation.window_expires_at).getTime() > Date.now();
       if (!windowOpen && !templateName) return json({ error: "CUSTOMER_SERVICE_WINDOW_CLOSED_TEMPLATE_REQUIRED" }, 409);
+      if (templateName && conversation.user_id) {
+        const { data: consent, error: consentError } = await db.from("whatsapp_contact_preferences")
+          .select("marketing_opt_in,consent_at,revoked_at").eq("user_id", conversation.user_id).maybeSingle();
+        if (consentError) throw consentError;
+        if (!consent?.marketing_opt_in || !consent.consent_at || consent.revoked_at) {
+          return json({ error: "WHATSAPP_MARKETING_CONSENT_REQUIRED" }, 403);
+        }
+      }
       const payload = templateName
         ? { type: "template", template: { name: templateName, language: { code: language }, ...(Array.isArray(input.components) ? { components: input.components } : {}) } }
         : { type: "text", text: { preview_url: false, body } };
@@ -95,8 +103,10 @@ Deno.serve(async (req) => {
       if (!["buyer", "vendor", "driver", "all"].includes(role)) return json({ error: "Invalid audience segment" }, 400);
       const templateName = String(input.template_name || "").trim();
       if (!templateName) return json({ error: "Approved WhatsApp template required for campaigns" }, 400);
+      const campaignName = String(input.campaign_name || "").trim();
+      if (campaignName.length < 2 || campaignName.length > 120) return json({ error: "Campaign name must be 2-120 characters" }, 400);
       const { data: prefs, error: pe } = await db.from("whatsapp_contact_preferences")
-        .select("user_id,phone_e164").eq("marketing_opt_in", true).is("revoked_at", null).limit(500);
+        .select("user_id,phone_e164").eq("marketing_opt_in", true).not("consent_at", "is", null).is("revoked_at", null).limit(500);
       if (pe) throw pe;
       const userIds = (prefs || []).map((p: any) => p.user_id);
       if (!userIds.length) return json({ ok: true, sent: 0, failed: 0, note: "No opted-in recipients" });
@@ -104,6 +114,11 @@ Deno.serve(async (req) => {
       if (pr) throw pr;
       const allowed = new Set((profiles || []).filter((p: any) => role === "all" || p.role === role).map((p: any) => p.id));
       const targets = (prefs || []).filter((p: any) => allowed.has(p.user_id)).slice(0, 100);
+      const { data: campaign, error: campaignError } = await db.from("whatsapp_campaigns").insert({
+        name: campaignName, audience_role: role, template_name: templateName, language_code: languageCode,
+        status: "sending", recipient_count: targets.length, created_by: user.id,
+      }).select("id").single();
+      if (campaignError) throw campaignError;
       let sent = 0, failed = 0;
       for (const target of targets) {
         try {
@@ -121,10 +136,15 @@ Deno.serve(async (req) => {
           sent++;
         } catch { failed++; }
       }
+      const { error: updateCampaignError } = await db.from("whatsapp_campaigns").update({
+        status: failed === 0 ? "completed" : sent === 0 ? "failed" : "partial",
+        sent_count: sent, failed_count: failed, completed_at: new Date().toISOString(),
+      }).eq("id", campaign.id);
+      if (updateCampaignError) throw updateCampaignError;
       await db.from("whatsapp_admin_audit").insert({
-        actor_id: user.id, action: "broadcast_sent", details: { role, template_name: templateName, sent, failed, recipient_count: targets.length },
+        actor_id: user.id, action: "broadcast_sent", details: { campaign_id: campaign.id, role, template_name: templateName, sent, failed, recipient_count: targets.length },
       });
-      return json({ ok: true, sent, failed, total: targets.length, capped: targets.length === 100 });
+      return json({ ok: true, campaign_id: campaign.id, sent, failed, total: targets.length, capped: targets.length === 100 });
     }
     return json({ error: "Unknown action" }, 400);
   } catch (error) {
