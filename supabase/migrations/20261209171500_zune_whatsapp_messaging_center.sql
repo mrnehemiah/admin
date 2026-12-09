@@ -45,7 +45,8 @@ create table if not exists public.whatsapp_campaigns (
 
 create table if not exists public.whatsapp_messages (
   id uuid primary key default gen_random_uuid(),
-  conversation_id uuid not null references public.whatsapp_conversations(id) on delete cascade,\n  campaign_id uuid references public.whatsapp_campaigns(id) on delete set null,
+  conversation_id uuid not null references public.whatsapp_conversations(id) on delete cascade,
+  campaign_id uuid references public.whatsapp_campaigns(id) on delete set null,
   user_id uuid references auth.users(id) on delete set null,
   direction text not null check (direction in ('inbound','outbound')),
   message_type text not null default 'text',
@@ -84,7 +85,8 @@ create index if not exists whatsapp_admin_audit_created_idx on public.whatsapp_a
 alter table public.whatsapp_contact_preferences enable row level security;
 alter table public.whatsapp_conversations enable row level security;
 alter table public.whatsapp_messages enable row level security;
-alter table public.whatsapp_campaigns enable row level security;\nalter table public.whatsapp_webhook_events enable row level security;
+alter table public.whatsapp_campaigns enable row level security;
+alter table public.whatsapp_webhook_events enable row level security;
 alter table public.whatsapp_admin_audit enable row level security;
 
 drop policy if exists whatsapp_preferences_read_own on public.whatsapp_contact_preferences;
