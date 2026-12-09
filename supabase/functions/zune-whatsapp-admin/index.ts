@@ -103,6 +103,8 @@ Deno.serve(async (req) => {
       if (!["buyer", "vendor", "driver", "all"].includes(role)) return json({ error: "Invalid audience segment" }, 400);
       const templateName = String(input.template_name || "").trim();
       if (!templateName) return json({ error: "Approved WhatsApp template required for campaigns" }, 400);
+      const languageCode = String(input.language || "sw").trim();
+      if (!/^[a-z]{2,3}(?:_[A-Z]{2})?$/.test(languageCode)) return json({ error: "Invalid template language code" }, 400);
       const campaignName = String(input.campaign_name || "").trim();
       if (campaignName.length < 2 || campaignName.length > 120) return json({ error: "Campaign name must be 2-120 characters" }, 400);
       const { data: prefs, error: pe } = await db.from("whatsapp_contact_preferences")
