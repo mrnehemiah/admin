@@ -57,3 +57,19 @@
 @media(max-width:1000px){.zpc-layout{grid-template-columns:1fr}.zpc-preview-panel{order:-1}.zpc-preview{max-width:310px}}
 @media(max-width:700px){.zpc-wrap{padding:19px 13px 42px}.zpc-heading{display:block}.zpc-status{margin-top:12px}.zpc-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.zpc-metric{padding:12px}.zpc-metric strong{font-size:19px}.zpc-toggles,.zpc-fields{grid-template-columns:1fr}.zpc-actions{flex-direction:column}.zpc-actions button{width:100%}.zpc-panel{padding:15px}.zpc-preview-panel{order:0}}
 @media(prefers-reduced-motion:reduce){.zpc-image-wrap.tanzania-edge:after{animation:none}}
+
+/* Preview mirrors the approved minimal white Marketplace product card. */
+.zpc-preview{max-width:330px!important;border:1px solid #e7ece8!important;border-radius:16px!important;background:#fff!important;color:#202522!important;box-shadow:0 7px 22px rgba(20,35,26,.09)!important}
+.zpc-image-wrap{aspect-ratio:1/1!important;background:#f5f6f5!important}
+.zpc-image-wrap img{object-fit:cover!important}
+.zpc-preview-body{padding:12px!important}
+.zpc-seller-line{margin-bottom:6px!important;color:#68746d!important}
+.zpc-preview-body h3{margin:0 0 6px!important;color:#202522!important;font-size:14px!important;font-weight:750!important;line-height:1.3!important}
+.zpc-rating{margin-bottom:5px!important}
+.zpc-price{margin-top:5px!important}
+.zpc-price strong{color:#087a55!important;font-size:16px!important;font-weight:900!important}
+.zpc-preview-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin-top:10px!important}
+.zpc-preview-actions span{min-height:35px!important;display:grid!important;place-items:center!important;border:1px solid #dfe6e1!important;border-radius:9px!important;background:#fff!important;color:#35423a!important;font-size:10px!important}
+.zpc-preview-actions span:first-child{border-color:#087a55!important;background:#087a55!important;color:#fff!important}
+.zpc-preview-more summary{border-radius:9px!important}
+@media(max-width:700px){.zpc-preview{max-width:290px!important}.zpc-preview-body{padding:10px!important}}
