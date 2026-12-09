@@ -164,7 +164,7 @@ async function uploadAdminReelTus(file,path){
  });
 }
 async function uploadSound(e){
- e.preventDefault();const file=$('#soundFile').files?.[0],title=$('#soundTitle').value.trim(),license=$('#soundLicense').value.trim(),button=$('#soundUploadBtn'),message=$('#soundMessage');
+ const form=e.currentTarget;e.preventDefault();const file=$('#soundFile').files?.[0],title=$('#soundTitle').value.trim(),license=$('#soundLicense').value.trim(),button=$('#soundUploadBtn'),message=$('#soundMessage');
  if(!file||!title||!license||!$('#soundCommercial').checked)return;
  const allowed=['audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/ogg','audio/webm'];
  if(!allowed.includes(file.type)){toast('Aina ya audio haikubaliki.');return}
@@ -176,13 +176,13 @@ async function uploadSound(e){
   const up=await db().storage.from('zune-reel-audio').upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});if(up.error)throw up.error;
   const ins=await db().from('zune_reel_sounds').insert({title,artist:$('#soundArtist').value.trim()||null,audio_path:up.data.path,license_name:license,license_reference:$('#soundLicenseRef').value.trim()||null,commercial_use_allowed:true,is_active:$('#soundActive').checked,created_by:user().id});
   if(ins.error)throw ins.error;
-  e.currentTarget.reset();message.textContent='Music Track imehifadhiwa pamoja na taarifa za leseni.';toast('Music Track imeongezwa.');await loadSounds();
+  form.reset();message.textContent='Music Track imehifadhiwa pamoja na taarifa za leseni.';toast('Music Track imeongezwa.');await loadSounds();
  }catch(err){if(path)await db().storage.from('zune-reel-audio').remove([path]).catch(()=>{});message.textContent=err.message||'Music upload imeshindikana.';toast(message.textContent)}
  finally{button.disabled=false;button.textContent='Ongeza Music Track'}
 }
 
 async function uploadOfficial(e){
- e.preventDefault();const file=$('#adminReelVideo').files?.[0],caption=$('#adminReelCaption').value.trim(),button=$('#adminReelPublish'),message=$('#adminReelMessage');
+ const form=e.currentTarget;e.preventDefault();const file=$('#adminReelVideo').files?.[0],caption=$('#adminReelCaption').value.trim(),button=$('#adminReelPublish'),message=$('#adminReelMessage');
  if(!file||!caption||!$('#adminReelRights').checked)return;if(!['video/mp4','video/webm','video/quicktime'].includes(file.type)){toast('Chagua MP4, WebM au MOV.');return}if(file.size>100*1024*1024){toast('Video imezidi 100 MB.');return}
  if(!user().id){toast('Admin hajathibitishwa.');return}button.disabled=true;button.textContent='Inapakia video...';let path='';
  try{
@@ -201,7 +201,7 @@ async function uploadOfficial(e){
  let tagWarning='';
  if(taggedProductIds.length){const tags=await db().from('zune_reel_products').insert(taggedProductIds.map(product_id=>({reel_id:id,product_id})));if(tags.error){console.error('Admin Reel product tags:',tags.error);tagWarning=' Reel imechapishwa lakini product tags hazikuhifadhiwa.';}}
  adminCompletedUpload=null;
- await window.ZUNE_CORE?.audit?.('reel_published','zune_reels',id,'Official ZUNE Reel published',{status:'published'});e.currentTarget.reset();message.textContent='Reel rasmi ya ZUNE imechapishwa.'+tagWarning;toast(tagWarning||'ZUNE Official Reel imechapishwa.');await load();
+ await window.ZUNE_CORE?.audit?.('reel_published','zune_reels',id,'Official ZUNE Reel published',{status:'published'});form.reset();message.textContent='Reel rasmi ya ZUNE imechapishwa.'+tagWarning;toast(tagWarning||'ZUNE Official Reel imechapishwa.');await load();
  }catch(err){message.textContent=(adminCompletedUpload&&adminCompletedUpload.path===path?'Video imepakiwa lakini taarifa hazijahifadhiwa. Bonyeza tena bila kubadilisha faili. ':'')+(err.message||'Imeshindikana kuchapisha Reel.');toast(message.textContent)}finally{button.disabled=false;button.textContent='Chapisha Reel rasmi'}
 }
 function showError(e){console.error('ZUNE Admin Reels:',e);const h=$('#reelsAdminList');if(h)h.innerHTML='<div class="notice-box">Reels hazikupatikana: '+esc(e.message||e)+'</div>'}
