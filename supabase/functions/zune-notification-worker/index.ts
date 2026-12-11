@@ -66,6 +66,10 @@ Deno.serve(async(req)=>{
    const claim=await admin.from("notification_outbox").update({status:"sending"}).eq("id",item.id).eq("status","queued").select("id,user_id").maybeSingle();
    if(claim.error||!claim.data)continue;
    const recipientId=claim.data.user_id as string|null;
+   if(item.campaign_id){
+    const {error:campaignStartError}=await admin.from("notification_campaigns").update({status:"sending",started_at:new Date().toISOString()}).eq("id",item.campaign_id).in("status",["scheduled","queued"]);
+    if(campaignStartError)throw campaignStartError;
+   }
    if(!recipientId){
     const {error:cancelError}=await admin.from("notification_outbox").update({status:"cancelled",last_error_code:"RECIPIENT_ACCOUNT_DELETED",last_error_message:"Recipient account was permanently deleted.",updated_at:new Date().toISOString()}).eq("id",item.id).eq("status","sending");
     if(cancelError)throw cancelError;
@@ -127,8 +131,22 @@ Deno.serve(async(req)=>{
      const {error:ie}=await admin.from("notifications").insert({user_id:recipientId,type:"broadcast",title_sw:String(p.title_sw||p.title_en||"ZUNE"),title_en:String(p.title_en||p.title_sw||"ZUNE"),body_sw:String(p.body_sw||p.body_en||""),body_en:String(p.body_en||p.body_sw||""),action_url:typeof p.action_url==="string"?p.action_url:null,data:{campaign_id:item.campaign_id,dedupe_key:item.dedupe_key,priority:p.priority||"normal",outbox_id:item.id}});
      if(ie)throw ie;
     }else if(item.channel==="in_app"){
-     // In-app notifications are persisted directly in public.notifications; this worker only sends email and push.
-     status="skipped";provider="in-app-direct";
+     provider="in-app";
+     const p=item.payload||{};
+     const {data:existing,error:lookupError}=await admin.from("notifications").select("id").eq("user_id",recipientId).contains("data",{outbox_id:item.id}).maybeSingle();
+     if(lookupError)throw lookupError;
+     if(!existing){
+      const {error:insertError}=await admin.from("notifications").insert({
+       user_id:recipientId,type:"broadcast",
+       title_sw:String(p.title_sw||p.title_en||"ZUNE"),
+       title_en:String(p.title_en||p.title_sw||"ZUNE"),
+       body_sw:String(p.body_sw||p.body_en||""),
+       body_en:String(p.body_en||p.body_sw||""),
+       action_url:typeof p.action_url==="string"?p.action_url:null,
+       data:{campaign_id:item.campaign_id,dedupe_key:item.dedupe_key,priority:p.priority||"normal",outbox_id:item.id,skip_push:true}
+      });
+      if(insertError)throw insertError;
+     }
     }
    }
    }catch(e){status=attempt>=item.max_attempts?"failed":"retry_scheduled";errCode=e instanceof Error?e.message.slice(0,100):"DELIVERY_ERROR";errMessage=errCode;}
