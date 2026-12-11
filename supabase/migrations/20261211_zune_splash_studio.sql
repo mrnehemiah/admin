@@ -29,6 +29,7 @@ create table if not exists public.zune_splash_audit (
   created_at timestamptz not null default now()
 );
 grant select on public.zune_splash_settings to anon, authenticated;
+grant select, insert, update, delete on public.zune_splash_settings to authenticated;
 grant select, insert, update, delete on public.zune_splash_versions to authenticated;
 grant select, insert, update, delete on public.zune_splash_audit to authenticated;
 alter table public.zune_splash_settings enable row level security;
