@@ -85,6 +85,9 @@
      <div class="nc-form-grid">
       <div class="nc-field"><label for="zuneCampaignName">Jina la kampeni</label><input id="zuneCampaignName" required minlength="2" maxlength="160" placeholder="Mfano: Taarifa ya huduma mpya"></div>
       <div class="nc-field"><label for="zuneCampaignAudience">Walengwa</label><select id="zuneCampaignAudience"><option value="all">Watumiaji wote hai</option><option value="buyer">Wateja</option><option value="vendor">Sellers</option><option value="driver">Madereva</option><option value="admin">Admins</option><option value="custom">Custom audience</option></select></div>
+      <div class="nc-field"><label for="zuneCampaignSmartAudience">Smart audience suggestion</label><select id="zuneCampaignSmartAudience"><option value="none">Hakuna — chagua mwenyewe</option><option value="new_buyers">Wateja wapya (siku 30)</option><option value="verified_sellers">Sellers waliothibitishwa</option><option value="new_sellers">Sellers wapya (siku 30)</option><option value="verified_all">Akaunti zote zilizothibitishwa</option></select></div>
+      <div class="nc-field"><label for="zuneCampaignVerification">Verification status</label><select id="zuneCampaignVerification"><option value="all">Zote</option><option value="verified">Zilizothibitishwa</option><option value="unverified">Zisizothibitishwa</option></select></div>
+      <div class="nc-field"><label for="zuneCampaignJoined">Muda wa kujiunga</label><select id="zuneCampaignJoined"><option value="all">Muda wote</option><option value="30">Siku 30 zilizopita</option><option value="90">Siku 90 zilizopita</option><option value="older90">Zaidi ya siku 90</option></select></div>
       <div class="nc-field" id="ncCustomAudienceField" style="display:none;grid-column:1/-1"><label for="zuneCampaignCustomAudience">Custom audience (email au User ID, moja kwa kila mstari)</label><textarea id="zuneCampaignCustomAudience" maxlength="12000" placeholder="buyer@example.com&#10;UUID ya akaunti"></textarea><small class="nc-help">Kwa usalama, tumia emails pekee au User IDs pekee kwenye orodha moja. Mfumo utaonyesha idadi halisi kabla ya kutuma.</small></div>
       <div class="nc-field"><label for="zuneCampaignTitleSw">Kichwa (Kiswahili)</label><input id="zuneCampaignTitleSw" required maxlength="180" placeholder="Kichwa cha taarifa"></div>
       <div class="nc-field"><label for="zuneCampaignTitleEn">Title (English)</label><input id="zuneCampaignTitleEn" required maxlength="180" placeholder="Notification title"></div>
@@ -125,6 +128,19 @@
   $('zuneCampaignProcess')?.addEventListener('click',processQueue);
   $('zuneCampaignForm')?.addEventListener('submit',createCampaign);
   $('zuneCampaignAudience')?.addEventListener('change',event=>{const field=$('ncCustomAudienceField');if(field)field.style.display=event.target.value==='custom'?'grid':'none';});
+  $('zuneCampaignSmartAudience')?.addEventListener('change',event=>{
+   const presets={
+    new_buyers:{role:'buyer',verification:'all',joined:'30'},
+    verified_sellers:{role:'vendor',verification:'verified',joined:'all'},
+    new_sellers:{role:'vendor',verification:'all',joined:'30'},
+    verified_all:{role:'all',verification:'verified',joined:'all'}
+   };
+   const preset=presets[event.target.value];if(!preset)return;
+   $('zuneCampaignAudience').value=preset.role;
+   $('zuneCampaignVerification').value=preset.verification;
+   $('zuneCampaignJoined').value=preset.joined;
+   const field=$('ncCustomAudienceField');if(field)field.style.display='none';
+  });
   mounted=true;load();
  }
 
@@ -217,6 +233,8 @@
   try{
    const {client,user}=await adminSession();
    const role=$('zuneCampaignAudience').value;
+   const verification=$('zuneCampaignVerification')?.value||'all';
+   const joined=$('zuneCampaignJoined')?.value||'all';
    let query=client.from('profiles').select('id,email,role').eq('account_status','active').is('removed_at',null);
    let targetType=null;
    if(role==='custom'){
@@ -228,6 +246,10 @@
     targetType=emails.length?'email':'id';
     query=query.in(targetType,entries);
    }else if(role!=='all')query=query.eq('role',role);
+   if(verification==='verified')query=query.eq('is_verified',true);
+   if(verification==='unverified')query=query.eq('is_verified',false);
+   if(joined==='30'||joined==='90')query=query.gte('created_at',new Date(Date.now()-Number(joined)*86400000).toISOString());
+   if(joined==='older90')query=query.lt('created_at',new Date(Date.now()-90*86400000).toISOString());
    const {data:profiles,error:audienceError}=await query;
    if(audienceError)throw audienceError;
    const recipients=profiles||[];
@@ -240,12 +262,12 @@
    const scheduleValue=$('zuneCampaignSchedule')?.value||'';
    const scheduledAt=scheduleValue?new Date(scheduleValue).toISOString():null;
    if(scheduledAt&&new Date(scheduledAt).getTime()<=Date.now())throw new Error('Muda wa kampeni lazima uwe mbele ya muda wa sasa.');
-   const review=`Kampeni: ${name}\nWalengwa: ${recipients.length}\nAudience: ${role}${targetType?' ('+targetType+')':''}\nNjia: ${channels.join(', ')}\nKipaumbele: ${priority}\nMuda: ${scheduledAt?date(scheduledAt):'Tuma sasa'}\nKiungo: ${url||'Hakuna'}\n\n${titleSw}\n${bodySw}\n\n${titleEn}\n${bodyEn}\n\nThibitisha walengwa na uidhinishe kutuma?`;
+   const review=`Kampeni: ${name}\nWalengwa: ${recipients.length}\nAudience: ${role}${targetType?' ('+targetType+')':''}\nVerification: ${verification}\nJoined: ${joined}\nNjia: ${channels.join(', ')}\nKipaumbele: ${priority}\nMuda: ${scheduledAt?date(scheduledAt):'Tuma sasa'}\nKiungo: ${url||'Hakuna'}\n\n${titleSw}\n${bodySw}\n\n${titleEn}\n${bodyEn}\n\nThibitisha walengwa na uidhinishe kutuma?`;
    if(!window.confirm(review))return;
    notice('Inahifadhi kampeni na kuandaa ujumbe...','info');
    const now=new Date().toISOString();
    const {data:campaign,error:campaignError}=await client.from('notification_campaigns').insert({
-    name,campaign_kind:'broadcast',status:scheduledAt?'scheduled':'queued',channels,priority,audience:{role,target_type:targetType},content:{title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url},
+    name,campaign_kind:'broadcast',status:scheduledAt?'scheduled':'queued',channels,priority,audience:{role,target_type:targetType,verification,joined,smart_suggestion:$('zuneCampaignSmartAudience')?.value||'none'},content:{title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url},
     scheduled_at:scheduledAt,recipient_count:recipients.length,idempotency_key:crypto.randomUUID(),created_by:user.id,approved_by:user.id,approved_at:now,started_at:scheduledAt?null:now
    }).select('id').single();
    if(campaignError)throw campaignError;campaignId=campaign.id;
