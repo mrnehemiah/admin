@@ -932,7 +932,7 @@
 
   <section class="sc-panel sc-section fsc-panel" aria-labelledby="fscHeading">
     <div class="sc-panel-head">
-      <div><h3 id="fscHeading">Financial Security & Fraud Prevention</h3><p>Ukaguzi wa payments, provider webhooks, disputes na tabia zisizo za kawaida. Hakuna hatua ya kuzuia fedha inayotekelezwa na scanner hii.</p></div>
+      <div><h3 id="fscHeading">Financial Security & Fraud Prevention</h3><p>Ukaguzi wa payments, customer withdrawals, seller/driver payouts, provider webhooks, disputes na tabia zisizo za kawaida. Hakuna hatua ya kuzuia fedha inayotekelezwa na scanner hii.</p></div>
       <span class="sc-panel-tag" id="fscMode">WAITING FOR SCAN</span>
     </div>
     <div class="fsc-metrics">
@@ -941,6 +941,9 @@
       <article class="fsc-metric"><small>High signals</small><strong id="fscHighSignals">—</strong></article>
       <article class="fsc-metric"><small>Duplicate references</small><strong id="fscDuplicateSignals">—</strong></article>
       <article class="fsc-metric"><small>Duplicate payout references</small><strong id="fscDuplicatePayoutSignals">—</strong></article>
+      <article class="fsc-metric"><small>Duplicate withdrawal references</small><strong id="fscDuplicateWithdrawalSignals">—</strong></article>
+      <article class="fsc-metric"><small>Stale customer withdrawals</small><strong id="fscStaleWithdrawals">—</strong></article>
+      <article class="fsc-metric"><small>Withdrawal bursts</small><strong id="fscWithdrawalBursts">—</strong></article>
       <article class="fsc-metric"><small>Duplicate wallet entries</small><strong id="fscDuplicateWalletEntries">—</strong></article>
       <article class="fsc-metric"><small>Stale seller payouts</small><strong id="fscStaleSellerPayouts">—</strong></article>
       <article class="fsc-metric"><small>Stale refunds</small><strong id="fscStaleRefunds">—</strong></article>
@@ -963,10 +966,14 @@
         <option value="duplicate_seller_payout_reference">Duplicate seller payout reference</option>
         <option value="duplicate_driver_payment_reference">Duplicate driver payment reference</option>
         <option value="duplicate_wallet_ledger_idempotency">Duplicate wallet ledger key</option>
+        <option value="duplicate_customer_withdrawal_reference">Duplicate customer withdrawal reference</option>
+        <option value="duplicate_customer_withdrawal_idempotency">Duplicate withdrawal idempotency key</option>
         <option value="webhook_failure">Webhook failure</option>
         <option value="stale_pending_payment">Stale pending payment</option>
         <option value="stale_seller_payout">Stale seller payout</option>
         <option value="stale_wallet_refund">Stale wallet refund</option>
+        <option value="stale_customer_withdrawal">Stale customer withdrawal</option>
+        <option value="customer_withdrawal_burst">Repeated withdrawal requests</option>
         <option value="failed_payment_burst">Repeated failed payments</option>
         <option value="open_dispute">Open dispute</option>
         <option value="financial_security_event">Financial security event</option>
