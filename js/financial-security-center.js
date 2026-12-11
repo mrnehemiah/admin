@@ -41,6 +41,9 @@
     set('fscHighSignals',m.high_signals ?? 0);
     set('fscDuplicateSignals',m.duplicate_signals ?? 0);
     set('fscDuplicatePayoutSignals',m.duplicate_payout_signals ?? 0);
+    set('fscDuplicateWithdrawalSignals',m.duplicate_withdrawal_signals ?? 0);
+    set('fscStaleWithdrawals',m.stale_withdrawals ?? 0);
+    set('fscWithdrawalBursts',m.withdrawal_bursts ?? 0);
     set('fscDuplicateWalletEntries',m.duplicate_wallet_entries ?? 0);
     set('fscStaleSellerPayouts',m.stale_seller_payouts ?? 0);
     set('fscStaleRefunds',m.stale_wallet_refunds ?? 0);
@@ -177,7 +180,7 @@
       renderSignals();
       set('fscMode','UNAVAILABLE');
       set('fscBackendNote','Financial risk scanner haipatikani: ' + (error?.message || 'Unknown error'));
-      ['fscTotalSignals','fscCriticalSignals','fscHighSignals','fscDuplicateSignals','fscDuplicatePayoutSignals','fscDuplicateWalletEntries','fscStaleSellerPayouts','fscStaleRefunds','fscWebhookFailures','fscStalePayments','fscOpenDisputes','fscNeedsReview'].forEach(id=>set(id,'—'));
+      ['fscTotalSignals','fscCriticalSignals','fscHighSignals','fscDuplicateSignals','fscDuplicatePayoutSignals','fscDuplicateWithdrawalSignals','fscStaleWithdrawals','fscWithdrawalBursts','fscDuplicateWalletEntries','fscStaleSellerPayouts','fscStaleRefunds','fscWebhookFailures','fscStalePayments','fscOpenDisputes','fscNeedsReview'].forEach(id=>set(id,'—'));
       toast(error?.message || 'Financial security scan imeshindwa.',true);
     } finally {
       state.loading = false;
