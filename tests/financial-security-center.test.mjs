@@ -5,6 +5,7 @@ const root = new URL("../", import.meta.url);
 const html = readFileSync(new URL("index.html", root), "utf8");
 const js = readFileSync(new URL("js/financial-security-center.js", root), "utf8");
 const migration = readFileSync(new URL("supabase/migrations/20261211232155_zune_financial_security_center_reproducible.sql", root), "utf8");
+const hardening = readFileSync(new URL("supabase/migrations/20261211232320_harden_financial_risk_review_and_webhook_privacy.sql", root), "utf8");
 
 for (const marker of [
   'id="fscHeading"',
@@ -46,4 +47,6 @@ for (const marker of [
 
 assert.match(migration, /LANGUAGE sql\s+SET search_path TO ''/i, "Public RPC wrappers must pin an empty search_path.");
 assert.match(migration, /SECURITY DEFINER/i, "Private implementation must be protected by the existing Admin guard.");
+assert.ok(hardening.includes("Single Admin Mkuu invariant violated"), "Risk review must fail closed unless exactly one active Admin Mkuu exists.");
+assert.ok(hardening.includes("Provider error is recorded for Admin investigation."), "Webhook error payloads must not be copied into the Admin risk feed.");
 console.log("ZUNE Financial Security Center checks passed.");
