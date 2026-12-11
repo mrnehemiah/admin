@@ -28,6 +28,9 @@ create table if not exists public.zune_splash_audit (
   details jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+grant select on public.zune_splash_settings to anon, authenticated;
+grant select, insert, update, delete on public.zune_splash_versions to authenticated;
+grant select, insert, update, delete on public.zune_splash_audit to authenticated;
 alter table public.zune_splash_settings enable row level security;
 alter table public.zune_splash_versions enable row level security;
 alter table public.zune_splash_audit enable row level security;
@@ -45,6 +48,7 @@ drop policy if exists "Admins manage splash audit" on public.zune_splash_audit;
 create policy "Admins manage splash audit" on public.zune_splash_audit for all to authenticated
 using (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'))
 with check (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'));
+grant select, insert, update, delete on storage.objects to authenticated;
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
 values ('zune-splash-assets','zune-splash-assets',true,83886080,array['image/png','image/jpeg','image/webp','image/svg+xml','video/mp4','video/webm','audio/mpeg','audio/wav','audio/ogg'])
 on conflict (id) do update set public=true,file_size_limit=83886080;
