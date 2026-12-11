@@ -40,6 +40,10 @@
     set('fscCriticalSignals',m.critical_signals ?? 0);
     set('fscHighSignals',m.high_signals ?? 0);
     set('fscDuplicateSignals',m.duplicate_signals ?? 0);
+    set('fscDuplicatePayoutSignals',m.duplicate_payout_signals ?? 0);
+    set('fscDuplicateWalletEntries',m.duplicate_wallet_entries ?? 0);
+    set('fscStaleSellerPayouts',m.stale_seller_payouts ?? 0);
+    set('fscStaleRefunds',m.stale_wallet_refunds ?? 0);
     set('fscWebhookFailures',m.webhook_failures ?? 0);
     set('fscStalePayments',m.stale_pending_payments ?? 0);
     set('fscOpenDisputes',m.open_disputes ?? 0);
@@ -172,7 +176,7 @@
       renderSignals();
       set('fscMode','UNAVAILABLE');
       set('fscBackendNote','Financial risk scanner haipatikani: ' + (error?.message || 'Unknown error'));
-      ['fscTotalSignals','fscCriticalSignals','fscHighSignals','fscDuplicateSignals','fscWebhookFailures','fscStalePayments','fscOpenDisputes','fscNeedsReview'].forEach(id=>set(id,'—'));
+      ['fscTotalSignals','fscCriticalSignals','fscHighSignals','fscDuplicateSignals','fscDuplicatePayoutSignals','fscDuplicateWalletEntries','fscStaleSellerPayouts','fscStaleRefunds','fscWebhookFailures','fscStalePayments','fscOpenDisputes','fscNeedsReview'].forEach(id=>set(id,'—'));
       toast(error?.message || 'Financial security scan imeshindwa.',true);
     } finally {
       state.loading = false;
