@@ -103,7 +103,7 @@
      <div class="nc-actions"><button class="secondary-btn" id="zuneCampaignProcess" type="button">Endesha foleni sasa</button><button class="primary-btn" id="zuneCampaignSubmit" type="submit">Kagua na tuma kampeni</button></div>
     </form>
     <div style="margin-top:18px"><h4 style="font-size:12px">Historia ya kampeni</h4><div class="nc-table-wrap"><table><thead><tr><th>KAMPENI</th><th>WALENGWA</th><th>HALI</th><th>ILIANZISHWA</th></tr></thead><tbody id="zuneCampaignRows"><tr><td colspan="4" class="empty-state">Inapakia...</td></tr></tbody></table></div></div>
-    <p class="nc-note">Arifa za Admin zinabaki kwenye Admin Inbox tofauti. Kampeni hizi pekee ndizo hutumwa kwa watumiaji wa Marketplace.</p>
+    <p class="nc-note">Arifa za Admin zinabaki kwenye Admin Inbox tofauti. Kampeni za Marketplace zinaweza kutumwa sasa au kupangwa kwa muda maalumu.</p>
    </section>
    <section class="nc-pane" data-nc-pane="delivery" hidden>
     <div class="nc-head"><div><h4 style="font-size:13px;margin:0">Ufuatiliaji wa ujumbe</h4><p>Matokeo ya Email/queue pamoja na kila kifaa kilichopokea au kukataa Push.</p></div><button class="secondary-btn" id="ncRefreshLogs" type="button">↻ Sasisha logs</button></div>
