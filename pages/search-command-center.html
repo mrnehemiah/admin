@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#062a21"><title>ZUNE Admin | Search Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/search-command-center.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="../index.html#dashboard"><span>Z</span><b>ZUNE <small>PREMIUM ADMIN</small></b></a><div><small>MARKETPLACE INTELLIGENCE</small><h1>Search Command Center</h1></div><div class="topright"><span id="connection" class="status">Inaunganisha…</span><button id="refresh" class="btn">↻ Refresh</button></div></header>
+<main class="wrap">
+<section class="hero"><div><p class="eyebrow">AI SEARCH INTELLIGENCE</p><h2>Elewa mahitaji ya soko kabla hayajawa mauzo.</h2><p>Ufuatiliaji wa utafutaji, bidhaa, maduka na matumizi ya AI kutoka Supabase.</p></div><div class="hero-mark">⌕</div></section>
+<div id="notice" class="notice" role="status">Inathibitisha ruhusa za Admin…</div>
+<section class="metrics">
+<article><small>Searches · siku 30</small><strong id="searchCount">—</strong><span id="searchDelta">Matukio yaliyorekodiwa</span></article>
+<article><small>Zero-result searches</small><strong id="zeroCount">—</strong><span>Utafutaji bila matokeo</span></article>
+<article><small>Avg. search latency</small><strong id="latency">—</strong><span>Milliseconds · data iliyorekodiwa</span></article>
+<article><small>AI usage · siku 30</small><strong id="aiCalls">—</strong><span id="aiCost">Gharama: —</span></article>
+</section>
+<section class="grid">
+<article class="panel wide"><div class="panelhead"><div><small class="eyebrow">SEARCH DEMAND</small><h3>Trending searches</h3><p>Maneno yaliyotafutwa mara nyingi katika siku 30.</p></div><span class="tag">LIVE DATA</span></div><div id="trending" class="empty">Hakuna search events zilizorekodiwa bado.</div></article>
+<article class="panel"><div class="panelhead"><div><small class="eyebrow">UNFULFILLED DEMAND</small><h3>Mahitaji yasiyotimizwa</h3><p>Maneno yaliyotafutwa bila matokeo.</p></div></div><div id="unfulfilled" class="empty">Hakuna data bado.</div></article>
+<article class="panel"><div class="panelhead"><div><small class="eyebrow">REGIONAL DEMAND</small><h3>Mahitaji kwa eneo</h3><p>Kwa eneo lililotumwa na Search client.</p></div></div><div id="regions" class="empty">Hakuna data ya maeneo bado.</div></article>
+<article class="panel wide"><div class="panelhead"><div><small class="eyebrow">AI OPERATIONS</small><h3>AI provider health & usage</h3><p>Matumizi yaliyorekodiwa kwenye ai_usage_logs.</p></div><span id="providerState" class="tag muted">Provider status haijathibitishwa</span></div><div class="tablewrap"><table><thead><tr><th>Model</th><th>Feature</th><th>Calls</th><th>Tokens</th><th>Estimated cost</th><th>Status</th></tr></thead><tbody id="aiRows"><tr><td colspan="6" class="empty">Hakuna AI usage logs zilizopatikana.</td></tr></tbody></table></div></article>
+<article class="panel"><div class="panelhead"><div><small class="eyebrow">MARKETPLACE SUPPLY</small><h3>Searchable catalog</h3></div></div><div class="supply"><div><span>Bidhaa</span><b id="products">—</b></div><div><span>Stores active</span><b id="stores">—</b></div></div><p class="hint">Hesabu zinatokana na rekodi zinazoweza kusomwa na Admin session.</p></article>
+<article class="panel"><div class="panelhead"><div><small class="eyebrow">GOVERNANCE</small><h3>Access & audit</h3></div></div><ul class="checks"><li>Admin role imethibitishwa kabla ya data kupakiwa.</li><li>Search analytics: read-only kwa Admin.</li><li>Raw search history haionekani kwa watumiaji wengine.</li><li>AI provider secrets hazihifadhiwi kwenye browser.</li></ul><p class="hint">RBAC ya Search Manager / Analyst na provider failover console vitahitaji backend authorization na Edge Functions kabla ya kuwashwa.</p></article>
+</section>
+<footer><a href="../index.html#dashboard">← Rudi ZUNE Admin</a><span>Search Analytics Foundation · Read-only</span></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/config.js"></script><script src="../js/search-command-center.js"></script>
+</body></html>
