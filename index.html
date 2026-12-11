@@ -940,6 +940,10 @@
       <article class="fsc-metric"><small>Critical signals</small><strong id="fscCriticalSignals">—</strong></article>
       <article class="fsc-metric"><small>High signals</small><strong id="fscHighSignals">—</strong></article>
       <article class="fsc-metric"><small>Duplicate references</small><strong id="fscDuplicateSignals">—</strong></article>
+      <article class="fsc-metric"><small>Duplicate payout references</small><strong id="fscDuplicatePayoutSignals">—</strong></article>
+      <article class="fsc-metric"><small>Duplicate wallet entries</small><strong id="fscDuplicateWalletEntries">—</strong></article>
+      <article class="fsc-metric"><small>Stale seller payouts</small><strong id="fscStaleSellerPayouts">—</strong></article>
+      <article class="fsc-metric"><small>Stale refunds</small><strong id="fscStaleRefunds">—</strong></article>
       <article class="fsc-metric"><small>Webhook failures</small><strong id="fscWebhookFailures">—</strong></article>
       <article class="fsc-metric"><small>Stale pending payments</small><strong id="fscStalePayments">—</strong></article>
       <article class="fsc-metric"><small>Open disputes</small><strong id="fscOpenDisputes">—</strong></article>
@@ -956,8 +960,13 @@
         <option value="">All signal types</option>
         <option value="duplicate_provider_transaction_id">Duplicate provider ID</option>
         <option value="duplicate_payment_reference">Duplicate payment reference</option>
+        <option value="duplicate_seller_payout_reference">Duplicate seller payout reference</option>
+        <option value="duplicate_driver_payment_reference">Duplicate driver payment reference</option>
+        <option value="duplicate_wallet_ledger_idempotency">Duplicate wallet ledger key</option>
         <option value="webhook_failure">Webhook failure</option>
         <option value="stale_pending_payment">Stale pending payment</option>
+        <option value="stale_seller_payout">Stale seller payout</option>
+        <option value="stale_wallet_refund">Stale wallet refund</option>
         <option value="failed_payment_burst">Repeated failed payments</option>
         <option value="open_dispute">Open dispute</option>
         <option value="financial_security_event">Financial security event</option>
