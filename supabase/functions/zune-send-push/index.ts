@@ -134,10 +134,15 @@ Deno.serve(async (req: Request) => {
     let body = notification.body_sw || notification.body_en || "Una taarifa mpya kutoka ZUNE.";
     if (previewMode === "hide") {
       title = "ZUNE";
-      body = "Una taarifa mpya. Fungua ZUNE kuona maelezo.";
+      body = "Una taarifa mpya.";
     } else if (previewMode !== "full") {
-      title = "ZUNE";
-      body = "Una notification mpya. Fungua ZUNE kuona maelezo.";
+      const typeKey = String(notification.type || "").toLowerCase();
+      title = typeKey.startsWith("message") || typeKey === "new_message"
+        ? "Ujumbe mpya"
+        : typeKey.startsWith("order") || typeKey.startsWith("payment") || typeKey.startsWith("driver_delivery_")
+          ? "Taarifa ya oda"
+          : typeKey.startsWith("security") ? "Tahadhari ya usalama" : "Taarifa mpya ya ZUNE";
+      body = "Fungua ZUNE kuona maelezo.";
     }
     const actionUrl = notification.action_url || "/notifications.html";
     const results = await Promise.all(tokens.map(async (device: { id: string; fcm_token: string }) => {
