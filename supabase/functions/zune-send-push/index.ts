@@ -121,9 +121,24 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, sent: 0, failed: 1, reason: "No registered devices" });
     }
 
+    const { data: preferenceRow, error: preferenceError } = await admin
+      .from("privacy_preferences")
+      .select("preferences")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (preferenceError) throw preferenceError;
+    const accountNotifications = (preferenceRow?.preferences as Record<string, any> | null)?.account_notifications || {};
+    const previewMode = String(accountNotifications.preview_mode || "private").toLowerCase();
     const accessToken = await getGoogleAccessToken(serviceAccount);
-    const title = notification.title_sw || notification.title_en || "ZUNE";
-    const body = notification.body_sw || notification.body_en || "Una taarifa mpya kutoka ZUNE.";
+    let title = notification.title_sw || notification.title_en || "ZUNE";
+    let body = notification.body_sw || notification.body_en || "Una taarifa mpya kutoka ZUNE.";
+    if (previewMode === "hide") {
+      title = "ZUNE";
+      body = "Una taarifa mpya. Fungua ZUNE kuona maelezo.";
+    } else if (previewMode !== "full") {
+      title = "ZUNE";
+      body = "Una notification mpya. Fungua ZUNE kuona maelezo.";
+    }
     const actionUrl = notification.action_url || "/notifications.html";
     const results = await Promise.all(tokens.map(async (device: { id: string; fcm_token: string }) => {
       const response = await fetch(
