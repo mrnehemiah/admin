@@ -162,6 +162,7 @@
     try {
       const client = db();
       if (!client) throw new Error('Supabase haijaunganishwa kwenye Admin.');
+      if (window.ZUNE_AUTH_READY) await window.ZUNE_AUTH_READY;
       const {data,error} = await client.rpc('zune_admin_financial_security_snapshot',{p_limit:200});
       if (error) throw error;
       if (!data || typeof data !== 'object') throw new Error('Financial security RPC haikurudisha snapshot sahihi.');
