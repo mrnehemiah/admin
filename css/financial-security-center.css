@@ -1,0 +1,39 @@
+
+/* ZUNE Financial Security Center — scoped to the existing Security Center */
+#securityPage .fsc-panel{margin-top:14px}
+#securityPage .fsc-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+#securityPage .fsc-metric{border:1px solid var(--sc-line);border-radius:12px;padding:13px;background:linear-gradient(145deg,#123329,#0e281f);min-width:0}
+#securityPage .fsc-metric small{display:block;color:var(--sc-muted);font-size:9px;font-weight:800;letter-spacing:.55px;text-transform:uppercase}
+#securityPage .fsc-metric strong{display:block;font:800 22px Manrope;margin-top:7px;overflow-wrap:anywhere}
+#securityPage .fsc-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#securityPage .fsc-toolbar input,#securityPage .fsc-toolbar select{min-width:0;border:1px solid var(--sc-line);border-radius:9px;background:#091f19;color:var(--text);padding:9px 11px;font-size:10px;outline:none}
+#securityPage .fsc-toolbar input{flex:1;min-width:190px}
+#securityPage .fsc-table{min-width:920px}
+#securityPage .fsc-table td{vertical-align:top;white-space:normal;overflow-wrap:anywhere}
+#securityPage .fsc-severity,#securityPage .fsc-status{display:inline-flex;padding:5px 8px;border-radius:30px;font-size:8px;font-weight:900;letter-spacing:.3px;text-transform:uppercase;white-space:nowrap}
+#securityPage .fsc-severity.critical{background:#e36e7025;color:#ff9698}
+#securityPage .fsc-severity.high{background:#e36e7018;color:#f08d8e}
+#securityPage .fsc-severity.medium{background:#eaa35c18;color:#f0bd7c}
+#securityPage .fsc-severity.low,#securityPage .fsc-severity.info{background:#36b98218;color:#70d6a8}
+#securityPage .fsc-status.open{background:#eaa35c18;color:#f0bd7c}
+#securityPage .fsc-status.investigating{background:#6da9ef20;color:#9ac6ff}
+#securityPage .fsc-status.confirmed{background:#e36e7018;color:#f08d8e}
+#securityPage .fsc-status.false_positive{background:#ffffff12;color:#b8c6bd}
+#securityPage .fsc-status.resolved{background:#36b98218;color:#70d6a8}
+#securityPage .fsc-action{border:1px solid var(--sc-line);border-radius:8px;background:#d9b66c13;color:var(--gold-2);padding:7px 10px;font-size:9px;font-weight:800;cursor:pointer}
+#securityPage .fsc-action:disabled{opacity:.45;cursor:not-allowed}
+#securityPage .fsc-note{margin-top:12px;padding:12px;border:1px solid var(--sc-line);border-radius:10px;background:#ffffff05;color:var(--sc-muted);font-size:10px;line-height:1.65}
+#securityPage .fsc-modal[hidden]{display:none!important}
+#securityPage .fsc-modal{position:fixed;inset:0;z-index:260;background:#000c;display:grid;place-items:center;padding:16px;backdrop-filter:blur(7px)}
+#securityPage .fsc-dialog{width:min(520px,100%);max-height:92vh;overflow:auto;background:#102c24;border:1px solid var(--sc-line);border-radius:17px;padding:19px;box-shadow:0 24px 80px #0009}
+#securityPage .fsc-dialog h3{font:800 16px Manrope;margin:0 0 6px}
+#securityPage .fsc-dialog p{font-size:10px;color:var(--sc-muted);line-height:1.6}
+#securityPage .fsc-dialog label{display:block;margin:13px 0 6px;color:var(--gold-2);font-size:10px;font-weight:800}
+#securityPage .fsc-dialog select,#securityPage .fsc-dialog textarea{width:100%;border:1px solid var(--sc-line);border-radius:9px;background:#091f19;color:var(--text);padding:11px;font:inherit;font-size:11px}
+#securityPage .fsc-dialog textarea{min-height:90px;resize:vertical}
+#securityPage .fsc-dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:15px}
+#securityPage .fsc-dialog-actions button{border-radius:9px;padding:9px 13px;font-size:10px;font-weight:800}
+#securityPage .fsc-cancel{border:1px solid var(--sc-line);background:#ffffff08;color:var(--text)}
+#securityPage .fsc-submit{border:1px solid #d9b66c55;background:linear-gradient(135deg,#e9d18f,#bd9147);color:#14251d}
+@media(max-width:850px){#securityPage .fsc-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#securityPage .fsc-toolbar{display:grid;grid-template-columns:1fr}#securityPage .fsc-toolbar input{min-width:0;width:100%}#securityPage .fsc-dialog{padding:15px}}
