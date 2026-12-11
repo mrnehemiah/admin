@@ -38,12 +38,27 @@
           '<button class="secondary-btn" type="button" data-category-restore="'+esc(x.id)+'" '+(!parentActive?'disabled title="Restore the parent category first"':'')+'>Restore</button>'+
           '<button class="danger-btn" type="button" data-category-permanent="'+esc(x.id)+'" '+(hasChildren?'disabled title="Permanently delete child categories first"':'')+'>Delete permanently</button>')+
         '</div>';
-      return '<tr><td><strong>'+esc(nameOf(x))+'</strong><small style="display:block;color:var(--muted)">'+esc(parent?categoryPath(parent):'Main category')+'</small></td>'+
+      return '<tr><td><strong>'+esc((x.icon_emoji||'🛍️')+' '+nameOf(x))+'</strong>'+(x.category_badge?'<span class="badge-pill">'+esc(x.category_badge)+'</span>':'')+'<small style="display:block;color:var(--muted)">'+esc(parent?categoryPath(parent):'Main category')+'</small><small style="display:block;color:var(--muted)">'+(x.display_on_home?'Home featured':'Not on Home')+'</small></td>'+
         '<td>'+esc(x.slug||'—')+'</td><td>'+count.toLocaleString()+'</td><td>'+state+'</td><td>'+actions+'</td></tr>';
     }).join(''):'<tr><td colspan="5" class="empty-state">Hakuna categories zinazolingana.</td></tr>';
     c().setText('categoryTotalCount',categories.length.toLocaleString());
     c().setText('categoryActiveCount',categories.filter(activeOf).length.toLocaleString());
     c().setText('categoryProductCount',totalProducts.toLocaleString());
+  }
+  async function loadCategoryAnalytics(){
+    const body=$('categoryAnalyticsBody');if(!body)return;
+    body.innerHTML='<tr><td colspan="3" class="empty-state">Inapakia category analytics…</td></tr>';
+    const since=new Date(Date.now()-30*86400000).toISOString();
+    const {data,error}=await db().from('zune_category_events').select('category_id,event_type,created_at').gte('created_at',since).limit(10000);
+    if(error){body.innerHTML='<tr><td colspan="3" class="empty-state">Analytics haijapatikana: '+esc(error.message)+'</td></tr>';return;}
+    const byCategory=new Map(),byType=new Map();
+    (data||[]).forEach(row=>{byCategory.set(row.category_id,(byCategory.get(row.category_id)||0)+1);byType.set(row.event_type,(byType.get(row.event_type)||0)+1);});
+    c().setText('categoryEventCount',(data||[]).length.toLocaleString());
+    c().setText('categoryViewCount',(byType.get('category_view')||0).toLocaleString());
+    c().setText('categoryClickCount',(byType.get('category_click')||0).toLocaleString());
+    c().setText('categoryFilterCount',(byType.get('filter_apply')||0).toLocaleString());
+    const leaders=[...byCategory.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);
+    body.innerHTML=leaders.length?leaders.map(([id,count])=>{const row=byId(id);return '<tr><td>'+esc(row?categoryPath(row):'Category unavailable')+'</td><td>'+count.toLocaleString()+'</td><td>'+esc(row?.category_badge||'—')+'</td></tr>';}).join(''):'<tr><td colspan="3" class="empty-state">Hakuna category events bado. Takwimu zitaonekana wateja wanapotumia Categories.</td></tr>';
   }
   function closeEditor(){document.getElementById('categoryEditorModal')?.remove();}
   function showDetails(cat){
@@ -68,6 +83,14 @@
       '<label>Upload image (JPG, PNG, WebP, AVIF; max 5 MB)<input id="categoryImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>'+
       (cat?.image_url?'<div class="full-width"><img src="'+esc(cat.image_url)+'" alt="Category image" style="width:96px;height:72px;object-fit:cover;border-radius:10px"></div>':'')+
       '<label>Sort order<input id="categorySortInput" type="number" min="0" max="100000" step="1" value="'+Number(cat?.sort_order||0)+'"></label>'+
+      '<label>3D Icon / Emoji<input id="categoryIconInput" maxlength="8" value="'+esc(cat?.icon_emoji||'🛍️')+'"></label>'+
+      '<label>Category Badge<select id="categoryBadgeInput"><option value="">No badge</option>'+['NEW','TRENDING','POPULAR','HOT','FEATURED','EXCLUSIVE'].map(v=>'<option value="'+v+'" '+(cat?.category_badge===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+      '<label>Gradient start<input id="categoryBackgroundStartInput" type="color" value="'+esc(cat?.background_start||'#e7f2eb')+'"></label>'+
+      '<label>Gradient end<input id="categoryBackgroundEndInput" type="color" value="'+esc(cat?.background_end||'#ffffff')+'"></label>'+
+      '<label>Home display order<input id="categoryHomeOrderInput" type="number" min="1" max="100000" step="1" value="'+Number(cat?.home_order||100)+'"></label>'+
+      '<label class="checkbox-label"><input id="categoryHomeInput" type="checkbox" '+(cat?.display_on_home?'checked':'')+'> Show on Home (main categories only)</label>'+
+      '<label>SEO title<input id="categorySeoTitleInput" maxlength="70" value="'+esc(cat?.seo_title||'')+'"></label>'+
+      '<label class="full-width">SEO description<textarea id="categorySeoDescriptionInput" maxlength="180">'+esc(cat?.seo_description||'')+'</textarea></label>'+
       '<label class="checkbox-label"><input id="categoryActiveInput" type="checkbox" '+(cat?activeOf(cat)?'checked':'':'checked')+'> Active</label>'+
       '<div class="action-row form-actions"><button class="secondary-btn" type="button" data-close>Cancel</button><button class="primary-btn" type="submit">'+(cat?'Save changes':'Create category')+'</button></div>'+
       '<p id="categoryEditorError" class="form-error" role="alert"></p></form></div>';
@@ -81,8 +104,14 @@
       const p_name=name.value.trim(),p_slug=slug.value.trim(),p_parent_id=$('categoryParentInput').value||null;
       let p_image_url=$('categoryImageInput').value.trim()||null;
       const p_sort_order=Number($('categorySortInput').value||0),p_is_active=$('categoryActiveInput').checked;
+      const icon_emoji=$('categoryIconInput').value.trim()||'🛍️',category_badge=$('categoryBadgeInput').value||null;
+      const background_start=$('categoryBackgroundStartInput').value,background_end=$('categoryBackgroundEndInput').value;
+      const home_order=Number($('categoryHomeOrderInput').value||100),display_on_home=$('categoryHomeInput').checked;
+      const seo_title=$('categorySeoTitleInput').value.trim()||null,seo_description=$('categorySeoDescriptionInput').value.trim()||null;
       const file=$('categoryImageFile').files?.[0],error=$('categoryEditorError'),button=$('categoryEditorForm').querySelector('[type="submit"]');
       if(!p_name||!p_slug){error.textContent='Jaza jina na slug sahihi.';return;}
+      if(display_on_home&&p_parent_id){error.textContent='Subcategory haiwezi kuonekana kama Main Category ya Home.';return;}
+      if(home_order<1||home_order>100000){error.textContent='Home order lazima iwe kati ya 1 na 100000.';return;}
       if(file&&(!['image/jpeg','image/png','image/webp','image/avif'].includes(file.type)||file.size>5*1024*1024)){error.textContent='Picha lazima iwe JPG, PNG, WebP au AVIF na isizidi 5 MB.';return;}
       formBusy=true;button.disabled=true;button.textContent='Saving...';error.textContent='';
       let uploadedPath=null;
@@ -103,6 +132,14 @@
         const {data,error:rpcError}=await db().rpc(rpc,args);
         if(rpcError)throw rpcError;
         if(!data?.success)throw new Error(data?.message||'Category save failed.');
+        const savedId=data.category?.id||cat?.id;
+        if(!savedId)throw new Error('Category saved but its ID could not be confirmed.');
+        const {data:authData,error:authError}=await db().auth.getUser();if(authError)throw authError;
+        const {error:metaError}=await db().from('product_categories').update({
+          icon_emoji,category_badge,background_start,background_end,home_order,display_on_home,
+          seo_title,seo_description,updated_by:authData.user.id,updated_at:new Date().toISOString()
+        }).eq('id',savedId);
+        if(metaError)throw metaError;
         closeEditor();ui().toast(cat?'Category updated.':'Category created.','success');await load();
       }catch(err){
         if(uploadedPath){try{await db().storage.from('zune-categories').remove([uploadedPath]);}catch(cleanupError){console.warn('Category image cleanup:',cleanupError);}}
@@ -132,13 +169,13 @@
       const [categoryResult,productCount]=await Promise.all([db().rpc('admin_list_categories'),c().count('products')]);
       if(categoryResult.error)throw categoryResult.error;
       categories=Array.isArray(categoryResult.data?.categories)?categoryResult.data.categories:[];
-      totalProducts=Number(productCount||0);render();
+      totalProducts=Number(productCount||0);render();await loadCategoryAnalytics();
     }catch(e){if(body)body.innerHTML='<tr><td colspan="5" class="empty-state">Imeshindikana kupakia categories: '+esc(e.message||e)+'</td></tr>';console.warn('ZUNE categories load error',e);}
     finally{loading=false;}
   }
   document.addEventListener('DOMContentLoaded',()=>{
     $('categoriesSearch')?.addEventListener('input',render);
-    $('refreshCategoriesBtn')?.addEventListener('click',load);
+    $('refreshCategoriesBtn')?.addEventListener('click',load);\n    $('categoryAnalyticsRefreshBtn')?.addEventListener('click',loadCategoryAnalytics);
     $('addCategoryBtn')?.addEventListener('click',()=>openEditor());
     $('categoriesTableBody')?.addEventListener('click',e=>{
       const edit=e.target.closest('[data-category-edit]');if(edit){const row=byId(edit.dataset.categoryEdit);if(row)openEditor(row);return;}
