@@ -24,7 +24,10 @@ test("notification worker cancels and audits queued messages with deleted recipi
   assert.match(worker, /eq\("user_id",recipientId\)/);
 });
 
-test("in-app notifications remain handled directly, not falsely delivered by worker", () => {
+test("scheduled in-app notifications are persisted idempotently by the worker", () => {
   assert.match(worker, /channel:"email"\|"in_app"\|"push"/);
-  assert.match(worker, /provider="in-app-direct"/);
+  assert.match(worker, /item\.channel==="in_app"/);
+  assert.match(worker, /contains\("data",\{outbox_id:item\.id\}\)/);
+  assert.match(worker, /skip_push:true/);
+  assert.match(worker, /status:"sending",started_at:new Date\(\)\.toISOString\(\)/);
 });
