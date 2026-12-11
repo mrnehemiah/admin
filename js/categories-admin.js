@@ -175,7 +175,8 @@
   }
   document.addEventListener('DOMContentLoaded',()=>{
     $('categoriesSearch')?.addEventListener('input',render);
-    $('refreshCategoriesBtn')?.addEventListener('click',load);\n    $('categoryAnalyticsRefreshBtn')?.addEventListener('click',loadCategoryAnalytics);
+    $('refreshCategoriesBtn')?.addEventListener('click',load);
+    $('categoryAnalyticsRefreshBtn')?.addEventListener('click',loadCategoryAnalytics);
     $('addCategoryBtn')?.addEventListener('click',()=>openEditor());
     $('categoriesTableBody')?.addEventListener('click',e=>{
       const edit=e.target.closest('[data-category-edit]');if(edit){const row=byId(edit.dataset.categoryEdit);if(row)openEditor(row);return;}
