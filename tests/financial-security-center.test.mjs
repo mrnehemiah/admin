@@ -20,6 +20,7 @@ for (const marker of [
 ]) assert.ok(html.includes(marker), `Financial Security UI is missing ${marker}.`);
 
 for (const marker of [
+  "ZUNE_AUTH_READY",
   "zune_admin_financial_security_snapshot",
   "zune_admin_review_financial_risk",
   "Run scan",
