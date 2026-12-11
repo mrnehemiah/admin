@@ -9,7 +9,7 @@ async function load(){
  if(!db){notice('Supabase client haijapatikana. Hakuna data iliyopakiwa.',true);return}
  $('connection').textContent='Inathibitisha Admin…';
  const {data:{user},error:authErr}=await db.auth.getUser();
- if(authErr||!user){notice('Tafadhali ingia kupitia ZUNE Admin kwanza.',$('connection').textContent='Login inahitajika';return}
+ if(authErr||!user){notice('Tafadhali ingia kupitia ZUNE Admin kwanza.',true);$('connection').textContent='Login inahitajika';return}
  const {data:profile,error:profileErr}=await db.from('profiles').select('role,full_name').eq('id',user.id).maybeSingle();
  if(profileErr||profile?.role!=='admin'){notice('Ruhusa imekataliwa. Ukurasa huu unapatikana kwa Admin pekee.',true);$('connection').textContent='Access denied';return}
  $('connection').textContent='Admin session verified';
@@ -22,7 +22,7 @@ async function load(){
   db.from('stores').select('id',{count:'exact',head:true}).eq('is_active',true)
  ]);
  if(events.error){notice('Search analytics haijasomwa: '+events.error.message+'. Hakuna takwimu za kubuni zitaonyeshwa.',true)}
- const rows=events.data||[], zeros=rows.filter(x=>Number(x.result_count)===0), lat=rows.filter(x=>Number.isFinite(Number(x.latency_ms)));
+ const rows=events.data||[], zeros=rows.filter(x=>Number(x.result_count)===0), lat=rows.filter(x=>x.latency_ms!==null&&Number.isFinite(Number(x.latency_ms)));
  $('searchCount').textContent=events.error?'—':num(rows.length);
  $('zeroCount').textContent=events.error?'—':num(zeros.length);
  $('latency').textContent=lat.length?Math.round(lat.reduce((a,x)=>a+Number(x.latency_ms),0)/lat.length)+' ms':'—';
@@ -41,7 +41,7 @@ async function load(){
  $('aiCalls').textContent=ai.error?'—':num(aiRows.length);$('aiCost').textContent=ai.error?'Gharama: haipatikani':'Gharama iliyorekodiwa: '+money(cost);
  const models=new Map();aiRows.forEach(x=>{const k=[x.model||'Unknown',x.feature||'Unknown',x.status||'unknown'].join('|');const v=models.get(k)||{calls:0,tokens:0,cost:0};v.calls++;v.tokens+=Number(x.input_tokens||0)+Number(x.output_tokens||0);v.cost+=Number(x.estimated_cost||0);models.set(k,v)});
  $('aiRows').innerHTML=models.size?[...models].map(([k,v])=>{const [m,f,s]=k.split('|');return '<tr><td>'+esc(m)+'</td><td>'+esc(f)+'</td><td>'+num(v.calls)+'</td><td>'+num(v.tokens)+'</td><td>'+money(v.cost)+'</td><td>'+esc(s)+'</td></tr>'}).join(''):'<tr><td colspan="6" class="empty">Hakuna AI usage logs zilizorekodiwa kwa siku 30.</td></tr>';
- $('providerState').textContent='Health checks hazijaunganishwa';$('searchDelta').textContent=events.error?'Data haipatikani':rows.length+' events · last 30 days';
+ $('providerState').textContent='Provider health checks hazijaunganishwa';$('searchDelta').textContent=events.error?'Data haipatikani':rows.length+' events · last 30 days';
 }
 $('refresh').addEventListener('click',load);load().catch(e=>{notice('Hitilafu: '+e.message,true);$('connection').textContent='Error'});
 })();
