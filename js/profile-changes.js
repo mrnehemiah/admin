@@ -7,14 +7,14 @@ document.addEventListener("DOMContentLoaded",()=>{
   const host=$("#pcList");host.innerHTML='<div class="pc-empty">Inapakia maombi...</div>';
   try{
    if(!client())throw new Error("Supabase haijaunganishwa.");
-   const status=$("#pcFilter").value;
-   const {data,error}=await client().rpc("zune_admin_list_profile_change_requests",{p_status:status,p_limit:200});
+   const {data,error}=await client().rpc("zune_admin_list_profile_change_requests",{p_status:"all",p_limit:250});
    if(error)throw error;rows=Array.isArray(data)?data:[];
    $("#pcPending").textContent=rows.filter(x=>x.status==="pending").length;
    $("#pcApproved").textContent=rows.filter(x=>x.status==="approved").length;
    $("#pcRejected").textContent=rows.filter(x=>x.status==="rejected").length;
-   if(!rows.length){host.innerHTML='<div class="pc-empty">Hakuna maombi katika kundi hili.</div>';return;}
-   host.innerHTML=rows.map(r=>'<article class="pc-request"><div class="pc-request-head"><div><h3>'+esc(labels[r.field_name]||r.field_name)+'</h3><p>'+esc(r.requester_name||"Mtumiaji")+' · '+esc(r.requester_email||"")+' · '+esc(r.zune_id||"")+'</p></div><span class="pc-tag '+esc(r.status)+'">'+esc(r.status.toUpperCase())+'</span></div><div class="pc-values"><div class="pc-value"><small>OLD VALUE</small><strong>'+esc(r.old_value||"—")+'</strong></div><div class="pc-value"><small>REQUESTED VALUE</small><strong>'+esc(r.new_value||"—")+'</strong></div></div><p><strong>Sababu:</strong> '+esc(r.reason)+'</p><p><strong>Tarehe:</strong> '+new Date(r.created_at).toLocaleString("sw-TZ")+'</p>'+(r.admin_note?'<p><strong>Maelezo ya Admin:</strong> '+esc(r.admin_note)+'</p>':"")+(r.status==="pending"?'<div class="pc-actions"><button class="pc-approve" data-review="approved" data-id="'+esc(r.id)+'">Approve</button><button class="pc-reject" data-review="rejected" data-id="'+esc(r.id)+'">Reject</button></div>':"")+'</article>').join("");
+   const filtered=rows.filter(x=>$("#pcFilter").value==="all"||x.status===$("#pcFilter").value);
+   if(!filtered.length){host.innerHTML='<div class="pc-empty">Hakuna maombi katika kundi hili.</div>';return;}
+   host.innerHTML=filtered.map(r=>'<article class="pc-request"><div class="pc-request-head"><div><h3>'+esc(labels[r.field_name]||r.field_name)+'</h3><p>'+esc(r.requester_name||"Mtumiaji")+' · '+esc(r.requester_email||"")+' · '+esc(r.zune_id||"")+'</p></div><span class="pc-tag '+esc(r.status)+'">'+esc(r.status.toUpperCase())+'</span></div><div class="pc-values"><div class="pc-value"><small>OLD VALUE</small><strong>'+esc(r.old_value||"—")+'</strong></div><div class="pc-value"><small>REQUESTED VALUE</small><strong>'+esc(r.new_value||"—")+'</strong></div></div><p><strong>Sababu:</strong> '+esc(r.reason)+'</p><p><strong>Tarehe:</strong> '+new Date(r.created_at).toLocaleString("sw-TZ")+'</p>'+(r.admin_note?'<p><strong>Maelezo ya Admin:</strong> '+esc(r.admin_note)+'</p>':"")+(r.status==="pending"?'<div class="pc-actions"><button class="pc-approve" data-review="approved" data-id="'+esc(r.id)+'">Approve</button><button class="pc-reject" data-review="rejected" data-id="'+esc(r.id)+'">Reject</button></div>':"")+'</article>').join("");
   }catch(e){host.innerHTML='<div class="pc-empty">Imeshindikana kupakia: '+esc(e.message||e)+'</div>';console.error(e);}
  }
  $("#pcFilter").addEventListener("change",load);
