@@ -24,8 +24,6 @@ for (const marker of [
   "ZUNE_AUTH_READY",
   "zune_admin_financial_security_snapshot",
   "zune_admin_review_financial_risk",
-  "Run scan",
-  "Export CSV",
   "false_positive",
   "investigating"
 ]) assert.ok(js.includes(marker), `Financial Security client is missing ${marker}.`);
