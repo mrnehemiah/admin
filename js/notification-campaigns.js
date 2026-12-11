@@ -254,7 +254,7 @@
     for(const channel of channels){
      const dedupeKey=campaign.id+':'+recipient.id+':'+channel;
      if(channel==='in_app'&&!scheduledAt){
-      inAppRows.push({user_id:recipient.id,type:'broadcast',title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url,data:{campaign_id:campaign.id,priority,dedupe_key:dedupeKey}});
+      inAppRows.push({user_id:recipient.id,type:'broadcast',title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url,data:{campaign_id:campaign.id,priority,dedupe_key:dedupeKey,skip_push:true}});
      }else{
       outboxRows.push({campaign_id:campaign.id,user_id:recipient.id,channel,locale:'sw',payload:{email:recipient.email,title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,priority,action_url:url},status:'queued',attempts:0,max_attempts:5,next_attempt_at:scheduledAt||now,dedupe_key:dedupeKey});
      }
