@@ -10,6 +10,3 @@
 .driver-doc-item .badge-pill{white-space:normal}
 .driver-doc-item .secondary-btn{padding:5px 9px;font-size:11px}
 .driver-doc-item small{font-size:10px;color:var(--muted,#718096)}
-
-/* Category management is paused while the taxonomy is redesigned. */
-#mainNav a[href$="categories.html"]{display:none!important;}
