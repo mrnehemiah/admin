@@ -84,7 +84,8 @@
     <form id="zuneCampaignForm" class="notice-box" style="display:grid;gap:12px">
      <div class="nc-form-grid">
       <div class="nc-field"><label for="zuneCampaignName">Jina la kampeni</label><input id="zuneCampaignName" required minlength="2" maxlength="160" placeholder="Mfano: Taarifa ya huduma mpya"></div>
-      <div class="nc-field"><label for="zuneCampaignAudience">Walengwa</label><select id="zuneCampaignAudience"><option value="all">Watumiaji wote hai</option><option value="buyer">Wateja</option><option value="vendor">Sellers</option><option value="driver">Madereva</option><option value="admin">Admins</option></select></div>
+      <div class="nc-field"><label for="zuneCampaignAudience">Walengwa</label><select id="zuneCampaignAudience"><option value="all">Watumiaji wote hai</option><option value="buyer">Wateja</option><option value="vendor">Sellers</option><option value="driver">Madereva</option><option value="admin">Admins</option><option value="custom">Custom audience</option></select></div>
+      <div class="nc-field" id="ncCustomAudienceField" style="display:none;grid-column:1/-1"><label for="zuneCampaignCustomAudience">Custom audience (email au User ID, moja kwa kila mstari)</label><textarea id="zuneCampaignCustomAudience" maxlength="12000" placeholder="buyer@example.com&#10;UUID ya akaunti"></textarea><small class="nc-help">Kwa usalama, tumia emails pekee au User IDs pekee kwenye orodha moja. Mfumo utaonyesha idadi halisi kabla ya kutuma.</small></div>
       <div class="nc-field"><label for="zuneCampaignTitleSw">Kichwa (Kiswahili)</label><input id="zuneCampaignTitleSw" required maxlength="180" placeholder="Kichwa cha taarifa"></div>
       <div class="nc-field"><label for="zuneCampaignTitleEn">Title (English)</label><input id="zuneCampaignTitleEn" required maxlength="180" placeholder="Notification title"></div>
       <div class="nc-field"><label for="zuneCampaignBodySw">Ujumbe (Kiswahili)</label><textarea id="zuneCampaignBodySw" required maxlength="5000" placeholder="Andika ujumbe..."></textarea></div>
@@ -122,6 +123,7 @@
   $('ncRefreshLogs')?.addEventListener('click',loadLogs);
   $('zuneCampaignProcess')?.addEventListener('click',processQueue);
   $('zuneCampaignForm')?.addEventListener('submit',createCampaign);
+  $('zuneCampaignAudience')?.addEventListener('change',event=>{const field=$('ncCustomAudienceField');if(field)field.style.display=event.target.value==='custom'?'grid':'none';});
   mounted=true;load();
  }
 
@@ -215,7 +217,16 @@
    const {client,user}=await adminSession();
    const role=$('zuneCampaignAudience').value;
    let query=client.from('profiles').select('id,email,role').eq('account_status','active').is('removed_at',null);
-   if(role!=='all')query=query.eq('role',role);
+   let targetType=null;
+   if(role==='custom'){
+    const entries=[...new Set(($('zuneCampaignCustomAudience')?.value||'').split(/[\\n,;]+/).map(x=>x.trim()).filter(Boolean))];
+    if(!entries.length)throw new Error('Weka email au User ID za walengwa wa Custom Audience.');
+    const emails=entries.filter(x=>x.includes('@'));
+    const ids=entries.filter(x=>!x.includes('@'));
+    if(emails.length&&ids.length)throw new Error('Usichanganye emails na User IDs kwenye orodha moja. Tumia aina moja.');
+    targetType=emails.length?'email':'id';
+    query=query.in(targetType,entries);
+   }else if(role!=='all')query=query.eq('role',role);
    const {data:profiles,error:audienceError}=await query;
    if(audienceError)throw audienceError;
    const recipients=profiles||[];
@@ -225,12 +236,12 @@
    const name=$('zuneCampaignName').value.trim(),titleSw=$('zuneCampaignTitleSw').value.trim(),titleEn=$('zuneCampaignTitleEn').value.trim();
    const bodySw=$('zuneCampaignBodySw').value.trim(),bodyEn=$('zuneCampaignBodyEn').value.trim(),priority=$('zuneCampaignPriority').value;
    const url=actionUrl($('zuneCampaignActionUrl').value);
-   const review=`Kampeni: ${name}\nWalengwa: ${recipients.length}\nNjia: ${channels.join(', ')}\nKipaumbele: ${priority}\nKiungo: ${url||'Hakuna'}\n\n${titleSw}\n${bodySw}\n\n${titleEn}\n${bodyEn}\n\nTuma sasa?`;
+   const review=`Kampeni: ${name}\nWalengwa: ${recipients.length}\nAudience: ${role}${targetType?' ('+targetType+')':''}\nNjia: ${channels.join(', ')}\nKipaumbele: ${priority}\nKiungo: ${url||'Hakuna'}\n\n${titleSw}\n${bodySw}\n\n${titleEn}\n${bodyEn}\n\nThibitisha walengwa na uidhinishe kutuma?`;
    if(!window.confirm(review))return;
    notice('Inahifadhi kampeni na kuandaa ujumbe...','info');
    const now=new Date().toISOString();
    const {data:campaign,error:campaignError}=await client.from('notification_campaigns').insert({
-    name,campaign_kind:'broadcast',status:'queued',channels,priority,audience:{role},content:{title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url},
+    name,campaign_kind:'broadcast',status:'queued',channels,priority,audience:{role,target_type:targetType},content:{title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url},
     recipient_count:recipients.length,idempotency_key:crypto.randomUUID(),created_by:user.id,approved_by:user.id,approved_at:now,started_at:now
    }).select('id').single();
    if(campaignError)throw campaignError;campaignId=campaign.id;
