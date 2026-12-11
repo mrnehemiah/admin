@@ -38,16 +38,16 @@ drop policy if exists "Public can read active splash" on public.zune_splash_sett
 create policy "Public can read active splash" on public.zune_splash_settings for select to anon, authenticated using (id = 1);
 drop policy if exists "Admins manage splash settings" on public.zune_splash_settings;
 create policy "Admins manage splash settings" on public.zune_splash_settings for all to authenticated
-using (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'))
-with check (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'));
+using (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'))
+with check (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'));
 drop policy if exists "Admins manage splash versions" on public.zune_splash_versions;
 create policy "Admins manage splash versions" on public.zune_splash_versions for all to authenticated
-using (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'))
-with check (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'));
+using (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'))
+with check (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'));
 drop policy if exists "Admins manage splash audit" on public.zune_splash_audit;
 create policy "Admins manage splash audit" on public.zune_splash_audit for all to authenticated
-using (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'))
-with check (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'));
+using (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'))
+with check (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'));
 grant select, insert, update, delete on storage.objects to authenticated;
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
 values ('zune-splash-assets','zune-splash-assets',true,83886080,array['image/png','image/jpeg','image/webp','image/svg+xml','video/mp4','video/webm','audio/mpeg','audio/wav','audio/ogg'])
@@ -56,11 +56,11 @@ drop policy if exists "Public read splash assets" on storage.objects;
 create policy "Public read splash assets" on storage.objects for select to anon,authenticated using (bucket_id='zune-splash-assets');
 drop policy if exists "Admins upload splash assets" on storage.objects;
 create policy "Admins upload splash assets" on storage.objects for insert to authenticated
-with check (bucket_id='zune-splash-assets' and exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'));
+with check (bucket_id='zune-splash-assets' and exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'));
 drop policy if exists "Admins update splash assets" on storage.objects;
 create policy "Admins update splash assets" on storage.objects for update to authenticated
-using (bucket_id='zune-splash-assets' and exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'))
-with check (bucket_id='zune-splash-assets' and exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'));
+using (bucket_id='zune-splash-assets' and exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'))
+with check (bucket_id='zune-splash-assets' and exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'));
 drop policy if exists "Admins delete splash assets" on storage.objects;
 create policy "Admins delete splash assets" on storage.objects for delete to authenticated
-using (bucket_id='zune-splash-assets' and exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role,''))='admin'));
+using (bucket_id='zune-splash-assets' and exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'));
