@@ -6,6 +6,7 @@ const html = readFileSync(new URL("index.html", root), "utf8");
 const js = readFileSync(new URL("js/financial-security-center.js", root), "utf8");
 const migration = readFileSync(new URL("supabase/migrations/20261211232155_zune_financial_security_center_reproducible.sql", root), "utf8");
 const hardening = readFileSync(new URL("supabase/migrations/20261211232320_harden_financial_risk_review_and_webhook_privacy.sql", root), "utf8");
+const withdrawalMigration = readFileSync(new URL("supabase/migrations/20261211232452_add_customer_withdrawal_fraud_signals.sql", root), "utf8");
 
 for (const marker of [
   'id="fscHeading"',
@@ -47,4 +48,5 @@ assert.match(migration, /LANGUAGE sql\s+SET search_path TO ''/i, "Public RPC wra
 assert.match(migration, /SECURITY DEFINER/i, "Private implementation must be protected by the existing Admin guard.");
 assert.ok(hardening.includes("Single Admin Mkuu invariant violated"), "Risk review must fail closed unless exactly one active Admin Mkuu exists.");
 assert.ok(hardening.includes("Provider error is recorded for Admin investigation."), "Webhook error payloads must not be copied into the Admin risk feed.");
+for (const marker of ["duplicate_customer_withdrawal_reference","duplicate_customer_withdrawal_idempotency","stale_customer_withdrawal","customer_withdrawal_burst","withdrawal_requests"]) assert.ok(withdrawalMigration.includes(marker), `Withdrawal risk migration is missing ${marker}.`);
 console.log("ZUNE Financial Security Center checks passed.");
