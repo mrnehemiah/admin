@@ -254,7 +254,13 @@
    if(audienceError)throw audienceError;
    const recipients=profiles||[];
    if(!recipients.length)throw new Error('Hakuna walengwa hai katika kundi hili.');
-   const channels=selectedChannels();if(!channels.length)throw new Error('Chagua angalau njia moja ya kutuma.');
+   const selected=selectedChannels();if(!selected.length)throw new Error('Chagua angalau njia moja ya kutuma.');
+   const {data:channelRows,error:channelError}=await client.from('notification_channel_settings').select('channel,enabled').in('channel',selected);
+   if(channelError)throw channelError;
+   const enabledChannels=new Set((channelRows||[]).filter(x=>x.enabled).map(x=>x.channel));
+   const disabledChannels=selected.filter(channel=>!enabledChannels.has(channel));
+   const channels=selected.filter(channel=>enabledChannels.has(channel));
+   if(!channels.length)throw new Error('Njia zote ulizochagua zimezimwa na Admin. Washa angalau channel moja.');
    if(channels.includes('email')&&recipients.some(r=>!r.email))throw new Error('Baadhi ya walengwa hawana email. Ondoa Email au kamilisha email zao kwanza.');
    const name=$('zuneCampaignName').value.trim(),titleSw=$('zuneCampaignTitleSw').value.trim(),titleEn=$('zuneCampaignTitleEn').value.trim();
    const bodySw=$('zuneCampaignBodySw').value.trim(),bodyEn=$('zuneCampaignBodyEn').value.trim(),priority=$('zuneCampaignPriority').value;
@@ -262,7 +268,7 @@
    const scheduleValue=$('zuneCampaignSchedule')?.value||'';
    const scheduledAt=scheduleValue?new Date(scheduleValue).toISOString():null;
    if(scheduledAt&&new Date(scheduledAt).getTime()<=Date.now())throw new Error('Muda wa kampeni lazima uwe mbele ya muda wa sasa.');
-   const review=`Kampeni: ${name}\nWalengwa: ${recipients.length}\nAudience: ${role}${targetType?' ('+targetType+')':''}\nVerification: ${verification}\nJoined: ${joined}\nNjia: ${channels.join(', ')}\nKipaumbele: ${priority}\nMuda: ${scheduledAt?date(scheduledAt):'Tuma sasa'}\nKiungo: ${url||'Hakuna'}\n\n${titleSw}\n${bodySw}\n\n${titleEn}\n${bodyEn}\n\nThibitisha walengwa na uidhinishe kutuma?`;
+   const review=`Kampeni: ${name}\nWalengwa: ${recipients.length}\nAudience: ${role}${targetType?' ('+targetType+')':''}\nVerification: ${verification}\nJoined: ${joined}\nNjia: ${channels.join(', ')}\nZilizozimwa: ${disabledChannels.length?disabledChannels.join(', '):'Hakuna'}\nKipaumbele: ${priority}\nMuda: ${scheduledAt?date(scheduledAt):'Tuma sasa'}\nKiungo: ${url||'Hakuna'}\n\n${titleSw}\n${bodySw}\n\n${titleEn}\n${bodyEn}\n\nThibitisha walengwa na uidhinishe kutuma?`;
    if(!window.confirm(review))return;
    notice('Inahifadhi kampeni na kuandaa ujumbe...','info');
    const now=new Date().toISOString();
@@ -275,8 +281,18 @@
    for(const recipient of recipients){
     for(const channel of channels){
      const dedupeKey=campaign.id+':'+recipient.id+':'+channel;
-     if(channel==='in_app'&&!scheduledAt){
-      inAppRows.push({user_id:recipient.id,type:'broadcast',title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url,data:{campaign_id:campaign.id,priority,dedupe_key:dedupeKey,skip_push:true}});
+     if(channel==='in_app'){
+      const skipPush=!channels.includes('push');
+      const payload={email:recipient.email,title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,priority,action_url:url,skip_push:skipPush};
+      if(!scheduledAt){
+       inAppRows.push({user_id:recipient.id,type:'broadcast',title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url,data:{campaign_id:campaign.id,priority,dedupe_key:dedupeKey,skip_push:skipPush}});
+      }else{
+       outboxRows.push({campaign_id:campaign.id,user_id:recipient.id,channel:'in_app',locale:'sw',payload,status:'queued',attempts:0,max_attempts:5,next_attempt_at:scheduledAt,dedupe_key:dedupeKey});
+      }
+     }else if(channel==='push'&&channels.includes('in_app')){
+      // The in-app notification row also dispatches the selected Push channel.
+      // Do not create a second row/outbox item for the same campaign recipient.
+      continue;
      }else{
       outboxRows.push({campaign_id:campaign.id,user_id:recipient.id,channel,locale:'sw',payload:{email:recipient.email,title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,priority,action_url:url},status:'queued',attempts:0,max_attempts:5,next_attempt_at:scheduledAt||now,dedupe_key:dedupeKey});
      }
