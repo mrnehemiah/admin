@@ -96,6 +96,7 @@
        <label class="nc-channel"><input type="checkbox" name="zuneCampaignChannel" value="email"> Email</label>
       </div><small class="nc-help">Chagua njia moja au zaidi. Push hutumia FCM; Email hutumia SMTP.</small></div>
       <div class="nc-field"><label for="zuneCampaignPriority">Kipaumbele</label><select id="zuneCampaignPriority"><option value="normal">Kawaida</option><option value="low">Chini</option><option value="high">Juu</option><option value="critical">Muhimu sana</option></select></div>
+      <div class="nc-field"><label for="zuneCampaignSchedule">Panga muda wa kutuma (hiari)</label><input id="zuneCampaignSchedule" type="datetime-local"><small class="nc-help">Acha wazi kutuma mara moja. Kampeni iliyopangwa itaingia foleni hadi muda wake ufike.</small></div>
       <div class="nc-field" style="grid-column:1/-1"><label for="zuneCampaignActionUrl">Kiungo cha kufunguliwa (hiari)</label><input id="zuneCampaignActionUrl" type="url" placeholder="https://mrnehemiah.github.io/ au /orders.html"></div>
      </div>
      <p id="zuneCampaignNotice" role="status" aria-live="polite">Kabla ya kutuma, mfumo utakagua walengwa na kuomba uthibitisho.</p>
@@ -236,23 +237,26 @@
    const name=$('zuneCampaignName').value.trim(),titleSw=$('zuneCampaignTitleSw').value.trim(),titleEn=$('zuneCampaignTitleEn').value.trim();
    const bodySw=$('zuneCampaignBodySw').value.trim(),bodyEn=$('zuneCampaignBodyEn').value.trim(),priority=$('zuneCampaignPriority').value;
    const url=actionUrl($('zuneCampaignActionUrl').value);
-   const review=`Kampeni: ${name}\nWalengwa: ${recipients.length}\nAudience: ${role}${targetType?' ('+targetType+')':''}\nNjia: ${channels.join(', ')}\nKipaumbele: ${priority}\nKiungo: ${url||'Hakuna'}\n\n${titleSw}\n${bodySw}\n\n${titleEn}\n${bodyEn}\n\nThibitisha walengwa na uidhinishe kutuma?`;
+   const scheduleValue=$('zuneCampaignSchedule')?.value||'';
+   const scheduledAt=scheduleValue?new Date(scheduleValue).toISOString():null;
+   if(scheduledAt&&new Date(scheduledAt).getTime()<=Date.now())throw new Error('Muda wa kampeni lazima uwe mbele ya muda wa sasa.');
+   const review=`Kampeni: ${name}\nWalengwa: ${recipients.length}\nAudience: ${role}${targetType?' ('+targetType+')':''}\nNjia: ${channels.join(', ')}\nKipaumbele: ${priority}\nMuda: ${scheduledAt?date(scheduledAt):'Tuma sasa'}\nKiungo: ${url||'Hakuna'}\n\n${titleSw}\n${bodySw}\n\n${titleEn}\n${bodyEn}\n\nThibitisha walengwa na uidhinishe kutuma?`;
    if(!window.confirm(review))return;
    notice('Inahifadhi kampeni na kuandaa ujumbe...','info');
    const now=new Date().toISOString();
    const {data:campaign,error:campaignError}=await client.from('notification_campaigns').insert({
-    name,campaign_kind:'broadcast',status:'queued',channels,priority,audience:{role,target_type:targetType},content:{title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url},
-    recipient_count:recipients.length,idempotency_key:crypto.randomUUID(),created_by:user.id,approved_by:user.id,approved_at:now,started_at:now
+    name,campaign_kind:'broadcast',status:scheduledAt?'scheduled':'queued',channels,priority,audience:{role,target_type:targetType},content:{title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url},
+    scheduled_at:scheduledAt,recipient_count:recipients.length,idempotency_key:crypto.randomUUID(),created_by:user.id,approved_by:user.id,approved_at:now,started_at:scheduledAt?null:now
    }).select('id').single();
    if(campaignError)throw campaignError;campaignId=campaign.id;
    const inAppRows=[],outboxRows=[];
    for(const recipient of recipients){
     for(const channel of channels){
      const dedupeKey=campaign.id+':'+recipient.id+':'+channel;
-     if(channel==='in_app'){
+     if(channel==='in_app'&&!scheduledAt){
       inAppRows.push({user_id:recipient.id,type:'broadcast',title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,action_url:url,data:{campaign_id:campaign.id,priority,dedupe_key:dedupeKey}});
      }else{
-      outboxRows.push({campaign_id:campaign.id,user_id:recipient.id,channel,locale:'sw',payload:{email:recipient.email,title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,priority,action_url:url},status:'queued',attempts:0,max_attempts:5,next_attempt_at:now,dedupe_key:dedupeKey});
+      outboxRows.push({campaign_id:campaign.id,user_id:recipient.id,channel,locale:'sw',payload:{email:recipient.email,title_sw:titleSw,title_en:titleEn,body_sw:bodySw,body_en:bodyEn,priority,action_url:url},status:'queued',attempts:0,max_attempts:5,next_attempt_at:scheduledAt||now,dedupe_key:dedupeKey});
      }
     }
    }
@@ -267,7 +271,7 @@
     if(error)throw error;
    }
    $('zuneCampaignForm').reset();
-   notice(`Kampeni imehifadhiwa. Walengwa ${recipients.length}; in-app ${inAppRows.length}; foleni Email/Push ${outboxRows.length}. Mfumo wa foleni utaendelea kutuma moja kwa moja.`,'success');
+   notice(`Kampeni ${scheduledAt?'imepangwa':'imehifadhiwa'}: walengwa ${recipients.length}; in-app sasa ${inAppRows.length}; foleni ${outboxRows.length}. ${scheduledAt?'Worker itaanza kutuma muda uliopangwa.':'Foleni ya Push/Email itaendelea kuchakatwa.'}`,'success');
    await load();
   }catch(error){
    if(campaignId){try{const {client}=await adminSession();await client.from('notification_campaigns').update({status:'failed'}).eq('id',campaignId);}catch{}}
