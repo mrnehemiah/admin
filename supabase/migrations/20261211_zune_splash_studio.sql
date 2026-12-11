@@ -38,9 +38,16 @@ alter table public.zune_splash_audit enable row level security;
 drop policy if exists "Public can read active splash" on public.zune_splash_settings;
 create policy "Public can read active splash" on public.zune_splash_settings for select to anon, authenticated using (id = 1);
 drop policy if exists "Admins manage splash settings" on public.zune_splash_settings;
-create policy "Admins manage splash settings" on public.zune_splash_settings for all to authenticated
+drop policy if exists "Admins insert splash settings" on public.zune_splash_settings;
+drop policy if exists "Admins update splash settings" on public.zune_splash_settings;
+drop policy if exists "Admins delete splash settings" on public.zune_splash_settings;
+create policy "Admins insert splash settings" on public.zune_splash_settings for insert to authenticated
+with check (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'));
+create policy "Admins update splash settings" on public.zune_splash_settings for update to authenticated
 using (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'))
 with check (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'));
+create policy "Admins delete splash settings" on public.zune_splash_settings for delete to authenticated
+using (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'));
 drop policy if exists "Admins manage splash versions" on public.zune_splash_versions;
 create policy "Admins manage splash versions" on public.zune_splash_versions for all to authenticated
 using (exists(select 1 from public.profiles p where p.id=auth.uid() and lower(coalesce(p.role::text,''))='admin'))
