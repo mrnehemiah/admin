@@ -143,7 +143,7 @@ Deno.serve(async(req)=>{
        body_sw:String(p.body_sw||p.body_en||""),
        body_en:String(p.body_en||p.body_sw||""),
        action_url:typeof p.action_url==="string"?p.action_url:null,
-       data:{campaign_id:item.campaign_id,dedupe_key:item.dedupe_key,priority:p.priority||"normal",outbox_id:item.id,skip_push:true}
+       data:{campaign_id:item.campaign_id,dedupe_key:item.dedupe_key,priority:p.priority||"normal",outbox_id:item.id,skip_push:p.skip_push===true}
       });
       if(insertError)throw insertError;
      }
