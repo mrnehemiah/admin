@@ -4,7 +4,7 @@ const db=()=>window.zuneSupabase, $=id=>document.getElementById(id), esc=v=>Stri
 const groups=[
 ['MUHTASARI',[['dashboard','Dashboard','⌂']]],
 ['WATUMIAJI NA SOKO',[['users','Watumiaji','♙'],['sellers','Sellers & Stores','▣'],['seller-applications','Maombi ya Seller','✚'],['verification','Verification','✓'],['products','Bidhaa','◇'],['categories','Categories','▦']]],
-['BIASHARA NA FEDHA',[['orders','Orders','▤'],['payments','Payments','▧'],['wallets','Wallet & Ledger','◈'],['withdrawals','Withdrawals','⇧'],['commissions','Commission','％'],['delivery','Delivery','⇢'],['disputes','Disputes','⚖'],['support','Support Tickets','✉'],['promotions','Coupons & Promotions','％']]],
+['BIASHARA NA FEDHA',[['orders','Orders','▤'],['payments','Payments','▧'],['wallets','Wallet & Ledger','◈'],['withdrawals','Withdrawals','⇧'],['commissions','Commission','％'],['delivery','Delivery','⇢'],['disputes','Disputes','⚖'],['support','Support Tickets','✉'],['promotions','Coupons & Promotions','％'],['rewards','ZUNE Rewards','★']]],
 ['MAWASILIANO NA RIPOTI',[['announcements','Announcements','◉'],['notifications','Notifications','♧'],['reports','Reports & Analytics','▥']]],
 ['USIMAMIZI NA USALAMA',[['settings','Marketplace Settings','⚙'],['security','Security Center','⬡'],['audit','Audit Logs','◷'],['admin-account','Admin Account','♛'],['ai','ZUNE AI Control','✧'],['health','System Health','⌁'],['database','Database Monitoring','▦'],['backup','Backup & Recovery','▣'],['api-management','API Management','⌘']]]
 ];
@@ -23,7 +23,7 @@ commissions:{title:'Commission Rules',desc:'Viwango vya commission vinavyotumika
 delivery:{title:'Delivery Management',desc:'Providers, maeneo na viwango vya usafirishaji.',table:'delivery_pricing',cols:['country','region','district','ward','zone_name','delivery_type','base_fee','minimum_fee','currency','is_active']},
 disputes:{title:'Disputes',desc:'Migogoro ya oda, ushahidi na maamuzi yaliyorekodiwa.',table:'transaction_disputes',cols:['case_number','order_id','buyer_id','seller_id','issue_type','amount','currency','status','created_at']},
 support:{title:'Support Tickets',desc:'Tiketi za msaada na majibu ya timu ya usimamizi.',table:'support_tickets',cols:['id','user_id','customer_name','category','message','status','admin_reply','created_at']},
-promotions:{title:'Coupons & Promotions',desc:'Misimbo ya punguzo na masharti yake.',table:'coupons',cols:['code','discount_type','discount_value','min_order_amount','usage_limit','usage_count','starts_at','expires_at','status']},
+promotions:{title:'Coupons & Promotions',desc:'Misimbo ya punguzo na masharti yake.',table:'coupons',cols:['code','discount_type','discount_value','min_order_amount','usage_limit','usage_count','starts_at','expires_at','status']},\nrewards:{title:'ZUNE Rewards',desc:'Simamia pointi, referral bonuses na akaunti za zawadi za wanunuzi.',rewards:true},
 announcements:{title:'Announcements',desc:'Matangazo yaliyohifadhiwa kwenye mfumo.',table:'admin_announcements',cols:['title','audience','display_type','priority','status','created_at','expires_at']},
 notifications:{title:'Notifications',desc:'Taarifa za ndani ya admin na hali ya usomaji.',table:'admin_notifications',cols:['event_type','title','message','type','priority','is_read','target_page','created_at']},
 reports:{title:'Reports & Analytics',desc:'Muhtasari unaotokana na takwimu halisi za Supabase.',report:true},
@@ -109,7 +109,7 @@ async function loadPromotions(){
   });
 }
 
-async function loadModule(id){const m=modules[id];if(!m)return;if(id==='promotions'){await loadPromotions();return;}if(id==='backup'){await loadBackup();return}if(m.apiManagement){await loadApiManagement();return}if(id==='announcements'){await loadAnnouncements();return}if(m.report){await loadReports();return}if(m.settings){await loadSettings();return}if(m.account){loadAccount();return}
+async function loadModule(id){const m=modules[id];if(!m)return;if(id==='promotions'){await loadPromotions();return;}if(id==='rewards'){await loadRewards();return;}if(id==='backup'){await loadBackup();return}if(m.apiManagement){await loadApiManagement();return}if(id==='announcements'){await loadAnnouncements();return}if(m.report){await loadReports();return}if(m.settings){await loadSettings();return}if(m.account){loadAccount();return}
 let data;if(m.rpc){data=await rpc(m.rpc,m.rpcArgs());rows=getRows(data,m.unwrap)}else{const {data:d,error}=await db().from(m.table).select('*').order(m.cols.includes('created_at')?'created_at':m.cols[m.cols.length-1],{ascending:false}).limit(250);if(error)throw error;rows=d||[]}
 page=0;renderTable(id,m,rows);
 }
@@ -123,6 +123,42 @@ function action(kind,r){pendingAction={kind,row:r};$('modalTitle').textContent='
 async function confirmAction(){const a=pendingAction;if(!a)return;const reason=$('modalReason').value.trim();if(reason.length<5){notify('Andika sababu yenye angalau herufi 5.');return}const r=a.row;let result;try{if(a.kind==='user-suspend'||a.kind==='user-active')result=await rpc('admin_set_user_status',{target_user_id:r.id,new_status:a.kind==='user-suspend'?'suspended':'active',action_reason:reason});else if(a.kind==='seller-approve')result=await rpc('approve_seller_application',{p_application_id:r.id});else if(a.kind.startsWith('verification-'))result=await rpc('admin_review_verification_application',{p_application_id:r.id,p_source:r.source||'application',p_decision:a.kind.endsWith('approve')?'approved':'rejected',p_reason:reason});else if(a.kind==='withdrawal-review'){const status=$('modalExtra').value.trim();if(!['under_review','approved','processing','paid','rejected'].includes(status)){notify('Status haikubaliki.');return}const ref=prompt('Weka payout reference ikiwa hatua ni paid (acha wazi kama haipo):')||null;result=await rpc('admin_review_withdrawal',{p_withdrawal_id:r.id,p_new_status:status,p_reason:reason,p_payout_reference:ref})}closeModal();notify('Kitendo kimekubaliwa na backend.');await render()}catch(e){notify('Imeshindikana: '+(e.message||e));}}
 function exportCsv(data,title){if(!data.length){notify('Hakuna data ya kupakua.');return}const keys=Object.keys(data[0]),csv=[keys.join(','),...data.map(r=>keys.map(k=>'"'+String(typeof r[k]==='object'?JSON.stringify(r[k]):r[k]??'').replaceAll('"','""')+'"').join(','))].join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=`zune-${title.toLowerCase().replace(/[^a-z0-9]+/g,'-')}.csv`;a.click();URL.revokeObjectURL(a.href)}
 
+async function loadRewards(){
+  const [settingsResult,accountsResult,ledgerResult,profilesResult]=await Promise.all([
+    db().from('zune_reward_settings').select('id,points_per_1000_tzs,referral_bonus_points,updated_at').eq('id',true).single(),
+    db().from('zune_reward_accounts').select('user_id,points_balance,lifetime_points,updated_at').order('points_balance',{ascending:false}).limit(250),
+    db().from('zune_reward_ledger').select('user_id,points,source_type,source_id,description,created_at').order('created_at',{ascending:false}).limit(200),
+    db().from('profiles').select('id,full_name,email,zune_id').limit(1000)
+  ]);
+  for(const r of [settingsResult,accountsResult,ledgerResult,profilesResult])if(r.error)throw r.error;
+  const setting=settingsResult.data,accounts=accountsResult.data||[],ledger=ledgerResult.data||[],profiles=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
+  const totalBalance=accounts.reduce((s,x)=>s+Number(x.points_balance||0),0);
+  const totalLifetime=accounts.reduce((s,x)=>s+Number(x.lifetime_points||0),0);
+  const money=v=>Number(v||0).toLocaleString('en-TZ',{maximumFractionDigits:2});
+  const accountRows=accounts.map(a=>{const p=profiles.get(a.user_id)||{};return '<tr><td><b>'+esc(p.full_name||p.email||a.user_id)+'</b><div class="muted small">'+esc(p.zune_id||p.email||a.user_id)+'</div></td><td>'+esc(money(a.points_balance))+'</td><td>'+esc(money(a.lifetime_points))+'</td><td>'+esc(fmt(a.updated_at))+'</td></tr>'}).join('');
+  const ledgerRows=ledger.map(x=>{const p=profiles.get(x.user_id)||{};return '<tr><td>'+esc(p.full_name||p.email||x.user_id)+'</td><td><b style="color:'+(x.points>0?'#70d6a8':'#f08d8e')+'">'+(x.points>0?'+':'')+esc(x.points)+'</b></td><td>'+esc(x.source_type)+'</td><td>'+esc(x.description)+'</td><td>'+esc(fmt(x.created_at))+'</td></tr>'}).join('');
+  $('pageContent').innerHTML=head('ZUNE Rewards Management','Udhibiti wa pointi za wanunuzi na bonasi za referrals. Pointi hutolewa na backend baada ya oda kuwa Completed.')+
+  '<div class="metrics">'+metric('Reward accounts',accounts.length,'Wanunuzi wenye akaunti ya pointi')+metric('Points in circulation',money(totalBalance),'Salio la pointi kwa sasa')+metric('Lifetime points issued',money(totalLifetime),'Jumla ya pointi zilizowahi kutolewa')+metric('Ledger entries',ledger.length,'Rekodi 200 za mwisho')+'</div>'+
+  '<div class="grid2"><section class="panel"><h3>Reward programme settings</h3><p class="muted">Mabadiliko yanatumika kwenye oda zitakazokamilika baada ya kuhifadhi. Pointi za oda zilizopita hazibadilishwi.</p><form id="rewardSettingsForm"><label class="field">Points kwa kila TZS 1,000<input name="points_per_1000_tzs" type="number" min="0" max="1000" step="0.01" value="'+esc(setting.points_per_1000_tzs)+'" required></label><label class="field">Referral bonus points<input name="referral_bonus_points" type="number" min="0" max="100000" step="1" value="'+esc(setting.referral_bonus_points)+'" required></label><label class="field">Sababu ya mabadiliko<input name="reason" minlength="5" maxlength="500" required placeholder="Eleza sababu ya kubadilisha sera"></label><button class="btn primary" id="saveRewardSettings">Hifadhi mipangilio</button><p class="muted small">Thamani ya sasa ya earning rate: '+esc(setting.points_per_1000_tzs)+' point(s) kwa TZS 1,000. Referral bonus: '+esc(setting.referral_bonus_points)+' points.</p></form></section><section class="panel"><h3>Reward rules & safeguards</h3><p>• Points hutolewa mara moja tu oda inapobadilika kuwa <b>Completed</b>.</p><p>• Oda zilizofutwa hazipati points.</p><p>• Referral bonus hutolewa baada ya oda ya kwanza ya rafiki kukamilika.</p><p>• Ledger huhifadhi kila credit kwa reference ya oda ili kuzuia duplicate awards.</p><p>• Admin anaweza kubadilisha earning rate na referral bonus; mabadiliko yanahifadhiwa kwenye Admin Activity Log.</p><p class="muted small">Point redemption, cashback na points expiry hazijawezeshwa kwenye checkout kwa sasa; hazitaonyeshwa kama huduma zinazofanya kazi mpaka backend yake ithibitishwe.</p></section></div>'+
+  '<section class="panel"><div class="page-head"><div><h3>Reward Accounts</h3><p>Wanunuzi wenye salio la pointi.</p></div><button class="btn ghost" id="refreshRewards">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Buyer</th><th>Available points</th><th>Lifetime points</th><th>Updated</th></tr></thead><tbody>'+(accountRows||'<tr><td colspan="4" class="empty">Hakuna reward accounts bado.</td></tr>')+'</tbody></table></div></section>'+
+  '<section class="panel"><h3>Points Ledger</h3><p class="muted">Mabadiliko ya pointi yanayoonekana kwenye ledger; hakuna salio linalobadilishwa kutoka browser.</p><div class="table-wrap"><table><thead><tr><th>Buyer</th><th>Points</th><th>Source</th><th>Description</th><th>Date</th></tr></thead><tbody>'+(ledgerRows||'<tr><td colspan="5" class="empty">Hakuna ledger entries.</td></tr>')+'</tbody></table></div></section>';
+  $('refreshRewards').onclick=()=>render();
+  $('rewardSettingsForm').onsubmit=async e=>{
+    e.preventDefault();const form=e.currentTarget,fd=new FormData(form),button=$('saveRewardSettings');
+    const points=Number(fd.get('points_per_1000_tzs')),bonus=Number(fd.get('referral_bonus_points')),reason=String(fd.get('reason')||'').trim();
+    if(!Number.isFinite(points)||points<0||points>1000||!Number.isInteger(bonus)||bonus<0||bonus>100000||reason.length<5){notify('Thamani au sababu si sahihi.');return}
+    button.disabled=true;button.textContent='Inahifadhi…';
+    try{
+      const {data:authData,error:authError}=await db().auth.getUser();if(authError)throw authError;
+      const {error}=await db().from('zune_reward_settings').update({points_per_1000_tzs:points,referral_bonus_points:bonus,updated_at:new Date().toISOString()}).eq('id',true);
+      if(error)throw error;
+      const {error:logError}=await db().from('admin_activity_logs').insert({actor_id:authData.user.id,action:'update_zune_reward_settings',target_type:'zune_reward_settings',target_id:'true',reason,details:{before:{points_per_1000_tzs:setting.points_per_1000_tzs,referral_bonus_points:setting.referral_bonus_points},after:{points_per_1000_tzs:points,referral_bonus_points:bonus}},result:'success'});
+      if(logError)throw logError;
+      notify('Reward settings zimehifadhiwa na kuandikwa kwenye Admin Activity Log.');await loadRewards();
+    }catch(err){notify('Imeshindikana kuhifadhi: '+(err.message||err));}
+    finally{button.disabled=false;button.textContent='Hifadhi mipangilio';}
+  };
+}
 async function loadAnnouncements(){
   let history=[];
   const {data,error}=await db().from('admin_announcements').select('id,title,message,audience,display_type,priority,status,created_at,expires_at').eq('display_type','notification').order('created_at',{ascending:false}).limit(100);
