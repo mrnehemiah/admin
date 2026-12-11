@@ -23,8 +23,10 @@
     if(node) node.textContent=value;
   }
   async function load() {
-    if(loading || !db()) return;
+    if(loading) return;
+    if(!db()) { document.querySelectorAll("[data-ads-connected]").forEach(x=>{x.textContent="Backend haijathibitishwa";x.classList.remove("success");}); return; }
     loading=true;
+    document.querySelectorAll("[data-ads-connected]").forEach(x=>{x.textContent="Inathibitisha muunganisho…";x.classList.remove("success");});
     try {
       if(window.ZUNE_AUTH_READY) await window.ZUNE_AUTH_READY; else if(window.ZUNE_SECURITY?.requireAdmin) await window.ZUNE_SECURITY.requireAdmin();
       try { await db().rpc('zune_admin_expire_ad_campaigns'); } catch(error) { console.warn('Sponsored Ads expiry sweep:',error.message); }
@@ -105,10 +107,11 @@
         x=>'<span class="badge-pill">'+status(x.severity)+'</span>',x=>status(x.status),
         x=>'<button class="secondary-btn ads-report-status" data-id="'+esc(x.id)+'" data-status="resolved">Resolve</button> <button class="warning-btn ads-report-status" data-id="'+esc(x.id)+'" data-status="dismissed">Dismiss</button>'
       ],'Hakuna ripoti za matangazo.');
-      document.querySelectorAll('[data-ads-connected]').forEach(x=>x.textContent='Backend imeunganishwa');
+      document.querySelectorAll('[data-ads-connected]').forEach(x=>{x.textContent='Backend imeunganishwa';x.classList.add('success');});
       const notice=$('#adsBackendNotice'); if(notice) notice.hidden=true;
     } catch(error) {
       console.error('Ads backend load failed:',error);
+      document.querySelectorAll('[data-ads-connected]').forEach(x=>{x.textContent='Muunganisho haujathibitishwa';x.classList.remove('success');});
       const notice=$('#adsBackendNotice'); if(notice){notice.hidden=false;notice.textContent='Imeshindikana kupakia Ads data: '+(error.message||error);}
     } finally { loading=false; }
   }
