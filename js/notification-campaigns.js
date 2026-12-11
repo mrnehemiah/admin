@@ -219,7 +219,7 @@
    let query=client.from('profiles').select('id,email,role').eq('account_status','active').is('removed_at',null);
    let targetType=null;
    if(role==='custom'){
-    const entries=[...new Set(($('zuneCampaignCustomAudience')?.value||'').split(/[\\n,;]+/).map(x=>x.trim()).filter(Boolean))];
+    const entries=[...new Set(($('zuneCampaignCustomAudience')?.value||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean))];
     if(!entries.length)throw new Error('Weka email au User ID za walengwa wa Custom Audience.');
     const emails=entries.filter(x=>x.includes('@'));
     const ids=entries.filter(x=>!x.includes('@'));
