@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/admin.css?v=5">
+  <link rel="stylesheet" href="css/store-status-admin.css?v=20261211-1">
   <link rel="stylesheet" href="css/security-center.css?v=20261207-3">
   <link rel="stylesheet" href="css/navigation-icons.css?v=1">
   <link rel="stylesheet" href="css/admin-account-management.css?v=1">
@@ -125,6 +126,7 @@
       <a class="nav-link active" href="#dashboard" data-page="dashboard"><span class="nav-icon">⌂</span> Dashboard</a>
       <a class="nav-link" href="#users" data-page="users"><span class="nav-icon">♙</span> Watumiaji</a>
       <a class="nav-link" href="#sellers" data-page="sellers"><span class="nav-icon">▣</span> Sellers</a>
+      <a class="nav-link" href="#store-statuses" data-page="store-statuses"><span class="nav-icon">◉</span> Store Status Moderation</a>
       <a class="nav-link" href="#seller-applications" data-page="seller-applications"><span class="nav-icon">✚</span> Maombi ya Seller</a>
       <a class="nav-link" href="#badge-requests" data-page="badge-requests"><span class="nav-icon">✦</span> Verified Badge Requests</a>
       <a class="nav-link" href="#badge-management" data-page="badge-management"><span class="nav-icon">✓</span> Badge Management</a>
@@ -1169,6 +1171,21 @@
         </div></div>
       </section>
 
+      <section class="page-section" id="storeStatusesPage" data-section="store-statuses">
+        <div class="section-intro"><div><h2>Store Status Moderation</h2><p>Angalia Status za maduka, takwimu za mwingiliano na simamia uchapishaji wake.</p></div><button class="secondary-btn" id="refreshStoreStatuses" type="button">↻ Refresh</button></div>
+        <div class="stats-grid store-status-admin-metrics">
+          <article class="stat-card"><span>Jumla ya Status</span><strong id="adminStoreStatusTotal">—</strong></article>
+          <article class="stat-card"><span>Hai na zinaonekana</span><strong id="adminStoreStatusLive">—</strong></article>
+          <article class="stat-card"><span>Zilizofichwa</span><strong id="adminStoreStatusHidden">—</strong></article>
+          <article class="stat-card"><span>Zilizoisha muda</span><strong id="adminStoreStatusExpired">—</strong></article>
+        </div>
+        <div class="panel">
+          <div class="table-toolbar"><input class="table-search" id="storeStatusSearch" type="search" placeholder="Tafuta duka au maelezo ya Status"><select id="storeStatusFilter" class="field-input"><option value="all">Status zote</option><option value="live">Hai</option><option value="hidden">Zilizofichwa</option><option value="expired">Zilizoisha muda</option></select></div>
+          <div class="table-wrap"><table class="store-status-admin-table"><thead><tr><th>Duka</th><th>Maudhui</th><th>Aina</th><th>Imechapishwa</th><th>Inaisha</th><th>Views</th><th>Likes</th><th>Maoni</th><th>Hali</th><th>Usimamizi</th></tr></thead><tbody id="storeStatusesAdminBody"><tr><td colspan="10" class="empty-state">Bonyeza Refresh kupakia Status.</td></tr></tbody></table></div>
+        </div>
+        <p class="notice-box">Admin anaweza kuficha au kurejesha Status. Hatufuti rekodi moja kwa moja ili kuhifadhi historia ya ukaguzi.</p>
+      </section>
+
       <section class="page-section" id="sellerDetailsPage" data-section="seller-details">
         <div class="section-intro"><div><button class="back-link" id="backToSellersBtn" type="button">← Rudi kwa Sellers</button><h2>Maelezo ya Seller</h2><p>Wasifu kamili, biashara, fedha na historia ya seller.</p></div><span class="subtle-tag" id="sellerDetailsStatus">Seller profile</span></div>
         <div class="seller-profile-hero panel"><div class="avatar avatar-large" id="sellerDetailsAvatar">S</div><div class="seller-hero-info"><h2 id="sellerDetailsName">Seller Name</h2><p id="sellerDetailsStore">Store information</p><span id="sellerDetailsVerification" class="verification-pill">Haijathibitishwa</span></div><div class="seller-actions"><button class="secondary-btn" id="verifySellerBtn" type="button">Thibitisha</button><button class="warning-btn" id="suspendSellerBtn" type="button">Simamisha</button><button class="danger-btn" id="blockSellerBtn" type="button">Ondoa Role</button><button class="danger-btn" id="deleteSellerBtn" type="button">Ondoa kabisa</button></div></div>
@@ -1229,6 +1246,7 @@
 <script src="js/user-account-management.js?v=1"></script>
 <script src="js/sellers.js?v=20261117-sellers-loadfix2"></script>
 <script src="js/seller-actions.js"></script>
+<script src="js/store-status-admin.js?v=20261211-store-status-admin-1"></script>
 <script src="js/badges.js"></script>
 <script src="js/seller-applications.js?v=2"></script>
 <script src="js/products.js?v=20261207-products-count-fix1"></script>
