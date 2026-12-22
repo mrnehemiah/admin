@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
     const category = str(body.category, 30);
     const priorityInput = str(body.priority, 20);
     const title = str(body.title, 140);
-    const message = str(body.message, 5000);
+    const message = str(body.message, 1200);
     const actionPath = str(body.action_path || "/smart-chat/home.html", 500);
     if (!allowedAudiences.has(audience) || !allowedCategories.has(category) ||
         !["normal", "important", "urgent"].includes(priorityInput) ||
@@ -116,20 +116,19 @@ Deno.serve(async (req: Request) => {
     if (linkError) throw linkError;
     const linked = links || [];
     if (!linked.length) return json({ success: true, total: 0, accepted: 0, failed: 0, pending: 0, message: "Hakuna akaunti zilizounganishwa." });
-    let recipients = linked;
-    if (audience !== "all_linked") {
-      const wantedRole = audience === "customers" ? "buyer" : audience === "sellers" ? "vendor" : "driver";
-      const ids = linked.map(x => x.zune_user_id);
-      const roleRows: Array<{ id: string; role: string; account_status?: string; removed_at?: string | null }> = [];
-      for (let i = 0; i < ids.length; i += 500) {
-        const { data, error } = await db.from("profiles").select("id,role,account_status,removed_at").in("id", ids.slice(i, i + 500));
-        if (error) throw error;
-        roleRows.push(...(data || []) as typeof roleRows);
-      }
-      const eligible = new Set(roleRows.filter(x => String(x.role).toLowerCase() === wantedRole &&
-        (!x.account_status || String(x.account_status).toLowerCase() === "active") && !x.removed_at).map(x => x.id));
-      recipients = linked.filter(x => eligible.has(x.zune_user_id));
+    const ids = linked.map(x => x.zune_user_id);
+    const roleRows: Array<{ id: string; role: string; account_status?: string; removed_at?: string | null }> = [];
+    for (let i = 0; i < ids.length; i += 500) {
+      const { data, error } = await db.from("profiles").select("id,role,account_status,removed_at").in("id", ids.slice(i, i + 500));
+      if (error) throw error;
+      roleRows.push(...(data || []) as typeof roleRows);
     }
+    const wantedRole = audience === "customers" ? "buyer" : audience === "sellers" ? "vendor" : audience === "drivers" ? "driver" : null;
+    const eligible = new Set(roleRows.filter(x =>
+      (!x.account_status || String(x.account_status).toLowerCase() === "active") && !x.removed_at &&
+      (!wantedRole || String(x.role).toLowerCase() === wantedRole)
+    ).map(x => x.id));
+    const recipients = linked.filter(x => eligible.has(x.zune_user_id));
     if (recipients.length > 1000) return json({ error: "Audience exceeds the 1,000-recipient safety limit. Narrow the audience and retry." }, 413);
     const dispatchId = crypto.randomUUID();
     const { error: auditInsertError } = await db.from("admin_smart_chat_dispatches").insert({
