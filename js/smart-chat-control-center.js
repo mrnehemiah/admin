@@ -10,12 +10,12 @@ async function boot(){
   const {data:{session},error:sessionError}=await client.auth.getSession();
   if(sessionError)throw sessionError;
   if(!session?.user){location.replace('login.html?redirect='+encodeURIComponent(location.pathname));return;}
-  const {data:profile,error}=await client.from('profiles').select('id,role,account_status,full_name,display_name').eq('id',session.user.id).maybeSingle();
+  const {data:profile,error}=await client.from('profiles').select('id,role,account_status').eq('id',session.user.id).maybeSingle();
   if(error)throw error;
   if(!profile||String(profile.role||'').toLowerCase()!=='admin'||/blocked|suspend|disabled|removed/i.test(String(profile.account_status||''))){
    await client.auth.signOut();location.replace('login.html');return;
   }
-  $('adminName').textContent=profile.display_name||profile.full_name||'Admin Mkuu';
+  $('adminName').textContent='Admin Mkuu';
   $('serviceStatus').textContent='Haijaunganishwa';
   $('serviceDetail').textContent='Secure dispatch endpoint haijasanidiwa';
   $('trackingStatus').textContent='Inasubiri API';
