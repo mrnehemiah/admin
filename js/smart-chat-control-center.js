@@ -19,7 +19,7 @@ async function loadAudit(){
   for(const row of rows){
    const item=document.createElement('article');item.className='audit-row';
    const info=document.createElement('div');info.className='audit-row-info';
-   const title=document.createElement('b');title.textContent=row.title;
+   const title=document.createElement('b');title.textContent=row.title_en&&row.title_en!==row.title?row.title+' / '+row.title_en:row.title;
    const meta=document.createElement('small');meta.textContent=row.audience.replace('_',' ')+' · '+row.category+' · '+new Date(row.created_at).toLocaleString('sw-TZ');
    info.append(title,meta);
    const count=document.createElement('span');count.className='audit-count';count.textContent=(row.accepted_count||0)+' accepted / '+(row.failed_count||0)+' failed';
