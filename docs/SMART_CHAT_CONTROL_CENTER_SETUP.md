@@ -5,7 +5,7 @@
 - Admin-only page and role guard (profiles.role = 'admin').
 - Admin Edge Function zune-smart-chat-dispatch verifies the signed-in Admin JWT and rechecks the Admin role server-side.
 - Recipient selection uses active zune_identity_links only. Audience filters map to ZUNE profiles.role values: customers = buyer, sellers = vendor, drivers = driver.
-- Each notification is signed with HMAC-SHA256 and sent to the existing Smart Chat zune-event-ingest function.
+- Each notification is signed with HMAC-SHA256 and sent to the existing Smart Chat zune-event-ingest function. Swahili and English title/body variants are supported.
 - Broadcast idempotency keys are unique per dispatch and recipient.
 - Admin dispatch audit batches are stored in admin_smart_chat_dispatches, with accepted/failed counts.
 - Hard safety limit: 1,000 recipients per dispatch.
