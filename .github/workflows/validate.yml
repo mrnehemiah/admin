@@ -21,5 +21,6 @@ jobs:
           deno check --config supabase/functions/deno.json supabase/functions/zune-notification-worker/index.ts
           deno check --config supabase/functions/deno.json supabase/functions/zune-send-email/index.ts
           deno check --config supabase/functions/deno.json supabase/functions/zune-supabase-management/index.ts
+          deno check --config supabase/functions/deno.json supabase/functions/zune-smart-chat-dispatch/index.ts
       - name: Run Admin static and security policy checks
         run: npm run check
