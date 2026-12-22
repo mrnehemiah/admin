@@ -133,7 +133,7 @@ Deno.serve(async (req: Request) => {
     const dispatchId = crypto.randomUUID();
     const { error: auditInsertError } = await db.from("admin_smart_chat_dispatches").insert({
       id: dispatchId, initiated_by: user.id, audience, category, priority: priorityInput,
-      title, message, total_count: recipients.length, accepted_count: 0, failed_count: 0, status: "sending",
+      title, message, title_en: str(body.title_en, 140) || title, message_en: str(body.message_en, 1200) || message,\n      total_count: recipients.length, accepted_count: 0, failed_count: 0, status: "sending",
     });
     if (auditInsertError) throw auditInsertError;
     const eventCategory = category === "promotion" ? "promotions" : category;
@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
         source_app: "admin", source_event_id: dispatchId + ":" + recipient.zune_user_id,
         recipient_zune_user_id: recipient.zune_user_id, event_type: "admin.broadcast",
         category: eventCategory, priority: eventPriority, title_sw: title, body_sw: message,
-        title_en: title, body_en: message, action_path: actionPath,
+        title_en: str(body.title_en, 140) || title, body_en: str(body.message_en, 1200) || message, action_path: actionPath,
         occurred_at: new Date().toISOString(),
       };
       try {
