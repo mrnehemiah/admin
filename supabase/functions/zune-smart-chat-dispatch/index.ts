@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "history") {
       const { data, error } = await db.from("admin_smart_chat_dispatches")
-        .select("id,audience,category,priority,title,total_count,accepted_count,failed_count,status,created_at")
+        .select("id,audience,category,priority,title,title_en,total_count,accepted_count,failed_count,status,created_at")
         .order("created_at", { ascending: false }).limit(50);
       if (error) throw error;
       return json({ success: true, dispatches: data || [] });
