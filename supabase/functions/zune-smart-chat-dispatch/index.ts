@@ -133,6 +133,11 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json().catch(() => ({}));
     const action = str(body.action, 24);
+    const required = ["SMART_CHAT_SUPABASE_URL", "SMART_CHAT_SUPABASE_SERVICE_ROLE_KEY", "ZUNE_EVENT_INGEST_SECRET", "SMART_CHAT_EVENT_INGEST_URL"];
+    if (action === "status") {
+      const missing = required.filter(name => !Deno.env.get(name));
+      if (missing.length) return json({ success: false, ready: false, missing });
+    }
     const chatUrl = getRequired("SMART_CHAT_SUPABASE_URL");
     const chatService = getRequired("SMART_CHAT_SUPABASE_SERVICE_ROLE_KEY");
     const eventSecret = getRequired("ZUNE_EVENT_INGEST_SECRET");
@@ -140,9 +145,6 @@ Deno.serve(async (req: Request) => {
     const chat = createClient(chatUrl, chatService, { auth: { persistSession: false, autoRefreshToken: false } });
 
     if (action === "status") {
-      const required = ["SMART_CHAT_SUPABASE_URL", "SMART_CHAT_SUPABASE_SERVICE_ROLE_KEY", "ZUNE_EVENT_INGEST_SECRET", "SMART_CHAT_EVENT_INGEST_URL"];
-      const missing = required.filter(name => !Deno.env.get(name));
-      if (missing.length) return json({ success: false, ready: false, missing });
       const checks = await Promise.all([
         chat.from("zune_identity_links").select("id").limit(1),
         db.from("admin_smart_chat_dispatches").select("id").limit(1),
