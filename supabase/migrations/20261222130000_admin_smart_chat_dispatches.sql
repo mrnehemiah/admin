@@ -6,7 +6,7 @@ create table if not exists public.admin_smart_chat_dispatches (
   category text not null check (category in ('system','security','orders','delivery','account','promotion')),
   priority text not null check (priority in ('normal','important','urgent')),
   title text not null check (char_length(title) between 1 and 140),
-  message text not null check (char_length(message) between 1 and 5000),
+  message text not null check (char_length(message) between 1 and 1200),
   total_count integer not null default 0 check (total_count >= 0),
   accepted_count integer not null default 0 check (accepted_count >= 0),
   failed_count integer not null default 0 check (failed_count >= 0),
