@@ -47,7 +47,8 @@ async function boot(){
  }catch(error){setReady(false,error.message||'Admin authorization/backend check failed')}
 }
 function updatePreview(){
- const title=$('messageTitle').value.trim(),body=$('messageBody').value,category=$('category').selectedOptions[0].text;\n const englishBody=$('messageBodyEn').value;
+ const title=$('messageTitle').value.trim(),body=$('messageBody').value,category=$('category').selectedOptions[0].text;
+ const englishBody=$('messageBodyEn').value;
  $('previewTitle').textContent=title||'Kichwa cha ujumbe';$('previewBody').textContent=body||'Ujumbe wako utaonekana hapa.';$('previewCategory').textContent=category.toUpperCase();$('charCount').textContent=body.length;$('charCountEn').textContent=englishBody.length;
  const link=$('deepLink').value.trim(),anchor=$('previewLink');anchor.hidden=!link;anchor.textContent=link;anchor.removeAttribute('href');
 }
