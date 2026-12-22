@@ -47,13 +47,13 @@ async function boot(){
  }catch(error){setReady(false,error.message||'Admin authorization/backend check failed')}
 }
 function updatePreview(){
- const title=$('messageTitle').value.trim(),body=$('messageBody').value,category=$('category').selectedOptions[0].text;
- $('previewTitle').textContent=title||'Kichwa cha ujumbe';$('previewBody').textContent=body||'Ujumbe wako utaonekana hapa.';$('previewCategory').textContent=category.toUpperCase();$('charCount').textContent=body.length;
+ const title=$('messageTitle').value.trim(),body=$('messageBody').value,category=$('category').selectedOptions[0].text;\n const englishBody=$('messageBodyEn').value;
+ $('previewTitle').textContent=title||'Kichwa cha ujumbe';$('previewBody').textContent=body||'Ujumbe wako utaonekana hapa.';$('previewCategory').textContent=category.toUpperCase();$('charCount').textContent=body.length;$('charCountEn').textContent=englishBody.length;
  const link=$('deepLink').value.trim(),anchor=$('previewLink');anchor.hidden=!link;anchor.textContent=link;anchor.removeAttribute('href');
 }
 document.addEventListener('DOMContentLoaded',()=>{
  boot();
- ['messageTitle','messageBody','category','deepLink'].forEach(id=>$(id).addEventListener('input',updatePreview));
+ ['messageTitle','messageBody','messageTitleEn','messageBodyEn','category','deepLink'].forEach(id=>$(id).addEventListener('input',updatePreview));
  $('deliveryMode').value='in_app';$('deliveryMode').disabled=true;
  $('previewBtn').addEventListener('click',()=>{updatePreview();toast('Preview imesasishwa. Hakuna ujumbe uliotumwa.')});
  $('dispatchForm').addEventListener('submit',async event=>{
@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const send=$('sendBtn');send.disabled=true;send.textContent='Inatuma...';
   try{
    const schedule=$('scheduleAt').value;
-   const result=await invoke({action:'dispatch',audience:$('audience').value,category:$('category').value,priority:$('priority').value,title:$('messageTitle').value.trim(),message:$('messageBody').value.trim(),action_path:$('deepLink').value.trim()||'/smart-chat/home.html',schedule_at:schedule?new Date(schedule).toISOString():null});
+   const result=await invoke({action:'dispatch',audience:$('audience').value,category:$('category').value,priority:$('priority').value,title:$('messageTitle').value.trim(),message:$('messageBody').value.trim(),title_en:$('messageTitleEn').value.trim(),message_en:$('messageBodyEn').value.trim(),action_path:$('deepLink').value.trim()||'/smart-chat/home.html',schedule_at:schedule?new Date(schedule).toISOString():null});
    toast('Dispatch imekamilika: '+result.accepted+' accepted, '+result.failed+' failed, '+result.pending+' pending link.');
    $('dispatchForm').reset();updatePreview();await loadAudit();
   }catch(error){toast('Imeshindikana kutuma: '+(error.message||String(error)))}
