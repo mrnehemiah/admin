@@ -70,6 +70,17 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json().catch(() => ({}));
     const action = str(body.action, 20);
+    if (action === "status") {
+      const required = ["SMART_CHAT_SUPABASE_URL", "SMART_CHAT_SUPABASE_SERVICE_ROLE_KEY", "ZUNE_EVENT_INGEST_SECRET", "SMART_CHAT_EVENT_INGEST_URL"];
+      const missing = required.filter(name => !Deno.env.get(name));
+      if (missing.length) return json({ success: false, ready: false, missing });
+      const chat = createClient(Deno.env.get("SMART_CHAT_SUPABASE_URL")!, Deno.env.get("SMART_CHAT_SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error } = await chat.from("zune_identity_links").select("id").limit(1);
+      if (error) return json({ success: false, ready: false, missing: [], detail: "Smart Chat identity-link storage is unavailable." });
+      const { error: auditError } = await db.from("admin_smart_chat_dispatches").select("id").limit(1);
+      if (auditError) return json({ success: false, ready: false, missing: [], detail: "Admin dispatch audit migration is not applied." });
+      return json({ success: true, ready: true });
+    }
     if (action === "history") {
       const { data, error } = await db.from("admin_smart_chat_dispatches")
         .select("id,audience,category,priority,title,total_count,accepted_count,failed_count,status,created_at")
