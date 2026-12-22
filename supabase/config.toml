@@ -1,0 +1,4 @@
+project_id = "rpkogiieegqgxqbzwxwo"
+
+[functions.zune-smart-chat-dispatch]
+verify_jwt = true
